@@ -6,7 +6,8 @@ baseline (CLAUDE.md), so every recorded run must say which agent made it.
 
 The fingerprint hashes what the model is shown or what decides its first
 evidence: the system prompt, the nudge, every tool's name, description, schema
-and output budget, the report tool, and the spine's code. KNOWN pins the
+and output budget, the report tool, the spine's code and (from v1.1) the
+tools' code. KNOWN pins the
 fingerprint of each released version; a test fails when the behaviour changes
 without a version bump, so two different agents can never share a label.
 Records written before this file existed carry no version: they are v0.
@@ -18,13 +19,15 @@ import hashlib
 import json
 from pathlib import Path
 
-AGENT_VERSION = "v1"
+AGENT_VERSION = "v1.1"
 BASELINE_VERSION = "v0"
 
 # version → fingerprint. Add a line when bumping AGENT_VERSION; never edit an old one.
+# From v1.1 the fingerprint also covers the tools' code; v0 and v1 were pinned before that.
 KNOWN: dict[str, str] = {
     "v0": "e7a5e3d156a2",  # the Stage 3 baseline (commit a1bc509)
     "v1": "d9810053defd",  # tools only: list_resources; Role, RoleBinding, ResourceQuota in describe_resource
+    "v1.1": "03a6a07f3b08",  # list_resources summaries flag abnormal conditions; HPA utilization; pod last exit; taint names
 }
 
 _HERE = Path(__file__).parent
@@ -43,6 +46,9 @@ def fingerprint() -> str:
         "tools": tools,
         "report_tool": report_tool_spec(),
         "spine": (_HERE / "spine.py").read_text(),
+        # What the tools return is behaviour too (v1.1 changed only list_resources' output,
+        # which names and schemas alone did not catch).
+        "tool_code": {p.name: p.read_text() for p in sorted((_HERE / "tools").glob("*.py"))},
     }
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:12]
 

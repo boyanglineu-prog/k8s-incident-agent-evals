@@ -92,8 +92,36 @@ class ListResources(Tool):
         return "\n".join(lines)
 
 
+# Status conditions whose True means trouble, and those whose False does. Any
+# other condition type is not judged. v1.1: a summary that looks complete must
+# not hide the signal (v1's HPA line said "desired 1" while the HPA was capped:
+# Kubernetes clamps desiredReplicas to maxReplicas, and ScalingLimited said so).
+BAD_WHEN_TRUE = {"ScalingLimited", "MemoryPressure", "DiskPressure", "PIDPressure", "NetworkUnavailable",
+                 "ReplicaFailure", "Failed", "FailureTarget"}
+GOOD_WHEN_TRUE = {"Ready", "Available", "Progressing", "AbleToScale", "ScalingActive", "PodScheduled",
+                  "Initialized", "ContainersReady", "PodReadyToStartContainers", "Complete"}
+
+
+def problems(obj: dict[str, Any]) -> list[str]:
+    """Abnormal status conditions, as Type=Status(Reason)."""
+    out = []
+    for c in (obj.get("status") or {}).get("conditions") or []:
+        t, st = c.get("type"), c.get("status")
+        bad = (t in BAD_WHEN_TRUE and st == "True") or (t in GOOD_WHEN_TRUE and st != "True")
+        if bad:
+            out.append(f"{t}={st}({c.get('reason') or '?'})")
+    return out
+
+
 def summary(kind: str, obj: dict[str, Any]) -> str:
-    """One line of what matters for each kind; the full object is describe_resource's job."""
+    """One line of what matters for each kind, plus any abnormal condition; the full
+    object is describe_resource's job."""
+    line = _summary(kind, obj)
+    flags = problems(obj)
+    return f"{line}; PROBLEM {', '.join(flags)}" if flags else line
+
+
+def _summary(kind: str, obj: dict[str, Any]) -> str:
     spec, status = obj.get("spec") or {}, obj.get("status") or {}
     if kind == "Pod":
         cs = status.get("containerStatuses") or []
@@ -101,6 +129,9 @@ def summary(kind: str, obj: dict[str, Any]) -> str:
         restarts = sum(c.get("restartCount") or 0 for c in cs)
         waiting = [c["state"]["waiting"].get("reason") for c in cs if (c.get("state") or {}).get("waiting")]
         extra = f", waiting {','.join(w for w in waiting if w)}" if waiting else ""
+        last = [((c.get("lastState") or {}).get("terminated") or {}).get("reason") for c in cs]
+        if any(last):
+            extra += f", last exit {','.join(r for r in last if r)}"
         return f"{status.get('phase')}, ready {ready}/{len(spec.get('containers') or cs)}, restarts {restarts}{extra}"
     if kind in ("Deployment", "StatefulSet", "ReplicaSet"):
         return f"ready {status.get('readyReplicas') or 0}/{spec.get('replicas', 0)}"
@@ -118,7 +149,7 @@ def summary(kind: str, obj: dict[str, Any]) -> str:
         ref = spec.get("scaleTargetRef") or {}
         return (f"target {ref.get('kind')}/{ref.get('name')}, min {spec.get('minReplicas', 1)} "
                 f"max {spec.get('maxReplicas')}, current {status.get('currentReplicas')} "
-                f"desired {status.get('desiredReplicas')}")
+                f"desired {status.get('desiredReplicas')}{_hpa_metrics(spec, status)}")
     if kind == "Job":
         return f"active {status.get('active') or 0}, succeeded {status.get('succeeded') or 0}, failed {status.get('failed') or 0}"
     if kind == "CronJob":
@@ -141,9 +172,21 @@ def summary(kind: str, obj: dict[str, Any]) -> str:
         return ", ".join(f"{k} {used.get(k, '?')}/{v}" for k, v in sorted(hard.items())) or "no limits"
     if kind == "Node":
         ready = next((c.get("status") for c in status.get("conditions") or [] if c.get("type") == "Ready"), "?")
-        taints = len(spec.get("taints") or [])
+        taints = ",".join(f"{t.get('key')}:{t.get('effect')}" for t in spec.get("taints") or []) or "none"
         return f"Ready={ready}, unschedulable {bool(spec.get('unschedulable'))}, taints {taints}"
     return "-"
+
+
+def _hpa_metrics(spec: dict[str, Any], status: dict[str, Any]) -> str:
+    """', cpu 398%/70%': current against target utilization, per resource metric."""
+    targets = {m["resource"]["name"]: (m["resource"].get("target") or {}).get("averageUtilization")
+               for m in spec.get("metrics") or [] if m.get("type") == "Resource" and m.get("resource")}
+    out = []
+    for m in status.get("currentMetrics") or []:
+        r = m.get("resource") if m.get("type") == "Resource" else None
+        if r and (r.get("current") or {}).get("averageUtilization") is not None:
+            out.append(f"{r['name']} {r['current']['averageUtilization']}%/{targets.get(r['name'])}%")
+    return ", " + ", ".join(out) if out else ""
 
 
 def _labels(sel: dict[str, str] | None) -> str:

@@ -71,6 +71,12 @@ Newest section last. Add an entry whenever a bug is found (see CLAUDE.md), inclu
 - **Test asserting `evals.run.main() == 0`** depended on live records; it now tests `stage1()` directly.
 - **Judge test fixture** had a summary below the 10-character minimum.
 
+- **v1's `list_resources` summary hid the key signal** (hpa-maxed-001: v0 2/3 → v1 0/3).
+  - Cause: the HPA line showed `current 1 desired 1`; Kubernetes clamps desiredReplicas to maxReplicas, so a capped HPA looks healthy. The `ScalingLimited=True(TooManyReplicas)` condition and the 398% CPU were dropped. The model read the one-liner, concluded the HPA was fine, and never described it.
+  - Fix (v1.1): every summary line appends abnormal status conditions (`PROBLEM ...`); HPA shows current/target utilization; Pod shows last exit reason; Node shows taint names.
+  - Lesson: a cheap overview that looks complete discourages the deeper look. Summaries must keep the failure signals.
+- **The version fingerprint missed tool code**: it hashed tool names, descriptions and schemas, not what the tools return, so v1.1's output change passed the pin test unnoticed. Fix: the fingerprint covers `agent/tools/*.py` from v1.1.
+
 ## Open (found, not fixed)
 
 - **Benign false positives vs judge disagree**: on both benign faults the agent reports `root_cause_found` (counted as a false positive, 6/6), yet the judge passes those runs because the mechanism is right ("replicas 0"). One of the two definitions needs to change.

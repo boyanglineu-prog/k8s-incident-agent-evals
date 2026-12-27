@@ -343,3 +343,34 @@ def test_describe_role():
     out = ToolRegistry([tool], namespaces=NAMESPACES).call(
         "describe_resource", {"kind": "Role", "name": "r", "namespace": "inference"}, EvidenceLog())
     assert out.valid and "rules:" in out.evidence.content and "- pods" in out.evidence.content
+
+
+def test_list_summaries_flag_hidden_problems_v1_1():
+    from agent.tools.list_resources import summary
+
+    # The v1 miss: a capped HPA looked healthy ("desired 1") on one line.
+    hpa = {"spec": {"scaleTargetRef": {"kind": "Deployment", "name": "s"}, "minReplicas": 1, "maxReplicas": 1,
+                    "metrics": [{"type": "Resource", "resource": {"name": "cpu", "target": {"averageUtilization": 70}}}]},
+           "status": {"currentReplicas": 1, "desiredReplicas": 1,
+                      "currentMetrics": [{"type": "Resource", "resource": {"name": "cpu",
+                                                                           "current": {"averageUtilization": 398}}}],
+                      "conditions": [{"type": "AbleToScale", "status": "True", "reason": "ReadyForNewScale"},
+                                     {"type": "ScalingLimited", "status": "True", "reason": "TooManyReplicas"}]}}
+    line = summary("HorizontalPodAutoscaler", hpa)
+    assert "cpu 398%/70%" in line and line.endswith("PROBLEM ScalingLimited=True(TooManyReplicas)")
+
+    dep = {"spec": {"replicas": 1}, "status": {"readyReplicas": 0, "conditions": [
+        {"type": "Available", "status": "False", "reason": "MinimumReplicasUnavailable"},
+        {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}]}}
+    assert summary("Deployment", dep) == ("ready 0/1; PROBLEM Available=False(MinimumReplicasUnavailable), "
+                                          "Progressing=False(ProgressDeadlineExceeded)")
+    pod = {"spec": {"containers": [{}]}, "status": {"phase": "Running", "containerStatuses": [
+        {"ready": True, "restartCount": 3, "state": {"running": {}}, "lastState": {"terminated": {"reason": "OOMKilled"}}}]}}
+    assert summary("Pod", pod) == "Running, ready 1/1, restarts 3, last exit OOMKilled"
+    node = {"spec": {"taints": [{"key": "dedicated", "effect": "NoSchedule"}]},
+            "status": {"conditions": [{"type": "Ready", "status": "True"},
+                                      {"type": "MemoryPressure", "status": "False"}]}}
+    assert summary("Node", node) == "Ready=True, unschedulable False, taints dedicated:NoSchedule"
+    healthy = {"spec": {"replicas": 2}, "status": {"readyReplicas": 2, "conditions": [
+        {"type": "Available", "status": "True"}, {"type": "Progressing", "status": "True"}]}}
+    assert "PROBLEM" not in summary("Deployment", healthy)
