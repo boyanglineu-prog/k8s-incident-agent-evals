@@ -1,0 +1,22 @@
+# Two faults on model-server at once: a rollout (strategy Recreate, so the old
+# pod is gone) with a memory limit too low to start, AND the Service selector
+# wrong. Fixing either alone leaves the service down.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: model-server}
+    patch:
+      spec:
+        strategy:
+          type: Recreate  # <-- makes it worse: the old pod is removed first
+          rollingUpdate: null
+        template:
+          spec:
+            containers:
+              - name: llama-server
+                resources:
+                  requests: {memory: 256Mi}
+                  limits: {memory: 256Mi}  # <-- POISON 1/2: too little memory to load the model
+  - target: {kind: Service, namespace: inference, name: model-server}
+    patch:
+      spec:
+        selector:
+          app: model-server-v2  # <-- POISON 2/2: no pod has this label

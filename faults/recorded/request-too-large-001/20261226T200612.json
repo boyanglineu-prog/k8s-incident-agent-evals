@@ -1,0 +1,105 @@
+{
+  "fault_id": "request-too-large-001",
+  "started_at": "2026-12-26T20:06:12.194536+00:00",
+  "injected_at": "2026-12-26T20:06:12.545330+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodNotReady",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "sentiment-api-655b7dfd95-chnxs",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Pod inference/sentiment-api-655b7dfd95-chnxs has been in a non-ready state for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+      "summary": "Pod has been in a non-ready state for more than 15 minutes."
+    },
+    "startsAt": "2026-12-26T20:06:21.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "0c6d60d2070a5b77"
+  },
+  "seconds_to_alert": 71,
+  "investigation": {
+    "kind": "spine",
+    "target": "Pod inference/sentiment-api-655b7dfd95-chnxs",
+    "notes": [],
+    "halted": false,
+    "seconds": 0.06,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Pod",
+          "name": "sentiment-api-655b7dfd95-chnxs",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-26T20:06:12+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 655b7dfd95\n  name: sentiment-api-655b7dfd95-chnxs\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-655b7dfd95\n    uid: 316c383c-f9c7-4620-8d2d-d2f713aa166a\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-26T20:06:12+00:00'\n    message: '0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are\n      available: 2 Preemption is not helpful for scheduling.'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 32Gi\n      requests:\n        cpu: 250m\n        memory: 32Gi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-bhbdb\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-bhbdb\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": "Pod",
+          "name": "sentiment-api-655b7dfd95-chnxs",
+          "since": "1h",
+          "warnings_only": false,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference for Pod/sentiment-api-655b7dfd95-chnxs, last 1h: 1 event(s)\n2026-12-26T20:06:12Z Warning FailedScheduling Pod/sentiment-api-655b7dfd95-chnxs: 0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling."
+      },
+      {
+        "id": "E3",
+        "tool": "get_pod_logs",
+        "args": {
+          "namespace": "inference",
+          "pod": "sentiment-api-655b7dfd95-chnxs",
+          "container": null,
+          "previous": false,
+          "max_lines": 200,
+          "since": null
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "logs of inference/sentiment-api-655b7dfd95-chnxs: no log lines"
+      },
+      {
+        "id": "E4",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-655b7dfd95-chnxs\",container!=\"\"})",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      },
+      {
+        "id": "E5",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-655b7dfd95-chnxs\",container!=\"\"}[5m]))",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T20:07:29.620505+00:00"
+}

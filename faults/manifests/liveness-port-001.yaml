@@ -1,0 +1,15 @@
+# sentiment-api liveness probe on port 9000: the kubelet restarts a healthy
+# container every time the probe's grace runs out.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: sentiment-api
+                livenessProbe:
+                  httpGet: {path: /health, port: 9000}  # <-- POISON: the app listens on 8000
+                  initialDelaySeconds: 20
+                  periodSeconds: 5
+                  failureThreshold: 2

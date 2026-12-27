@@ -1,0 +1,24 @@
+# Synthetic client + patient alert rules. Applied by scripts/deploy-patient.sh:
+#   kubectl apply -k patient/probe
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: probe
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - servicemonitor.yaml
+  - rules.yaml
+# The script goes in a ConfigMap whose name carries a hash of its content,
+# so editing probe.py rolls the Deployment automatically.
+configMapGenerator:
+  - name: probe-script
+    files:
+      - probe.py
+  # Used by the load Jobs the fault harness creates; fixed name so they can
+  # reference it.
+  - name: load-script
+    files:
+      - load.py
+    options:
+      disableNameSuffixHash: true

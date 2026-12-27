@@ -1,0 +1,10 @@
+# A scaler-controller rollout sets --watch-namespace=default. Its Role only
+# grants access in inference: listing ScalingPolicies in default is
+# forbidden, the cache never syncs, and the manager exits.
+patches:
+  - target: {kind: Deployment, namespace: scaler-controller-system, name: scaler-controller-controller-manager}
+    type: json
+    patch:
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --watch-namespace=default  # <-- POISON: its Role only covers inference

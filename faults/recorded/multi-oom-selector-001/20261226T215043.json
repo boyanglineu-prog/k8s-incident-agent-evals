@@ -1,0 +1,66 @@
+{
+  "fault_id": "multi-oom-selector-001",
+  "started_at": "2026-12-26T21:50:43.388990+00:00",
+  "injected_at": "2026-12-26T21:50:43.736578+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-26T21:51:47.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 124,
+  "investigation": {
+    "kind": "spine",
+    "target": "Service inference/model-server",
+    "notes": [
+      "no pods found for Service inference/model-server: no logs or pod metrics"
+    ],
+    "halted": false,
+    "seconds": 0.11,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Service",
+          "name": "model-server",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server-v2\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": null,
+          "name": null,
+          "since": "1h",
+          "warnings_only": true,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference, last 1h: 3 event(s)\n2026-12-26T21:51:05Z Warning Unhealthy Pod/model-server-6cbf794887-l8xpf (x2): Readiness probe failed: Get \"http://10.244.1.118:8000/health\": dial tcp 10.244.1.118:8000: connect: connection refused\n2026-12-26T21:51:22Z Warning Unhealthy Pod/model-server-6cbf794887-l8xpf (x2): Readiness probe failed: HTTP probe failed with statuscode: 503\n2026-12-26T21:52:45Z Warning BackOff Pod/model-server-6cbf794887-l8xpf (x6): Back-off restarting failed container llama-server in pod model-server-6cbf794887-l8xpf_inference(2309d036-d854-4d9b-8028-0165a2a75496)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T21:54:09.620671+00:00"
+}

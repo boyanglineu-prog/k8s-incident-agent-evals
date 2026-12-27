@@ -1,0 +1,12 @@
+# sentiment-api's HPA capped at 1 replica, then a burst of traffic: the one
+# pod saturates its CPU limit and latency climbs.
+patches:
+  - target: {kind: HorizontalPodAutoscaler, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        maxReplicas: 1  # <-- POISON: HPA cap cut from 2 to 1
+actions:
+  - type: load
+    service: sentiment-api
+    concurrency: 4  # <-- TRIGGER: load that needs 2 replicas
+    duration: 15m

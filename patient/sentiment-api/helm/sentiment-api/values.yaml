@@ -1,0 +1,53 @@
+# Local (kind) values. Differences from the EKS chart:
+#   - image is built locally and loaded with `kind load`, not pulled from ECR
+#   - no Ingress: the ALB controller is AWS-only; use `kubectl port-forward`
+#   - smaller footprint: the whole kind cluster shares Docker's memory
+#   - probes added, so a healthy baseline exists for probe faults to break
+
+image:
+  repository: sentiment-api
+  tag: dev
+  pullPolicy: IfNotPresent # never pull: the image only exists inside kind
+
+replicaCount: 1
+
+resources:
+  requests:
+    memory: "512Mi"
+    cpu: "250m"
+  limits:
+    memory: "1536Mi"
+    cpu: "1000m"
+
+# PyTorch CPU threads per pod: match limits.cpu.
+threads: 1
+
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 2 # 2 x 1 CPU; with model-server's 2 x 2 CPU the patient stays under the VM's 8
+  targetCPUUtilization: 70
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+probes:
+  # The model loads at startup; /health only answers once it has.
+  readiness:
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    failureThreshold: 24
+  liveness:
+    initialDelaySeconds: 60
+    periodSeconds: 20
+    # Liveness only catches a hung process. With the default 1s timeout
+    # and 3 failures, a pod that is merely slow (CPU contention on the
+    # laptop) gets killed, reloads its model, and makes the contention worse.
+    failureThreshold: 6
+    timeoutSeconds: 5
+
+# A rollout that makes no progress for this long is marked failed
+# (ProgressDeadlineExceeded). The model loads in well under a minute; the
+# Kubernetes default of 600s only delays the alert.
+progressDeadlineSeconds: 180

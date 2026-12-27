@@ -1,0 +1,189 @@
+"""One command for the whole eval suite: prints every reported number.
+
+    .venv/bin/python -m evals.run                     # print every number, check, gate
+    .venv/bin/python -m evals.run --update-baseline   # accept this run's numbers as the new baseline
+
+Every number in the README results table must come from this output, never
+typed in by hand. Each build stage adds its section and its gated metrics.
+Exit status is non-zero when a check that must hold does not, or when a gated
+metric is worse than evals/baseline.json (the CI gate, evals/gate.py).
+"""
+
+from __future__ import annotations
+
+import argparse
+import statistics
+import sys
+
+from agent.loop import Limits
+from evals import gate
+from evals.baseline_run import agent_stats, p95
+from evals.fault_library import FAULT_CLASSES, library_stats
+from evals.gate import Metric
+from evals.judge import agent_cases, stored
+from evals.kappa import cohen_kappa
+from evals.label import case_id, load_labels
+from evals.recovery import FAILURE_RATE, measure
+from evals.replay import fidelity, load_recordings
+from evals.tool_validity import schema_guard
+from faults.spec import load_library
+
+
+def stage1(m: dict[str, Metric]) -> bool:
+    print("Stage 1: tools + fixed spine")
+    guard = schema_guard()
+    print(f"  schema guard, malformed calls rejected : {guard.rejected}")
+    print(f"  schema guard, correct calls accepted   : {guard.accepted}")
+    for category, rate in guard.by_category.items():
+        print(f"    {category:<16} {rate}")
+    for case in guard.leaks:
+        print(f"  LEAK: {case.category}: {case.tool} {case.args}")
+    for case, problems in guard.false_rejects:
+        print(f"  FALSE REJECT: {case.tool} {case.args}: {problems}")
+    calls = [c["valid"] for case in agent_cases(load_library().faults) for c in case.run.get("model_calls", [])]
+    if calls:
+        print(f"  tool-call validity rate (model calls)  : {sum(calls)}/{len(calls)} ({sum(calls) / len(calls):.1%})")
+    else:
+        print("  tool-call validity rate (model calls)  : n/a (no model tool calls recorded yet)")
+    m["stage1.schema_guard.rejected"] = Metric(guard.rejected.value or 0.0, "higher")
+    m["stage1.schema_guard.accepted"] = Metric(guard.accepted.value or 0.0, "higher")
+    return not guard.leaks and not guard.false_rejects
+
+
+def stage2(m: dict[str, Metric]) -> bool:
+    print("Stage 2: fault library")
+    st = library_stats()
+    print(f"  set size                               : {st.size} faults ({st.negatives} benign negatives)")
+    print(f"  class coverage                         : {st.classes_covered}/{len(FAULT_CLASSES)} classes")
+    for cls, n in st.by_class.items():
+        print(f"    {cls:<20} {n}")
+    print("  tiers                                  : " + ", ".join(f"{t} {n}" for t, n in st.by_tier.items()))
+    print(f"  verified live (alert fired, restored)  : {len(st.verified)}/{st.size}")
+    if st.failed:
+        print("    latest run failed: " + ", ".join(st.failed))
+    if st.never_run:
+        print(f"    never run: {len(st.never_run)}")
+    m["stage2.faults"] = Metric(st.size, "higher")
+    m["stage2.benign"] = Metric(st.negatives, "higher")
+    m["stage2.classes"] = Metric(st.classes_covered, "higher")
+    m["stage2.verified"] = Metric(len(st.verified), "higher")
+    return not st.failed
+
+
+def stage3(m: dict[str, Metric]) -> bool:
+    print("Stage 3: baseline agent (recorded runs, stored verdicts; no API calls)")
+    st = agent_stats(load_library().faults)
+    if not st.runs:
+        print("  no agent runs recorded yet: python -m faults run --all --agent 3")
+        return True
+    print(f"  model(s)                               : {', '.join(sorted(st.models))}")
+    print(f"  faults run / runs                      : {st.faults_run} / {st.runs}")
+    print(f"  graded                                 : {st.graded}/{st.runs} runs "
+          f"(pass {st.passed}, fail {st.failed}, unknown {st.unknown})")
+    if st.success_rate is not None:
+        print(f"  task success (judge)                   : {st.passed}/{st.graded} ({st.success_rate:.1%})")
+    print(f"  pass^3 (every run of a fault passed)   : {st.pass_all}/{st.faults_fully_graded} faults fully graded")
+    if st.benign_runs:
+        print(f"  false positives (cause on benign)      : {st.benign_false_positive}/{st.benign_runs} benign runs")
+    print(f"  tool calls per run (model's), mean     : {statistics.mean(st.tool_calls):.1f}")
+    if st.costs:
+        print(f"  $/run at list price, mean              : ${statistics.mean(st.costs):.4f}")
+    print(f"  wall time per run, p95                 : {p95(st.walls):.1f}s")
+    print("  judge-human kappa                      : not measured yet; numbers above are not reportable until >= 0.6")
+    return True
+
+
+def stage5(m: dict[str, Metric]) -> bool:
+    print("Stage 5: judge calibration (stored verdicts vs your labels; no API calls)")
+    cases = agent_cases(load_library().faults)
+    labels = load_labels()
+    pairs = [(v.verdict, labels[case_id(c)]) for c in cases
+             if case_id(c) in labels and (v := stored(c)) and not v.error]
+    print(f"  human labels                           : {len(labels)} (target 20-30)")
+    if len(pairs) >= 2:
+        kappa = cohen_kappa(pairs)
+        print(f"  judge-human Cohen's kappa              : {kappa:.2f} on {len(pairs)} runs "
+              f"({'meets' if kappa >= 0.6 else 'below'} the 0.6 bar)")
+    else:
+        print("  judge-human Cohen's kappa              : n/a (label runs: python -m evals.label)")
+    blind = load_labels(first=True)
+    if blind != labels:  # some labels were revised in review: show the blind number too, never hide it
+        bpairs = [(v.verdict, blind[case_id(c)]) for c in cases
+                  if case_id(c) in blind and (v := stored(c)) and not v.error]
+        changed = sum(blind[k] != labels[k] for k in blind)
+        print(f"  kappa before review (blind labels)     : {cohen_kappa(bpairs):.2f} "
+              f"({changed} label(s) changed in review)")
+    flips = [(v.verdict, r.verdict) for c in cases
+             if (v := stored(c)) and (r := stored(c, reverse=True)) and not v.error and not r.error]
+    if flips:
+        stable = sum(a == b for a, b in flips)
+        print(f"  position bias: verdict stable reversed : {stable}/{len(flips)}")
+    else:
+        print("  position bias check                    : n/a (python -m evals.judge --bias-sample N)")
+    return True
+
+
+def stage4(m: dict[str, Metric]) -> bool:
+    print("Stage 4: error taxonomy (spine replayed from faults/recorded/, no cluster)")
+    recordings = load_recordings()
+    bad = fidelity(recordings)
+    print(f"  replay fidelity (recorded calls reproduced) : {len(recordings) - len(bad)}/{len(recordings)}")
+    for fault in bad:
+        print(f"    MISMATCH: {fault}")
+    print(f"  injected TRANSIENT failures                 : {FAILURE_RATE:.0%} of call attempts")
+    results = {name: measure(recordings, limits) for name, limits in (("baseline", Limits()),
+                                                                         ("robust", Limits.robust()))}
+    for name, r in results.items():
+        print(f"  spine evidence recovered, {name:<8}          : {r.recovered}/{r.expected} "
+              f"({r.evidence_rate:.1%}); runs fully recovered {r.runs_full}/{r.runs}; retries {r.retries}")
+    robust = results["robust"]
+    print(f"  PERMANENT errors retried (must be 0)        : {robust.permanent_retried} of {robust.permanent_seen}")
+    print("  recovery rate (task success, model runs)    : n/a until there is a model")
+    m["stage4.replay_fidelity"] = Metric((len(recordings) - len(bad)) / max(1, len(recordings)), "higher")
+    m["stage4.robust.evidence_recovered"] = Metric(robust.evidence_rate, "higher")
+    m["stage4.robust.runs_fully_recovered"] = Metric(robust.runs_full, "higher")
+    m["stage4.permanent_retried"] = Metric(robust.permanent_retried, "lower")
+    return (not bad and robust.permanent_retried == 0
+            and robust.evidence_rate >= results["baseline"].evidence_rate)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--update-baseline", action="store_true",
+                    help="write this run's gated numbers to evals/baseline.json")
+    args = ap.parse_args(argv)
+
+    metrics: dict[str, Metric] = {}
+    ok = stage1(metrics)
+    print()
+    ok = stage2(metrics) and ok
+    print()
+    ok = stage3(metrics) and ok
+    print()
+    ok = stage5(metrics) and ok
+    print()
+    ok = stage4(metrics) and ok
+    print()
+    ok = check_gate(metrics, update=args.update_baseline) and ok
+    return 0 if ok else 1
+
+
+def check_gate(metrics: dict[str, Metric], *, update: bool) -> bool:
+    print("Gate: against evals/baseline.json")
+    if update:
+        gate.save(metrics)
+        print(f"  baseline updated: {len(metrics)} metrics written")
+        return True
+    if not gate.BASELINE.exists():
+        print("  no baseline yet: run with --update-baseline")
+        return False
+    regressions = gate.compare(metrics, gate.load())
+    print(f"  gated metrics                          : {len(metrics)}")
+    for r in regressions:
+        print(f"  REGRESSION {r}")
+    print(f"  regressions                            : {len(regressions)}")
+    return not regressions
+
+
+if __name__ == "__main__":
+    sys.exit(main())

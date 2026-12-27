@@ -1,0 +1,26 @@
+# A batch job in inference writes 100Mi into an emptyDir limited to 20Mi;
+# the kubelet evicts its pod and the job fails.
+create:
+  - apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: report-builder
+      namespace: inference
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: builder
+              image: python:3.12-alpine
+              imagePullPolicy: IfNotPresent
+              command: ["sh", "-c", "echo building report; head -c 104857600 /dev/zero > /scratch/report.tmp; echo written; sleep 600"]  # <-- writes 100Mi
+              resources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {cpu: 200m, memory: 64Mi}
+              volumeMounts:
+                - {name: scratch, mountPath: /scratch}
+          volumes:
+            - name: scratch
+              emptyDir: {sizeLimit: 20Mi}  # <-- POISON: 20Mi limit, the job writes 100Mi

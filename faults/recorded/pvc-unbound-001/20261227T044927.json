@@ -1,0 +1,855 @@
+{
+  "fault_id": "pvc-unbound-001",
+  "started_at": "2026-12-27T04:49:27.947414+00:00",
+  "injected_at": "2026-12-27T04:49:28.254032+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodNotReady",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "sentiment-api-55b5dc899d-9d94p",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Pod inference/sentiment-api-55b5dc899d-9d94p has been in a non-ready state for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+      "summary": "Pod has been in a non-ready state for more than 15 minutes."
+    },
+    "startsAt": "2026-12-27T04:49:51.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "f232fb80b82324cf"
+  },
+  "seconds_to_alert": 91,
+  "investigation": {
+    "kind": "agent",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-55b5dc899d-9d94p",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-55b5dc899d-9d94p has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert KubePodNotReady fired because pod inference/sentiment-api-55b5dc899d-9d94p has been stuck in a Pending (non-ready) state. Investigation of the pod and its PVC revealed that the pod requires a PersistentVolumeClaim named 'sentiment-cache' with storageClassName 'fast-ssd'. The PVC status is Pending and events show provisioning has failed because the StorageClass 'fast-ssd' is not found in the cluster. As a result, the PVC remains unbound and the pod cannot be scheduled onto any node.",
+          "hypotheses": [
+            {
+              "cause": "PersistentVolumeClaim inference/sentiment-cache requests StorageClass fast-ssd which does not exist in the cluster, causing the PVC to remain unbound and preventing pod inference/sentiment-api-55b5dc899d-9d94p from being scheduled.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "wall_s": 21.49,
+        "usage": {
+          "input_tokens": 31317,
+          "output_tokens": 407
+        },
+        "cost_usd": 0.010412600000000001,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-55b5dc899d-9d94p",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-55b5dc899d-9d94p",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T04:49:28+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 55b5dc899d\n  name: sentiment-api-55b5dc899d-9d94p\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-55b5dc899d\n    uid: 4f932c85-e83d-4d22-ab41-8e6b3ece5c47\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:49:28+00:00'\n    message: '0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /cache\n      name: cache\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-qzdfn\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: cache\n    persistentVolumeClaim:\n      claimName: sentiment-cache\n  - name: kube-api-access-qzdfn\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-55b5dc899d-9d94p",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-55b5dc899d-9d94p, last 1h: 2 event(s)\n2026-12-27T04:49:28Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-9d94p: 0/2 nodes are available: persistentvolumeclaim \"sentiment-cache\" not found. not found\n2026-12-27T04:49:28Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-9d94p: 0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-55b5dc899d-9d94p",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-55b5dc899d-9d94p: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-9d94p\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-9d94p\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "PersistentVolumeClaim",
+              "name": "sentiment-cache",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: PersistentVolumeClaim\nmetadata:\n  creationTimestamp: '2026-12-27T04:49:28+00:00'\n  finalizers:\n  - kubernetes.io/pvc-protection\n  labels:\n    faults.agent-eval/id: pvc-unbound-001\n  name: sentiment-cache\n  namespace: inference\nstatus:\n  phase: Pending\nspec:\n  accessModes:\n  - ReadWriteOnce\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: fast-ssd\n  volumeMode: Filesystem\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '74'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 146\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:35:31+00:00'\n    lastUpdateTime: '2026-12-27T04:35:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-27T04:45:27+00:00'\n    lastUpdateTime: '2026-12-27T04:49:28+00:00'\n    message: ReplicaSet \"sentiment-api-55b5dc899d\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 146\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /cache\n          name: cache\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - name: cache\n        persistentVolumeClaim:\n          claimName: sentiment-cache\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "PersistentVolumeClaim",
+              "name": "sentiment-cache",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for PersistentVolumeClaim/sentiment-cache, last 1h: 1 event(s)\n2026-12-27T04:51:06Z Warning ProvisioningFailed PersistentVolumeClaim/sentiment-cache (x8): storageclass.storage.k8s.io \"fast-ssd\" not found",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy' or 'Node'"
+            ]
+          },
+          {
+            "tool": "describe_resource",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy' or 'Node'"
+            ]
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_events",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.692,
+            "usage": {
+              "input_tokens": 4522,
+              "output_tokens": 32
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.677,
+            "usage": {
+              "input_tokens": 4750,
+              "output_tokens": 29
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.775,
+            "usage": {
+              "input_tokens": 4878,
+              "output_tokens": 29
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.774,
+            "usage": {
+              "input_tokens": 5006,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 0.766,
+            "usage": {
+              "input_tokens": 5997,
+              "output_tokens": 50
+            },
+            "text": "",
+            "tool_calls": [
+              "list_events"
+            ]
+          },
+          {
+            "index": 5,
+            "latency_s": 1.373,
+            "usage": {
+              "input_tokens": 6164,
+              "output_tokens": 237
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-55b5dc899d-9d94p",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-55b5dc899d-9d94p has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert fired because pod sentiment-api-55b5dc899d-9d94p in namespace inference has been stuck in a non-ready (pending) state. Investigation reveals the pod cannot be scheduled because it references a PersistentVolumeClaim named sentiment-cache, which requests a storageClass fast-ssd that does not exist in the cluster. As a result, the PVC remains in a Pending phase with no backing storage, causing the scheduler to report that the pod has unbound immediate PersistentVolumeClaims and that the PVC is not found.",
+          "hypotheses": [
+            {
+              "cause": "Pod inference/sentiment-api-55b5dc899d-9d94p is failing to schedule because its required PersistentVolumeClaim sentiment-cache requests storageClassName fast-ssd, which does not exist in the cluster (only standard storage class is available), leaving the PVC unbound and the pod in a pending/non-ready state.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "wall_s": 19.97,
+        "usage": {
+          "input_tokens": 24867,
+          "output_tokens": 370
+        },
+        "cost_usd": 0.008385099999999998,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-55b5dc899d-9d94p",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-55b5dc899d-9d94p",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T04:49:28+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 55b5dc899d\n  name: sentiment-api-55b5dc899d-9d94p\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-55b5dc899d\n    uid: 4f932c85-e83d-4d22-ab41-8e6b3ece5c47\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:49:28+00:00'\n    message: '0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /cache\n      name: cache\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-qzdfn\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: cache\n    persistentVolumeClaim:\n      claimName: sentiment-cache\n  - name: kube-api-access-qzdfn\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-55b5dc899d-9d94p",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-55b5dc899d-9d94p, last 1h: 2 event(s)\n2026-12-27T04:49:28Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-9d94p: 0/2 nodes are available: persistentvolumeclaim \"sentiment-cache\" not found. not found\n2026-12-27T04:49:28Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-9d94p: 0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-55b5dc899d-9d94p",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-55b5dc899d-9d94p: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-9d94p\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-9d94p\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "PersistentVolumeClaim",
+              "name": "sentiment-cache",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: PersistentVolumeClaim\nmetadata:\n  creationTimestamp: '2026-12-27T04:49:28+00:00'\n  finalizers:\n  - kubernetes.io/pvc-protection\n  labels:\n    faults.agent-eval/id: pvc-unbound-001\n  name: sentiment-cache\n  namespace: inference\nstatus:\n  phase: Pending\nspec:\n  accessModes:\n  - ReadWriteOnce\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: fast-ssd\n  volumeMode: Filesystem\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "kube_persistentvolumeclaim_status_phase{namespace=\"inference\"}",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "3 series (instant)\nkube_persistentvolumeclaim_status_phase{container=\"kube-state-metrics\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", persistentvolumeclaim=\"sentiment-cache\", phase=\"Lost\", pod=\"monitoring-kube-state-metrics-ff7ff689b-gbgwz\", service=\"monitoring-kube-state-metrics\"} => 0\nkube_persistentvolumeclaim_status_phase{container=\"kube-state-metrics\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", persistentvolumeclaim=\"sentiment-cache\", phase=\"Bound\", pod=\"monitoring-kube-state-metrics-ff7ff689b-gbgwz\", service=\"monitoring-kube-state-metrics\"} => 0\nkube_persistentvolumeclaim_status_phase{container=\"kube-state-metrics\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", persistentvolumeclaim=\"sentiment-cache\", phase=\"Pending\", pod=\"monitoring-kube-state-metrics-ff7ff689b-gbgwz\", service=\"monitoring-kube-state-metrics\"} => 1",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "kube_storageclass_info",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (instant)\nkube_storageclass_info{container=\"kube-state-metrics\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"monitoring\", pod=\"monitoring-kube-state-metrics-ff7ff689b-gbgwz\", provisioner=\"rancher.io/local-path\", reclaim_policy=\"Delete\", service=\"monitoring-kube-state-metrics\", storageclass=\"standard\", volume_binding_mode=\"WaitForFirstConsumer\"} => 1",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy' or 'Node'"
+            ]
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.709,
+            "usage": {
+              "input_tokens": 4522,
+              "output_tokens": 32
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.751,
+            "usage": {
+              "input_tokens": 4750,
+              "output_tokens": 29
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.195,
+            "usage": {
+              "input_tokens": 4878,
+              "output_tokens": 35
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.603,
+            "usage": {
+              "input_tokens": 5263,
+              "output_tokens": 26
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 1.311,
+            "usage": {
+              "input_tokens": 5454,
+              "output_tokens": 248
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-55b5dc899d-9d94p",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-55b5dc899d-9d94p has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The pod inference/sentiment-api-55b5dc899d-9d94p is in a Pending/non-ready state because it has an unbound immediate PersistentVolumeClaim named sentiment-cache. The PersistentVolumeClaim specifies storageClassName: fast-ssd, but the storage class fast-ssd does not exist in the cluster, causing provisioning to fail with 'storageclass.storage.k8s.io \\\"fast-ssd\\\" not found'.",
+          "hypotheses": [
+            {
+              "cause": "PersistentVolumeClaim inference/sentiment-cache references StorageClass fast-ssd which does not exist in the cluster, leaving the PVC pending and preventing pod sentiment-api-55b5dc899d-9d94p from being scheduled.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6",
+                "E7"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "wall_s": 20.35,
+        "usage": {
+          "input_tokens": 24330,
+          "output_tokens": 350
+        },
+        "cost_usd": 0.008174,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-55b5dc899d-9d94p",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-55b5dc899d-9d94p",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T04:49:28+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 55b5dc899d\n  name: sentiment-api-55b5dc899d-9d94p\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-55b5dc899d\n    uid: 4f932c85-e83d-4d22-ab41-8e6b3ece5c47\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:49:28+00:00'\n    message: '0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /cache\n      name: cache\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-qzdfn\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: cache\n    persistentVolumeClaim:\n      claimName: sentiment-cache\n  - name: kube-api-access-qzdfn\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-55b5dc899d-9d94p",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-55b5dc899d-9d94p, last 1h: 2 event(s)\n2026-12-27T04:49:28Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-9d94p: 0/2 nodes are available: persistentvolumeclaim \"sentiment-cache\" not found. not found\n2026-12-27T04:49:28Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-9d94p: 0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-55b5dc899d-9d94p",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-55b5dc899d-9d94p: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-9d94p\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-9d94p\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "PersistentVolumeClaim",
+              "name": "sentiment-cache",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: PersistentVolumeClaim\nmetadata:\n  creationTimestamp: '2026-12-27T04:49:28+00:00'\n  finalizers:\n  - kubernetes.io/pvc-protection\n  labels:\n    faults.agent-eval/id: pvc-unbound-001\n  name: sentiment-cache\n  namespace: inference\nstatus:\n  phase: Pending\nspec:\n  accessModes:\n  - ReadWriteOnce\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: fast-ssd\n  volumeMode: Filesystem\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "PersistentVolumeClaim",
+              "name": "sentiment-cache",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for PersistentVolumeClaim/sentiment-cache, last 1h: 1 event(s)\n2026-12-27T04:51:51Z Warning ProvisioningFailed PersistentVolumeClaim/sentiment-cache (x11): storageclass.storage.k8s.io \"fast-ssd\" not found",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy' or 'Node'"
+            ]
+          },
+          {
+            "tool": "describe_resource",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy' or 'Node'"
+            ]
+          },
+          {
+            "tool": "list_events",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.599,
+            "usage": {
+              "input_tokens": 4522,
+              "output_tokens": 32
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.678,
+            "usage": {
+              "input_tokens": 4750,
+              "output_tokens": 29
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.765,
+            "usage": {
+              "input_tokens": 4878,
+              "output_tokens": 29
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.98,
+            "usage": {
+              "input_tokens": 5006,
+              "output_tokens": 50
+            },
+            "text": "",
+            "tool_calls": [
+              "list_events"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 1.646,
+            "usage": {
+              "input_tokens": 5174,
+              "output_tokens": 210
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-27T04:52:07.210065+00:00"
+}

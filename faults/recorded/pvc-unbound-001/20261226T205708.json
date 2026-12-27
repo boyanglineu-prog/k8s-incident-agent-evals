@@ -1,0 +1,105 @@
+{
+  "fault_id": "pvc-unbound-001",
+  "started_at": "2026-12-26T20:57:08.136255+00:00",
+  "injected_at": "2026-12-26T20:57:08.471446+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodNotReady",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "sentiment-api-55b5dc899d-wlmcf",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Pod inference/sentiment-api-55b5dc899d-wlmcf has been in a non-ready state for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+      "summary": "Pod has been in a non-ready state for more than 15 minutes."
+    },
+    "startsAt": "2026-12-26T20:57:21.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "a945506390c4be88"
+  },
+  "seconds_to_alert": 81,
+  "investigation": {
+    "kind": "spine",
+    "target": "Pod inference/sentiment-api-55b5dc899d-wlmcf",
+    "notes": [],
+    "halted": false,
+    "seconds": 0.07,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Pod",
+          "name": "sentiment-api-55b5dc899d-wlmcf",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-26T20:57:08+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 55b5dc899d\n  name: sentiment-api-55b5dc899d-wlmcf\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-55b5dc899d\n    uid: b3a47f06-274d-4e4a-bd91-af6fe1efc106\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-26T20:57:08+00:00'\n    message: '0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /cache\n      name: cache\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-fkv8f\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: cache\n    persistentVolumeClaim:\n      claimName: sentiment-cache\n  - name: kube-api-access-fkv8f\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": "Pod",
+          "name": "sentiment-api-55b5dc899d-wlmcf",
+          "since": "1h",
+          "warnings_only": false,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference for Pod/sentiment-api-55b5dc899d-wlmcf, last 1h: 2 event(s)\n2026-12-26T20:57:08Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-wlmcf: 0/2 nodes are available: persistentvolumeclaim \"sentiment-cache\" not found. not found\n2026-12-26T20:57:08Z Warning FailedScheduling Pod/sentiment-api-55b5dc899d-wlmcf: 0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found"
+      },
+      {
+        "id": "E3",
+        "tool": "get_pod_logs",
+        "args": {
+          "namespace": "inference",
+          "pod": "sentiment-api-55b5dc899d-wlmcf",
+          "container": null,
+          "previous": false,
+          "max_lines": 200,
+          "since": null
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "logs of inference/sentiment-api-55b5dc899d-wlmcf: no log lines"
+      },
+      {
+        "id": "E4",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-wlmcf\",container!=\"\"})",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      },
+      {
+        "id": "E5",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-55b5dc899d-wlmcf\",container!=\"\"}[5m]))",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T20:58:30.507709+00:00"
+}

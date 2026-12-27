@@ -1,0 +1,18 @@
+# Local dev cluster: one control-plane node and one worker.
+# The worker is where workloads and faults land, so node-level faults (cordon,
+# taints) never touch the control plane.
+#
+# Template: scripts/dev-cluster.sh replaces __MODELS_DIR__ with the absolute
+# path of .models/ (kind needs an absolute host path) before creating the cluster.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: agent-dev
+nodes:
+  - role: control-plane
+  - role: worker
+    extraMounts:
+      # The patient model file, downloaded once on the Mac. Pods read it via
+      # hostPath /models (patient/model-server/helm/model-server).
+      - hostPath: __MODELS_DIR__
+        containerPath: /models
+        readOnly: true

@@ -1,0 +1,15 @@
+# The scaler-controller's Role loses its ScalingPolicy rule: the controller
+# can no longer list what it manages and crash-loops. Nothing was redeployed.
+patches:
+  - target: {kind: Role, namespace: inference, name: scaler-controller-manager-role}
+    type: json
+    patch:
+      - op: test
+        path: /rules/1/resources/0
+        value: scalingpolicies
+      - op: remove  # <-- POISON: deletes the ScalingPolicy rule from the Role
+        path: /rules/1
+actions:
+  - type: delete_pods  # <-- TRIGGER: the restarted controller can't list its objects
+    namespace: scaler-controller-system
+    selector: control-plane=controller-manager

@@ -1,0 +1,15 @@
+# A routine-looking sentiment-api rollout: adds LOG_LEVEL=debug and, in the
+# same change, cuts the CPU limit from 1 to 100m. Requests get throttled.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: sentiment-api
+                env:
+                  - {name: LOG_LEVEL, value: debug}  # <-- decoy: harmless change in the same rollout
+                resources:
+                  requests: {cpu: 100m}  # <-- lowered only so request <= limit
+                  limits: {cpu: 100m}  # <-- POISON: CPU limit cut from 1 to 100m

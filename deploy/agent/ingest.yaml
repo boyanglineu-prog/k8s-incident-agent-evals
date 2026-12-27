@@ -1,0 +1,78 @@
+# Ingest: Alertmanager's webhook receiver (POST /alerts) and the manual
+# trigger (POST /investigate). Turns alerts into queued jobs in Postgres.
+# It never talks to the Kubernetes API, so it gets no ServiceAccount token.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingest
+  namespace: incident-agent
+  labels: {app: ingest}
+spec:
+  selector: {app: ingest}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest
+  namespace: incident-agent
+  labels: {app: ingest}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ingest}
+  template:
+    metadata:
+      labels: {app: ingest}
+    spec:
+      # No Docker-style SERVICE_PORT env vars: the Service "ingest" would inject
+      # INGEST_PORT=tcp://..., which collides with ingest's own INGEST_PORT setting.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: ingest
+          image: incident-agent:dev
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "ingest"]
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: agent-db, key: password}
+            - name: INGEST_DATABASE_URL
+              value: postgresql://agent:$(DB_PASSWORD)@postgres:5432/incident_agent
+            - name: INGEST_TOKEN
+              valueFrom:
+                secretKeyRef: {name: ingest-token, key: token}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ingest
+  namespace: incident-agent
+  labels:
+    release: monitoring # without it the operator ignores this ServiceMonitor
+spec:
+  selector:
+    matchLabels: {app: ingest}
+  endpoints:
+    - {port: http, path: /metrics, interval: 30s}

@@ -1,0 +1,104 @@
+{
+  "fault_id": "deploy-cpu-limit-001",
+  "started_at": "2026-12-26T21:17:06.783170+00:00",
+  "injected_at": "2026-12-26T21:17:07.072515+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceSlow",
+      "namespace": "inference",
+      "service": "sentiment-api",
+      "severity": "warning",
+      "target": "sentiment-api"
+    },
+    "annotations": {
+      "description": "p90 latency of synthetic requests to Service inference/sentiment-api is 4.236s over the last 5 minutes.",
+      "summary": "Requests to sentiment-api are slow"
+    },
+    "startsAt": "2026-12-26T21:19:47.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "b0395cca57c754c2"
+  },
+  "seconds_to_alert": 222,
+  "investigation": {
+    "kind": "spine",
+    "target": "Service inference/sentiment-api",
+    "notes": [],
+    "halted": false,
+    "seconds": 0.51,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Service",
+          "name": "sentiment-api",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-6fdcd85d89-zxvqv\n  not_ready:\n  - sentiment-api-6fdcd85d89-7487w\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": null,
+          "name": null,
+          "since": "1h",
+          "warnings_only": true,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference, last 1h: 5 event(s)\n2026-12-26T21:18:47Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-zxvqv (x2): Liveness probe failed: Get \"http://10.244.1.108:8000/health\": dial tcp 10.244.1.108:8000: connect: connection refused\n2026-12-26T21:18:59Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-zxvqv (x22): Readiness probe failed: Get \"http://10.244.1.108:8000/health\": dial tcp 10.244.1.108:8000: connect: connection refused\n2026-12-26T21:19:19Z Warning FailedGetResourceMetric HorizontalPodAutoscaler/sentiment-api (x12): failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-26T21:19:19Z Warning FailedComputeMetricsReplicas HorizontalPodAutoscaler/sentiment-api (x12): invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-26T21:20:47Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-7487w (x14): Readiness probe failed: Get \"http://10.244.1.109:8000/health\": dial tcp 10.244.1.109:8000: connect: connection refused"
+      },
+      {
+        "id": "E3",
+        "tool": "get_pod_logs",
+        "args": {
+          "namespace": "inference",
+          "pod": "sentiment-api-6fdcd85d89-7487w",
+          "container": null,
+          "previous": false,
+          "max_lines": 200,
+          "since": null
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "logs of inference/sentiment-api-6fdcd85d89-7487w: no log lines"
+      },
+      {
+        "id": "E4",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-7487w|sentiment-api-6fdcd85d89-zxvqv\",container!=\"\"})",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-7487w\"} => last=223772672 min=41947136 max=223772672 points=2 | 21:19=41947136 21:20=223772672 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-zxvqv\"} => last=299618304 min=65396736 max=299618304 points=4 | 21:17=65396736 21:18=271089664 21:19=299524096 21:20=299618304 (UTC)"
+      },
+      {
+        "id": "E5",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-7487w|sentiment-api-6fdcd85d89-zxvqv\",container!=\"\"}[5m]))",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-7487w\"} => last=0.02506 min=0.005037 max=0.02506 points=2 | 21:19=0.005037 21:20=0.02506 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-zxvqv\"} => last=0.05941 min=0.01375 max=0.05941 points=4 | 21:17=0.01375 21:18=0.03375 21:19=0.04942 21:20=0.05941 (UTC)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T21:25:40.366662+00:00"
+}

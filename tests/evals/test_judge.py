@@ -1,0 +1,94 @@
+"""The judge with a scripted model: rubric aggregation, budget rules, caching keys."""
+
+import json
+
+import pytest
+
+from agent.llm import Message, ScriptedLLM, assistant, call
+from evals.judge import (
+    VERDICT_TOOL,
+    Case,
+    VerdictArgs,
+    aggregate,
+    case_key,
+    case_text,
+    judge_run,
+    needs_call,
+    no_answer,
+    store,
+)
+from faults.spec import load_library
+
+FAULT = load_library().get("image-tag-001")
+REQUIRED = FAULT.ground_truth.required_evidence
+
+
+def run(status="root_cause_found", stop="report", hyps=None):
+    hyps = hyps if hyps is not None else [{"cause": "image sentiment-api:v2 does not exist", "confidence": 0.9,
+                                           "evidence": ["E1"]}]
+    return {"stop": stop, "report": {"status": status, "summary": "the pod cannot pull its image", "hypotheses": hyps},
+            "evidence": [{"id": "E1", "tool": "describe_resource", "args": {"kind": "Pod"}, "ok": True,
+                          "error_kind": None, "content": "Waiting: ErrImagePull image sentiment-api:v2",
+                          "by": "spine"}]}
+
+
+def verdict(rc="yes", sup="yes", req=("yes", "yes"), claims="yes"):
+    return {"root_cause_correct": rc, "supported_by_evidence": sup, "no_unchecked_claims": claims,
+            "required_evidence": [{"item": i, "retrieved": r, "evidence_ids": ["E1"]} for i, r in zip(REQUIRED, req, strict=True)],
+            "reason": "matches"}
+
+
+@pytest.mark.parametrize("answers,expected", [
+    (verdict(), "pass"),
+    (verdict(rc="no"), "fail"),
+    (verdict(req=("yes", "unknown")), "unknown"),
+    (verdict(claims="no", req=("unknown", "yes")), "fail"),  # any no beats unknown
+])
+def test_verdict_is_computed_from_the_rubric(answers, expected):
+    assert aggregate(VerdictArgs.model_validate(answers), REQUIRED) == expected
+
+
+def test_judge_call_and_verdict():
+    llm = ScriptedLLM([assistant(call(VERDICT_TOOL, verdict()))])
+    v = judge_run(FAULT, run(), llm)
+    assert v.verdict == "pass" and v.decided_by == "judge" and v.usage["input_tokens"] == 1000
+    system, user = llm.received[0]
+    assert "GROUND TRUTH" in user.content and "ErrImagePull" in user.content
+    assert "ErrImagePull" not in system.content  # cluster output never in the instructions
+
+
+@pytest.mark.parametrize("r", [run(stop="budget_exhausted", status="budget_exhausted", hyps=[]),
+                               run(stop="halted", status="halted", hyps=[]),
+                               run(stop="llm_error", status="inconclusive", hyps=[]),
+                               run(status="inconclusive", hyps=[])])
+def test_runs_without_an_answer_fail_without_a_call(r):
+    llm = ScriptedLLM([])
+    v = judge_run(FAULT, r, llm)
+    assert v.verdict == "fail" and v.decided_by == "code" and llm.received == []
+
+
+def test_no_fault_found_is_still_graded():
+    assert no_answer(run(status="no_fault_found", hyps=[])) is None
+
+
+def test_judge_that_does_not_answer_is_unknown_with_an_error():
+    v = judge_run(FAULT, run(), ScriptedLLM([Message("assistant", "looks right to me")]))
+    assert v.verdict == "unknown" and "submit_verdict" in v.error
+
+
+def test_cache_key_and_reversed_order(tmp_path, monkeypatch):
+    two = run(hyps=[{"cause": "image tag v2 missing", "confidence": 0.9, "evidence": ["E1"]},
+                    {"cause": "registry down", "confidence": 0.1, "evidence": ["E1"]}])
+    assert case_key(FAULT, two, "m") == case_key(FAULT, two, "m")
+    assert case_key(FAULT, two, "m") != case_key(FAULT, two, "other-model")
+    assert case_key(FAULT, two, "m") != case_key(FAULT, two, "m", reverse=True)
+    text = case_text(FAULT, two, reverse=True)
+    assert text.index("registry down") < text.index("image tag v2 missing")
+
+    from evals import judge
+    monkeypatch.setattr(judge, "JUDGMENTS", tmp_path)
+    case = Case(FAULT, "20261227T000000", 1, two)
+    assert needs_call(case, "m")
+    store(case, judge_run(FAULT, two, ScriptedLLM([assistant(call(VERDICT_TOOL, json.dumps(verdict())))], model="m")))
+    assert not needs_call(case, "m")  # graded once, never again
+    assert needs_call(case, "other-model")  # a different judge is a different grade

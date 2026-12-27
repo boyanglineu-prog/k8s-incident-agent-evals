@@ -1,0 +1,107 @@
+# Read-only identity for the incident agent.
+#
+# The agent can read every object it needs to investigate the cluster, and
+# nothing else:
+# - verbs are only get / list / watch: no create, update, patch, delete;
+# - no Secrets (not even list: listing returns their contents);
+# - no subresources that execute code or tunnel traffic: pods/exec,
+#   pods/attach, pods/portforward, nodes/proxy, services/proxy. Some of these
+#   only need "get" to be dangerous (nodes/proxy reaches the kubelet API,
+#   which can run commands in pods), so they are left out by name;
+# - no wildcards: every group and resource is listed, so a new CRD or
+#   subresource is never granted by accident.
+# tests/rbac/ checks all of this: statically against this file, and live
+# against the cluster with `kubectl auth can-i`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: incident-agent
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: incident-agent
+  namespace: incident-agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: incident-agent-read
+rules:
+  # Workloads and their state. pods/log is what get_pod_logs reads.
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - services
+      - endpoints
+      - configmaps
+      - persistentvolumeclaims
+      - persistentvolumes
+      - nodes
+      - namespaces
+      - events
+      - resourcequotas
+      - limitranges
+      - replicationcontrollers
+      - serviceaccounts
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+  # Deployments and ReplicaSets carry the rollout history that
+  # list_recent_deploys reads (Helm's own history lives in Secrets).
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets, controllerrevisions]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies, ingresses]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [scheduling.k8s.io]
+    resources: [priorityclasses]
+    verbs: [get, list, watch]
+  # Live CPU/memory from metrics-server (what `kubectl top` shows).
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods, nodes]
+    verbs: [get, list]
+  # RBAC objects, to explain "forbidden" errors (a workload whose Role
+  # doesn't cover what it needs). Reading them reveals no credentials.
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings, clusterroles, clusterrolebindings]
+    verbs: [get, list, watch]
+  # Monitoring config: which alert rules exist and what gets scraped.
+  - apiGroups: [monitoring.coreos.com]
+    resources: [prometheusrules, servicemonitors, podmonitors]
+    verbs: [get, list, watch]
+  # The patient's own CRD (scaled by scaler-controller).
+  - apiGroups: [autoscaling.example.com]
+    resources: [scalingpolicies]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: incident-agent-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: incident-agent-read
+subjects:
+  - kind: ServiceAccount
+    name: incident-agent
+    namespace: incident-agent

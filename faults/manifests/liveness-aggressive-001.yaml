@@ -1,0 +1,17 @@
+# sentiment-api liveness probe with no startup allowance: checked every second
+# from container start, one failure kills. The app imports torch and loads
+# distilbert before it listens, which takes several seconds on every start, so
+# every start is killed before it finishes.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: sentiment-api
+                livenessProbe:
+                  initialDelaySeconds: 0  # <-- POISON: no startup allowance (baseline 60)
+                  periodSeconds: 1  # <-- POISON: checked every second
+                  timeoutSeconds: 1
+                  failureThreshold: 1  # <-- POISON: one miss kills (baseline 6)

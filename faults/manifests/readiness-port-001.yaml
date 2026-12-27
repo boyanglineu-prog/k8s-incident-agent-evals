@@ -1,0 +1,12 @@
+# sentiment-api readiness probe moved to port 9000, where nothing listens.
+# New pods never become ready; the rollout stalls while old pods keep serving.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: sentiment-api
+                readinessProbe:
+                  httpGet: {path: /health, port: 9000}  # <-- POISON: the app listens on 8000

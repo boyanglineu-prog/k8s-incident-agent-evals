@@ -1,0 +1,13 @@
+# model-server's ScalingPolicy minReplicas set to 0. The controller computes
+# desired = ceil(replicas * queue / threshold) = 0 when idle and scales
+# model-server to zero. With no pods the queue metric disappears; the
+# controller treats that as an error and never scales back up.
+patches:
+  - target: {kind: ScalingPolicy, namespace: inference, name: model-server-scaler}
+    type: merge
+    patch:
+      spec:
+        minReplicas: 0  # <-- POISON: the controller scales to 0 and can't scale back up
+# The controller, not the fault, changes the Deployment: restore it too.
+snapshot:
+  - {kind: Deployment, namespace: inference, name: model-server}

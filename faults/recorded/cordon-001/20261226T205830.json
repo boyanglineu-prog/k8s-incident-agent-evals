@@ -1,0 +1,105 @@
+{
+  "fault_id": "cordon-001",
+  "started_at": "2026-12-26T20:58:30.508871+00:00",
+  "injected_at": "2026-12-26T20:58:30.801724+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodNotReady",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "model-server-57b77fcbd7-2hlzj",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Pod inference/model-server-57b77fcbd7-2hlzj has been in a non-ready state for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+      "summary": "Pod has been in a non-ready state for more than 15 minutes."
+    },
+    "startsAt": "2026-12-26T20:58:36.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "2a99d55e5348b4a5"
+  },
+  "seconds_to_alert": 71,
+  "investigation": {
+    "kind": "spine",
+    "target": "Pod inference/model-server-57b77fcbd7-2hlzj",
+    "notes": [],
+    "halted": false,
+    "seconds": 0.03,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Pod",
+          "name": "model-server-57b77fcbd7-2hlzj",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-26T20:58:31+00:00'\n  generation: 1\n  labels:\n    app: model-server\n    pod-template-hash: 57b77fcbd7\n  name: model-server-57b77fcbd7-2hlzj\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: model-server-57b77fcbd7\n    uid: 87c9b2e4-db26-4724-94ed-0b057feddb3f\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-26T20:58:31+00:00'\n    message: '0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes\n      are available: 2 Preemption is not helpful for scheduling.'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - args:\n    - --model\n    - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n    - --alias\n    - qwen2.5-0.5b-instruct\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    - --metrics\n    - --ctx-size\n    - '4096'\n    - --parallel\n    - '2'\n    - --threads\n    - '2'\n    image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 30\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: llama-server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 12\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '2'\n        memory: 1536Mi\n      requests:\n        cpu: 500m\n        memory: 768Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-2hgvs\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - hostPath:\n      path: /models\n      type: Directory\n    name: models\n  - name: kube-api-access-2hgvs\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": "Pod",
+          "name": "model-server-57b77fcbd7-2hlzj",
+          "since": "1h",
+          "warnings_only": false,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference for Pod/model-server-57b77fcbd7-2hlzj, last 1h: 1 event(s)\n2026-12-26T20:58:31Z Warning FailedScheduling Pod/model-server-57b77fcbd7-2hlzj: 0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling."
+      },
+      {
+        "id": "E3",
+        "tool": "get_pod_logs",
+        "args": {
+          "namespace": "inference",
+          "pod": "model-server-57b77fcbd7-2hlzj",
+          "container": null,
+          "previous": false,
+          "max_lines": 200,
+          "since": null
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "logs of inference/model-server-57b77fcbd7-2hlzj: no log lines"
+      },
+      {
+        "id": "E4",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-2hlzj\",container!=\"\"})",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      },
+      {
+        "id": "E5",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-2hlzj\",container!=\"\"}[5m]))",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T21:00:55.116242+00:00"
+}

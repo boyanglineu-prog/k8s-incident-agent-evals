@@ -1,0 +1,16 @@
+# A NetworkPolicy lets only sentiment-api pods reach model-server. The probe
+# (and Prometheus scraping) can no longer connect: requests time out.
+create:
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: model-server-ingress
+      namespace: inference
+    spec:
+      podSelector:
+        matchLabels: {app: model-server}
+      policyTypes: [Ingress]
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels: {app: sentiment-api}  # <-- POISON: only sentiment-api may connect; the probe and Prometheus are blocked

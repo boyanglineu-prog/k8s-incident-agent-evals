@@ -1,0 +1,557 @@
+{
+  "fault_id": "liveness-port-001",
+  "started_at": "2026-12-27T04:31:17.612827+00:00",
+  "injected_at": "2026-12-27T04:31:17.903252+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodCrashLooping",
+      "container": "sentiment-api",
+      "endpoint": "http",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "sentiment-api-6447f76454-c5pfs",
+      "reason": "CrashLoopBackOff",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning",
+      "uid": "87435c46-6f28-4ece-b0f4-1442ab5a9ad0"
+    },
+    "annotations": {
+      "description": "Pod inference/sentiment-api-6447f76454-c5pfs (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+      "summary": "Pod is crash looping."
+    },
+    "startsAt": "2026-12-27T04:34:06.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "5f6cab6643a392d1"
+  },
+  "seconds_to_alert": 232,
+  "investigation": {
+    "kind": "agent",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-6447f76454-c5pfs",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "87435c46-6f28-4ece-b0f4-1442ab5a9ad0"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-6447f76454-c5pfs (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The sentiment-api pod in namespace inference is failing its liveness probes and entering a CrashLoopBackOff state. Inspecting the pod definition reveals that the container runs a web server on port 8000 (and the readiness probe correctly checks port 8000), but the liveness probe is incorrectly configured to query port 9000 (/health). This causes the liveness probe to receive 'connection refused' errors, leading Kubernetes to repeatedly kill and restart the container.",
+          "hypotheses": [
+            {
+              "cause": "Pod inference/sentiment-api-6447f76454-c5pfs container sentiment-api is configured with a liveness probe on port 9000 (/health), whereas the application listens on port 8000, causing liveness probe failures and continuous restarts (CrashLoopBackOff).",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "wall_s": 1.5,
+        "usage": {
+          "input_tokens": 8711,
+          "output_tokens": 221
+        },
+        "cost_usd": 0.0031658,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-6447f76454-c5pfs",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-6447f76454-c5pfs",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T04:31:18+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 6447f76454\n  name: sentiment-api-6447f76454-c5pfs\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-6447f76454\n    uid: f8bd43c7-2949-49d4-8454-9db6868671fd\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-27T04:34:54+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-27T04:34:54+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://e143b434a45d76fc5314f4ab542bc1952e4107ec3ceecb3f0dca9ff676f82d48\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState:\n      terminated:\n        containerID: containerd://e143b434a45d76fc5314f4ab542bc1952e4107ec3ceecb3f0dca9ff676f82d48\n        exitCode: 0\n        finishedAt: '2026-12-27T04:34:54+00:00'\n        reason: Completed\n        startedAt: '2026-12-27T04:34:25+00:00'\n    name: sentiment-api\n    ready: false\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 5\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=sentiment-api pod=sentiment-api-6447f76454-c5pfs_inference(87435c46-6f28-4ece-b0f4-1442ab5a9ad0)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-96wf9\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.185\n  podIPs:\n  - ip: 10.244.1.185\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-27T04:31:18+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 2\n      httpGet:\n        path: /health\n        port: 9000\n        scheme: HTTP\n      initialDelaySeconds: 20\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-96wf9\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-96wf9\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-6447f76454-c5pfs",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-6447f76454-c5pfs, last 1h: 8 event(s)\n2026-12-27T04:31:18Z Normal Scheduled Pod/sentiment-api-6447f76454-c5pfs: Successfully assigned inference/sentiment-api-6447f76454-c5pfs to agent-dev-worker\n2026-12-27T04:33:45Z Warning Unhealthy Pod/sentiment-api-6447f76454-c5pfs (x2): Readiness probe failed: Get \"http://10.244.1.185:8000/health\": dial tcp 10.244.1.185:8000: connect: connection refused\n2026-12-27T04:34:25Z Normal Pulled Pod/sentiment-api-6447f76454-c5pfs (x6): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-27T04:34:25Z Normal Created Pod/sentiment-api-6447f76454-c5pfs (x6): Container created\n2026-12-27T04:34:25Z Normal Started Pod/sentiment-api-6447f76454-c5pfs (x6): Container started\n2026-12-27T04:34:53Z Warning Unhealthy Pod/sentiment-api-6447f76454-c5pfs (x12): Liveness probe failed: Get \"http://10.244.1.185:9000/health\": dial tcp 10.244.1.185:9000: connect: connection refused\n2026-12-27T04:34:53Z Normal Killing Pod/sentiment-api-6447f76454-c5pfs (x6): Container sentiment-api failed liveness probe, will be restarted\n2026-12-27T04:34:56Z Warning BackOff Pod/sentiment-api-6447f76454-c5pfs (x6): Back-off restarting failed container sentiment-api in pod sentiment-api-6447f76454-c5pfs_inference(87435c46-6f28-4ece-b0f4-1442ab5a9ad0)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6447f76454-c5pfs",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6447f76454-c5pfs, last 20 line(s):\n2026-12-27T04:34:28.930961888Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 16827.70it/s]\n2026-12-27T04:34:29.027166513Z INFO:     Started server process [1]\n2026-12-27T04:34:29.027188263Z INFO:     Waiting for application startup.\n2026-12-27T04:34:29.027389846Z INFO:     Application startup complete.\n2026-12-27T04:34:29.027809096Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-27T04:34:35.773912585Z INFO:     10.244.1.7:43544 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:36.755406002Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.541481879Z INFO:     10.244.1.16:37042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.754525213Z INFO:     10.244.1.1:56138 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.501414048Z INFO:     10.244.1.16:60282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.756218799Z INFO:     10.244.1.1:38330 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:50.744002717Z INFO:     10.244.1.7:35044 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.490328551Z INFO:     10.244.1.16:60298 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.755141968Z INFO:     10.244.1.1:38338 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:53.595422302Z INFO:     Shutting down\n2026-12-27T04:34:53.703091635Z INFO:     Waiting for application shutdown.\n2026-12-27T04:34:53.705650052Z INFO:     Application shutdown complete.\n2026-12-27T04:34:53.706374927Z INFO:     Finished server process [1]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6447f76454-c5pfs",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6447f76454-c5pfs (previous instance), last 20 line(s):\n2026-12-27T04:34:28.930961888Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 16827.70it/s]\n2026-12-27T04:34:29.027166513Z INFO:     Started server process [1]\n2026-12-27T04:34:29.027188263Z INFO:     Waiting for application startup.\n2026-12-27T04:34:29.027389846Z INFO:     Application startup complete.\n2026-12-27T04:34:29.027809096Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-27T04:34:35.773912585Z INFO:     10.244.1.7:43544 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:36.755406002Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.541481879Z INFO:     10.244.1.16:37042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.754525213Z INFO:     10.244.1.1:56138 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.501414048Z INFO:     10.244.1.16:60282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.756218799Z INFO:     10.244.1.1:38330 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:50.744002717Z INFO:     10.244.1.7:35044 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.490328551Z INFO:     10.244.1.16:60298 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.755141968Z INFO:     10.244.1.1:38338 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:53.595422302Z INFO:     Shutting down\n2026-12-27T04:34:53.703091635Z INFO:     Waiting for application shutdown.\n2026-12-27T04:34:53.705650052Z INFO:     Application shutdown complete.\n2026-12-27T04:34:53.706374927Z INFO:     Finished server process [1]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6447f76454-c5pfs\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6447f76454-c5pfs\"} => last=297254912 min=297254912 max=297295872 points=2 | 04:32=297295872 04:33=297254912 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6447f76454-c5pfs\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6447f76454-c5pfs\"} => last=0.1283 min=0.05164 max=0.1283 points=4 | 04:32=0.05164 04:33=0.09396 04:34=0.1121 04:35=0.1283 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.383,
+            "usage": {
+              "input_tokens": 8711,
+              "output_tokens": 221
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-6447f76454-c5pfs",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "87435c46-6f28-4ece-b0f4-1442ab5a9ad0"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-6447f76454-c5pfs (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The pod inference/sentiment-api-6447f76454-c5pfs is in CrashLoopBackOff because the liveness probe is configured to check port 9000 (`httpGet` path `/health`, port `9000`), whereas the application container runs and listens on port 8000 (`containerPort: 8000`). Consequently, the liveness probe fails repeatedly, causing Kubernetes to kill and restart the container.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api container sentiment-api livenessProbe port is configured to 9000, while the application listens on port 8000.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E3"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "wall_s": 3.79,
+        "usage": {
+          "input_tokens": 8711,
+          "output_tokens": 193
+        },
+        "cost_usd": 0.0030957999999999997,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-6447f76454-c5pfs",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-6447f76454-c5pfs",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T04:31:18+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 6447f76454\n  name: sentiment-api-6447f76454-c5pfs\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-6447f76454\n    uid: f8bd43c7-2949-49d4-8454-9db6868671fd\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-27T04:34:54+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-27T04:34:54+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://e143b434a45d76fc5314f4ab542bc1952e4107ec3ceecb3f0dca9ff676f82d48\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState:\n      terminated:\n        containerID: containerd://e143b434a45d76fc5314f4ab542bc1952e4107ec3ceecb3f0dca9ff676f82d48\n        exitCode: 0\n        finishedAt: '2026-12-27T04:34:54+00:00'\n        reason: Completed\n        startedAt: '2026-12-27T04:34:25+00:00'\n    name: sentiment-api\n    ready: false\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 5\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=sentiment-api pod=sentiment-api-6447f76454-c5pfs_inference(87435c46-6f28-4ece-b0f4-1442ab5a9ad0)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-96wf9\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.185\n  podIPs:\n  - ip: 10.244.1.185\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-27T04:31:18+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 2\n      httpGet:\n        path: /health\n        port: 9000\n        scheme: HTTP\n      initialDelaySeconds: 20\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-96wf9\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-96wf9\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-6447f76454-c5pfs",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-6447f76454-c5pfs, last 1h: 8 event(s)\n2026-12-27T04:31:18Z Normal Scheduled Pod/sentiment-api-6447f76454-c5pfs: Successfully assigned inference/sentiment-api-6447f76454-c5pfs to agent-dev-worker\n2026-12-27T04:33:45Z Warning Unhealthy Pod/sentiment-api-6447f76454-c5pfs (x2): Readiness probe failed: Get \"http://10.244.1.185:8000/health\": dial tcp 10.244.1.185:8000: connect: connection refused\n2026-12-27T04:34:25Z Normal Pulled Pod/sentiment-api-6447f76454-c5pfs (x6): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-27T04:34:25Z Normal Created Pod/sentiment-api-6447f76454-c5pfs (x6): Container created\n2026-12-27T04:34:25Z Normal Started Pod/sentiment-api-6447f76454-c5pfs (x6): Container started\n2026-12-27T04:34:53Z Warning Unhealthy Pod/sentiment-api-6447f76454-c5pfs (x12): Liveness probe failed: Get \"http://10.244.1.185:9000/health\": dial tcp 10.244.1.185:9000: connect: connection refused\n2026-12-27T04:34:53Z Normal Killing Pod/sentiment-api-6447f76454-c5pfs (x6): Container sentiment-api failed liveness probe, will be restarted\n2026-12-27T04:34:56Z Warning BackOff Pod/sentiment-api-6447f76454-c5pfs (x6): Back-off restarting failed container sentiment-api in pod sentiment-api-6447f76454-c5pfs_inference(87435c46-6f28-4ece-b0f4-1442ab5a9ad0)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6447f76454-c5pfs",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6447f76454-c5pfs, last 20 line(s):\n2026-12-27T04:34:28.930961888Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 16827.70it/s]\n2026-12-27T04:34:29.027166513Z INFO:     Started server process [1]\n2026-12-27T04:34:29.027188263Z INFO:     Waiting for application startup.\n2026-12-27T04:34:29.027389846Z INFO:     Application startup complete.\n2026-12-27T04:34:29.027809096Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-27T04:34:35.773912585Z INFO:     10.244.1.7:43544 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:36.755406002Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.541481879Z INFO:     10.244.1.16:37042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.754525213Z INFO:     10.244.1.1:56138 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.501414048Z INFO:     10.244.1.16:60282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.756218799Z INFO:     10.244.1.1:38330 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:50.744002717Z INFO:     10.244.1.7:35044 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.490328551Z INFO:     10.244.1.16:60298 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.755141968Z INFO:     10.244.1.1:38338 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:53.595422302Z INFO:     Shutting down\n2026-12-27T04:34:53.703091635Z INFO:     Waiting for application shutdown.\n2026-12-27T04:34:53.705650052Z INFO:     Application shutdown complete.\n2026-12-27T04:34:53.706374927Z INFO:     Finished server process [1]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6447f76454-c5pfs",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6447f76454-c5pfs (previous instance), last 20 line(s):\n2026-12-27T04:34:28.930961888Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 16827.70it/s]\n2026-12-27T04:34:29.027166513Z INFO:     Started server process [1]\n2026-12-27T04:34:29.027188263Z INFO:     Waiting for application startup.\n2026-12-27T04:34:29.027389846Z INFO:     Application startup complete.\n2026-12-27T04:34:29.027809096Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-27T04:34:35.773912585Z INFO:     10.244.1.7:43544 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:36.755406002Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.541481879Z INFO:     10.244.1.16:37042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.754525213Z INFO:     10.244.1.1:56138 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.501414048Z INFO:     10.244.1.16:60282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.756218799Z INFO:     10.244.1.1:38330 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:50.744002717Z INFO:     10.244.1.7:35044 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.490328551Z INFO:     10.244.1.16:60298 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.755141968Z INFO:     10.244.1.1:38338 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:53.595422302Z INFO:     Shutting down\n2026-12-27T04:34:53.703091635Z INFO:     Waiting for application shutdown.\n2026-12-27T04:34:53.705650052Z INFO:     Application shutdown complete.\n2026-12-27T04:34:53.706374927Z INFO:     Finished server process [1]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6447f76454-c5pfs\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6447f76454-c5pfs\"} => last=297254912 min=297254912 max=297295872 points=2 | 04:32=297295872 04:33=297254912 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6447f76454-c5pfs\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6447f76454-c5pfs\"} => last=0.1283 min=0.05313 max=0.1283 points=4 | 04:32=0.05313 04:33=0.09528 04:34=0.1121 04:35=0.1283 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.165,
+            "usage": {
+              "input_tokens": 8711,
+              "output_tokens": 193
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-6447f76454-c5pfs",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "87435c46-6f28-4ece-b0f4-1442ab5a9ad0"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-6447f76454-c5pfs (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The pod `sentiment-api-6447f76454-c5pfs` in namespace `inference` was experiencing a `CrashLoopBackOff`. Investigation into the pod description, events, and logs showed that the application container `sentiment-api` was starting up and running successfully on port 8000 (as confirmed by Uvicorn logs and successful readiness probes checking port 8000). However, the container's liveness probe was configured to check port 9000 (`http://...:9000/health`), resulting in connection refused errors, repeated liveness probe failures, and Kubernetes killing and restarting the container.",
+          "hypotheses": [
+            {
+              "cause": "Pod inference/sentiment-api-6447f76454-c5pfs container sentiment-api livenessProbe is configured with port 9000, while the application listens on port 8000, causing liveness probe failures and subsequent container restarts (CrashLoopBackOff).",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "wall_s": 4.33,
+        "usage": {
+          "input_tokens": 8711,
+          "output_tokens": 259
+        },
+        "cost_usd": 0.0032608,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-6447f76454-c5pfs",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-6447f76454-c5pfs",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T04:31:18+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 6447f76454\n  name: sentiment-api-6447f76454-c5pfs\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-6447f76454\n    uid: f8bd43c7-2949-49d4-8454-9db6868671fd\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-27T04:34:54+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-27T04:34:54+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-27T04:31:18+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://e143b434a45d76fc5314f4ab542bc1952e4107ec3ceecb3f0dca9ff676f82d48\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState:\n      terminated:\n        containerID: containerd://e143b434a45d76fc5314f4ab542bc1952e4107ec3ceecb3f0dca9ff676f82d48\n        exitCode: 0\n        finishedAt: '2026-12-27T04:34:54+00:00'\n        reason: Completed\n        startedAt: '2026-12-27T04:34:25+00:00'\n    name: sentiment-api\n    ready: false\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 5\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=sentiment-api pod=sentiment-api-6447f76454-c5pfs_inference(87435c46-6f28-4ece-b0f4-1442ab5a9ad0)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-96wf9\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.185\n  podIPs:\n  - ip: 10.244.1.185\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-27T04:31:18+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 2\n      httpGet:\n        path: /health\n        port: 9000\n        scheme: HTTP\n      initialDelaySeconds: 20\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-96wf9\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-96wf9\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-6447f76454-c5pfs",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-6447f76454-c5pfs, last 1h: 8 event(s)\n2026-12-27T04:31:18Z Normal Scheduled Pod/sentiment-api-6447f76454-c5pfs: Successfully assigned inference/sentiment-api-6447f76454-c5pfs to agent-dev-worker\n2026-12-27T04:33:45Z Warning Unhealthy Pod/sentiment-api-6447f76454-c5pfs (x2): Readiness probe failed: Get \"http://10.244.1.185:8000/health\": dial tcp 10.244.1.185:8000: connect: connection refused\n2026-12-27T04:34:25Z Normal Pulled Pod/sentiment-api-6447f76454-c5pfs (x6): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-27T04:34:25Z Normal Created Pod/sentiment-api-6447f76454-c5pfs (x6): Container created\n2026-12-27T04:34:25Z Normal Started Pod/sentiment-api-6447f76454-c5pfs (x6): Container started\n2026-12-27T04:34:53Z Warning Unhealthy Pod/sentiment-api-6447f76454-c5pfs (x12): Liveness probe failed: Get \"http://10.244.1.185:9000/health\": dial tcp 10.244.1.185:9000: connect: connection refused\n2026-12-27T04:34:53Z Normal Killing Pod/sentiment-api-6447f76454-c5pfs (x6): Container sentiment-api failed liveness probe, will be restarted\n2026-12-27T04:34:56Z Warning BackOff Pod/sentiment-api-6447f76454-c5pfs (x6): Back-off restarting failed container sentiment-api in pod sentiment-api-6447f76454-c5pfs_inference(87435c46-6f28-4ece-b0f4-1442ab5a9ad0)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6447f76454-c5pfs",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6447f76454-c5pfs, last 20 line(s):\n2026-12-27T04:34:28.930961888Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 16827.70it/s]\n2026-12-27T04:34:29.027166513Z INFO:     Started server process [1]\n2026-12-27T04:34:29.027188263Z INFO:     Waiting for application startup.\n2026-12-27T04:34:29.027389846Z INFO:     Application startup complete.\n2026-12-27T04:34:29.027809096Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-27T04:34:35.773912585Z INFO:     10.244.1.7:43544 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:36.755406002Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.541481879Z INFO:     10.244.1.16:37042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.754525213Z INFO:     10.244.1.1:56138 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.501414048Z INFO:     10.244.1.16:60282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.756218799Z INFO:     10.244.1.1:38330 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:50.744002717Z INFO:     10.244.1.7:35044 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.490328551Z INFO:     10.244.1.16:60298 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.755141968Z INFO:     10.244.1.1:38338 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:53.595422302Z INFO:     Shutting down\n2026-12-27T04:34:53.703091635Z INFO:     Waiting for application shutdown.\n2026-12-27T04:34:53.705650052Z INFO:     Application shutdown complete.\n2026-12-27T04:34:53.706374927Z INFO:     Finished server process [1]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6447f76454-c5pfs",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6447f76454-c5pfs (previous instance), last 20 line(s):\n2026-12-27T04:34:28.930961888Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 16827.70it/s]\n2026-12-27T04:34:29.027166513Z INFO:     Started server process [1]\n2026-12-27T04:34:29.027188263Z INFO:     Waiting for application startup.\n2026-12-27T04:34:29.027389846Z INFO:     Application startup complete.\n2026-12-27T04:34:29.027809096Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-27T04:34:35.773912585Z INFO:     10.244.1.7:43544 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:36.755406002Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.541481879Z INFO:     10.244.1.16:37042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:41.754525213Z INFO:     10.244.1.1:56138 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.501414048Z INFO:     10.244.1.16:60282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:46.756218799Z INFO:     10.244.1.1:38330 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:50.744002717Z INFO:     10.244.1.7:35044 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.490328551Z INFO:     10.244.1.16:60298 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-27T04:34:51.755141968Z INFO:     10.244.1.1:38338 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-27T04:34:53.595422302Z INFO:     Shutting down\n2026-12-27T04:34:53.703091635Z INFO:     Waiting for application shutdown.\n2026-12-27T04:34:53.705650052Z INFO:     Application shutdown complete.\n2026-12-27T04:34:53.706374927Z INFO:     Finished server process [1]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6447f76454-c5pfs\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6447f76454-c5pfs\"} => last=300830720 min=300830720 max=301465600 points=2 | 04:32=301465600 04:33=300830720 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6447f76454-c5pfs\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6447f76454-c5pfs\"} => last=0.1283 min=0.05692 max=0.1283 points=4 | 04:32=0.05692 04:33=0.09866 04:34=0.1121 04:35=0.1283 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.492,
+            "usage": {
+              "input_tokens": 8711,
+              "output_tokens": 259
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-27T04:36:20.563404+00:00"
+}

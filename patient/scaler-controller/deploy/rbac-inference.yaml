@@ -1,0 +1,42 @@
+# Namespaced RBAC for scaler-controller, scoped to "inference" -- where the ScalingPolicy
+# CR and its target Deployment actually live (on EKS this was "default"). Deliberately hand-maintained and applied
+# separately from config/ by scripts/deploy-patient.sh (see config/rbac/kustomization.yaml for why):
+# config/default's namespace transform would force a Role generated inside that tree
+# into scaler-controller-system, which is the wrong namespace for these rules to apply.
+#
+# Same 4 rules as the generated ClusterRole (config/rbac/role.yaml), narrowed to one
+# namespace. If this controller ever needs to target Deployments in other namespaces,
+# add a matching Role/RoleBinding pair per namespace here, rather than reverting to
+# cluster-wide scope.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scaler-controller-manager-role
+  namespace: inference
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: ["autoscaling.example.com"]
+    resources: ["scalingpolicies"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  - apiGroups: ["autoscaling.example.com"]
+    resources: ["scalingpolicies/finalizers"]
+    verbs: ["update"]
+  - apiGroups: ["autoscaling.example.com"]
+    resources: ["scalingpolicies/status"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: scaler-controller-manager-rolebinding
+  namespace: inference
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: scaler-controller-manager-role
+subjects:
+  - kind: ServiceAccount
+    name: scaler-controller-controller-manager
+    namespace: scaler-controller-system

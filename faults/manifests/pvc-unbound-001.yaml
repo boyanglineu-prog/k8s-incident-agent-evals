@@ -1,0 +1,26 @@
+# sentiment-api now mounts a PVC whose StorageClass doesn't exist: the claim
+# never binds and the new pod can't be scheduled.
+create:
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: sentiment-cache
+      namespace: inference
+    spec:
+      storageClassName: fast-ssd  # <-- POISON: this StorageClass does not exist, so the claim never binds
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests: {storage: 1Gi}
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            volumes:
+              - name: cache
+                persistentVolumeClaim: {claimName: sentiment-cache}  # <-- TRIGGER: the pod now needs that claim
+            containers:
+              - name: sentiment-api
+                volumeMounts:
+                  - {name: cache, mountPath: /cache}

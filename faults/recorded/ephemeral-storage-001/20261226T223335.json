@@ -1,0 +1,111 @@
+{
+  "fault_id": "ephemeral-storage-001",
+  "started_at": "2026-12-26T22:33:35.451488+00:00",
+  "injected_at": "2026-12-26T22:33:35.840723+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubeJobFailed",
+      "condition": "true",
+      "container": "kube-state-metrics",
+      "endpoint": "http",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "job_name": "report-builder",
+      "namespace": "inference",
+      "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Job inference/report-builder failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+      "summary": "Job failed to complete."
+    },
+    "startsAt": "2026-12-26T22:34:06.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "72c5848e4233fae0"
+  },
+  "seconds_to_alert": 91,
+  "investigation": {
+    "kind": "spine",
+    "target": "Job inference/report-builder",
+    "notes": [],
+    "halted": false,
+    "seconds": 0.14,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Job",
+          "name": "report-builder",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Job\nmetadata:\n  creationTimestamp: '2026-12-26T22:33:35+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: ephemeral-storage-001\n  name: report-builder\n  namespace: inference\nstatus:\n  conditions:\n  - lastProbeTime: '2026-12-26T22:33:58+00:00'\n    lastTransitionTime: '2026-12-26T22:33:58+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: FailureTarget\n  - lastProbeTime: '2026-12-26T22:33:58+00:00'\n    lastTransitionTime: '2026-12-26T22:33:58+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: Failed\n  failed: 1\n  ready: 0\n  startTime: '2026-12-26T22:33:36+00:00'\n  terminating: 0\n  uncountedTerminatedPods: {}\nspec:\n  backoffLimit: 0\n  completionMode: NonIndexed\n  completions: 1\n  manualSelector: false\n  parallelism: 1\n  podReplacementPolicy: TerminatingOrFailed\n  selector:\n    matchLabels:\n      batch.kubernetes.io/controller-uid: 603c7d21-d669-4c0f-aca6-61a40baa4564\n  suspend: false\n  template:\n    metadata:\n      labels:\n        batch.kubernetes.io/controller-uid: 603c7d21-d669-4c0f-aca6-61a40baa4564\n        batch.kubernetes.io/job-name: report-builder\n        controller-uid: 603c7d21-d669-4c0f-aca6-61a40baa4564\n        job-name: report-builder\n    spec:\n      containers:\n      - command:\n        - sh\n        - -c\n        - echo building report; head -c 104857600 /dev/zero > /scratch/report.tmp; echo written; sleep 600\n        image: python:3.12-alpine\n        imagePullPolicy: IfNotPresent\n        name: builder\n        resources:\n          limits:\n            cpu: 200m\n            memory: 64Mi\n          requests:\n            cpu: 10m\n            memory: 16Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /scratch\n          name: scratch\n      dnsPolicy: ClusterFirst\n      restartPolicy: Never\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - emptyDir:\n          sizeLimit: 20Mi\n        name: scratch\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": null,
+          "name": null,
+          "since": "1h",
+          "warnings_only": true,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference, last 1h: 2 event(s)\n2026-12-26T22:33:54Z Warning Evicted Pod/report-builder-88nbv: Usage of EmptyDir volume \"scratch\" exceeds the limit \"20Mi\".\n2026-12-26T22:33:58Z Warning BackoffLimitExceeded Job/report-builder: Job has reached the specified backoff limit"
+      },
+      {
+        "id": "E3",
+        "tool": "get_pod_logs",
+        "args": {
+          "namespace": "inference",
+          "pod": "report-builder-88nbv",
+          "container": null,
+          "previous": false,
+          "max_lines": 200,
+          "since": null
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "logs of inference/report-builder-88nbv, last 1 line(s):\nunable to retrieve container logs for containerd://b784b3b5d988dc3db9effd245dcc2a89daba8708259bf35b8f71cbddfa43f593"
+      },
+      {
+        "id": "E4",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"report-builder-88nbv\",container!=\"\"})",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "no series matched (the metric may not exist, or the label filters match nothing)"
+      },
+      {
+        "id": "E5",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"report-builder-88nbv\",container!=\"\"}[5m]))",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "1 series (range over last 1h)\n{container=\"builder\", pod=\"report-builder-88nbv\"} => last=0.00433 min=0.00433 max=0.00433 points=2 | 22:34=0.00433 22:35=0.00433 (UTC)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T22:35:07.622832+00:00"
+}

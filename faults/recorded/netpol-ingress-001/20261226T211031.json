@@ -1,0 +1,104 @@
+{
+  "fault_id": "netpol-ingress-001",
+  "started_at": "2026-12-26T21:10:31.337478+00:00",
+  "injected_at": "2026-12-26T21:10:31.630104+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-26T21:12:02.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 152,
+  "investigation": {
+    "kind": "spine",
+    "target": "Service inference/model-server",
+    "notes": [],
+    "halted": false,
+    "seconds": 0.11,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "describe_resource",
+        "args": {
+          "kind": "Service",
+          "name": "model-server",
+          "namespace": "inference"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - model-server-57b77fcbd7-2hlzj\n  not_ready: []\n"
+      },
+      {
+        "id": "E2",
+        "tool": "list_events",
+        "args": {
+          "namespace": "inference",
+          "kind": null,
+          "name": null,
+          "since": "1h",
+          "warnings_only": true,
+          "limit": 50
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "events in inference, last 1h: none"
+      },
+      {
+        "id": "E3",
+        "tool": "get_pod_logs",
+        "args": {
+          "namespace": "inference",
+          "pod": "model-server-57b77fcbd7-2hlzj",
+          "container": null,
+          "previous": false,
+          "max_lines": 200,
+          "since": null
+        },
+        "ok": true,
+        "truncated": true,
+        "error_kind": null,
+        "content": "logs of inference/model-server-57b77fcbd7-2hlzj, last 200 line(s):\n[... 17500 earlier characters omitted ...]\n7.978 I slot      release: id  0 | task 313 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:09:16.036662046Z 9.33.506.565 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:09:16.037118046Z 9.33.508.013 I slot launch_slot_: id  0 | task 319 | processing task, is_child = 0\n2026-12-26T21:09:16.037129921Z 9.33.508.430 W slot   operator(): id  0 | task 319 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:09:16.037133338Z 9.33.508.442 W slot   operator(): id  0 | task 319 | n_past was set to 31\n2026-12-26T21:09:16.216301379Z 9.33.687.566 I slot print_timing: id  0 | task 319 | prompt eval time =     145.84 ms /     1 tokens (  145.84 ms per token,     6.86 tokens per second)\n2026-12-26T21:09:16.216374296Z 9.33.687.580 I slot print_timing: id  0 | task 319 |        eval time =      33.42 ms /     4 tokens (   11.14 ms per token,    89.77 tokens per second)\n2026-12-26T21:09:16.216379088Z 9.33.687.580 I slot print_timing: id  0 | task 319 |       total time =     179.26 ms /     5 tokens\n2026-12-26T21:09:16.216383796Z 9.33.687.581 I slot print_timing: id  0 | task 319 |    graphs reused =        227\n2026-12-26T21:09:16.216388504Z 9.33.687.581 I slot print_timing: id  0 | task 319 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:09:16.216408629Z 9.33.687.783 I slot      release: id  0 | task 319 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:09:26.038931342Z 9.43.509.904 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:09:26.039355259Z 9.43.510.716 I slot launch_slot_: id  0 | task 324 | processing task, is_child = 0\n2026-12-26T21:09:26.040072884Z 9.43.511.081 W slot   operator(): id  0 | task 324 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:09:26.040638092Z 9.43.511.094 W slot   operator(): id  0 | task 324 | n_past was set to 31\n2026-12-26T21:09:26.228677176Z 9.43.699.918 I slot print_timing: id  0 | task 324 | prompt eval time =     154.73 ms /     1 tokens (  154.73 ms per token,     6.46 tokens per second)\n2026-12-26T21:09:26.228723426Z 9.43.699.927 I slot print_timing: id  0 | task 324 |        eval time =      34.15 ms /     4 tokens (   11.38 ms per token,    87.86 tokens per second)\n2026-12-26T21:09:26.228726926Z 9.43.699.927 I slot print_timing: id  0 | task 324 |       total time =     188.87 ms /     5 tokens\n2026-12-26T21:09:26.228737592Z 9.43.699.928 I slot print_timing: id  0 | task 324 |    graphs reused =        231\n2026-12-26T21:09:26.228740051Z 9.43.699.929 I slot print_timing: id  0 | task 324 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:09:26.228740634Z 9.43.700.077 I slot      release: id  0 | task 324 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:09:36.035621680Z 9.53.506.776 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:09:36.035870722Z 9.53.507.307 I slot launch_slot_: id  0 | task 330 | processing task, is_child = 0\n2026-12-26T21:09:36.036015014Z 9.53.507.475 W slot   operator(): id  0 | task 330 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:09:36.036020722Z 9.53.507.482 W slot   operator(): id  0 | task 330 | n_past was set to 31\n2026-12-26T21:09:36.179912347Z 9.53.651.255 I slot print_timing: id  0 | task 330 | prompt eval time =     112.96 ms /     1 tokens (  112.96 ms per token,     8.85 tokens per second)\n2026-12-26T21:09:36.179950764Z 9.53.651.261 I slot print_timing: id  0 | task 330 |        eval time =      30.85 ms /     4 tokens (   10.28 ms per token,    97.25 tokens per second)\n2026-12-26T21:09:36.179952930Z 9.53.651.261 I slot print_timing: id  0 | task 330 |       total time =     143.81 ms /     5 tokens\n2026-12-26T21:09:36.179980889Z 9.53.651.262 I slot print_timing: id  0 | task 330 |    graphs reused =        235\n2026-12-26T21:09:36.179983555Z 9.53.651.262 I slot print_timing: id  0 | task 330 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:09:36.179990389Z 9.53.651.445 I slot      release: id  0 | task 330 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:09:46.044064671Z 10.03.514.190 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:09:46.045971921Z 10.03.514.589 I slot launch_slot_: id  0 | task 336 | processing task, is_child = 0\n2026-12-26T21:09:46.046000588Z 10.03.514.755 W slot   operator(): id  0 | task 336 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:09:46.046004796Z 10.03.514.756 W slot   operator(): id  0 | task 336 | n_past was set to 31\n2026-12-26T21:09:46.208128088Z 10.03.679.409 I slot print_timing: id  0 | task 336 | prompt eval time =     125.40 ms /     1 tokens (  125.40 ms per token,     7.97 tokens per second)\n2026-12-26T21:09:46.208177546Z 10.03.679.424 I slot print_timing: id  0 | task 336 |        eval time =      39.28 ms /     4 tokens (   13.09 ms per token,    76.38 tokens per second)\n2026-12-26T21:09:46.208181129Z 10.03.679.433 I slot print_timing: id  0 | task 336 |       total time =     164.68 ms /     5 tokens\n2026-12-26T21:09:46.208183963Z 10.03.679.435 I slot print_timing: id  0 | task 336 |    graphs reused =        239\n2026-12-26T21:09:46.208185046Z 10.03.679.435 I slot print_timing: id  0 | task 336 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:09:46.208262879Z 10.03.679.573 I slot      release: id  0 | task 336 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:09:56.029165301Z 10.13.500.283 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:09:56.029527259Z 10.13.500.990 I slot launch_slot_: id  0 | task 341 | processing task, is_child = 0\n2026-12-26T21:09:56.029862384Z 10.13.501.239 W slot   operator(): id  0 | task 341 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:09:56.029869134Z 10.13.501.245 W slot   operator(): id  0 | task 341 | n_past was set to 31\n2026-12-26T21:09:56.193486301Z 10.13.664.869 I slot print_timing: id  0 | task 341 | prompt eval time =     126.98 ms /     1 tokens (  126.98 ms per token,     7.88 tokens per second)\n2026-12-26T21:09:56.193515926Z 10.13.664.876 I slot print_timing: id  0 | task 341 |        eval time =      36.70 ms /     4 tokens (   12.23 ms per token,    81.74 tokens per second)\n2026-12-26T21:09:56.193520301Z 10.13.664.876 I slot print_timing: id  0 | task 341 |       total time =     163.68 ms /     5 tokens\n2026-12-26T21:09:56.193537801Z 10.13.664.877 I slot print_timing: id  0 | task 341 |    graphs reused =        243\n2026-12-26T21:09:56.193542717Z 10.13.664.877 I slot print_timing: id  0 | task 341 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:09:56.193577176Z 10.13.665.019 I slot      release: id  0 | task 341 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:10:06.031288514Z 10.23.501.862 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:10:06.031933764Z 10.23.502.929 I slot launch_slot_: id  0 | task 347 | processing task, is_child = 0\n2026-12-26T21:10:06.032412180Z 10.23.503.728 W slot   operator(): id  0 | task 347 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:10:06.032537264Z 10.23.503.741 W slot   operator(): id  0 | task 347 | n_past was set to 31\n2026-12-26T21:10:06.215151847Z 10.23.686.483 I slot print_timing: id  0 | task 347 | prompt eval time =     148.78 ms /     1 tokens (  148.78 ms per token,     6.72 tokens per second)\n2026-12-26T21:10:06.215176805Z 10.23.686.489 I slot print_timing: id  0 | task 347 |        eval time =      34.08 ms /     4 tokens (   11.36 ms per token,    88.03 tokens per second)\n2026-12-26T21:10:06.215179097Z 10.23.686.490 I slot print_timing: id  0 | task 347 |       total time =     182.86 ms /     5 tokens\n2026-12-26T21:10:06.215185430Z 10.23.686.491 I slot print_timing: id  0 | task 347 |    graphs reused =        247\n2026-12-26T21:10:06.215188389Z 10.23.686.491 I slot print_timing: id  0 | task 347 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:10:06.215220847Z 10.23.686.616 I slot      release: id  0 | task 347 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:10:16.031513004Z 10.33.502.496 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:10:16.031738463Z 10.33.503.061 I slot launch_slot_: id  0 | task 353 | processing task, is_child = 0\n2026-12-26T21:10:16.031879796Z 10.33.503.269 W slot   operator(): id  0 | task 353 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:10:16.031906213Z 10.33.503.281 W slot   operator(): id  0 | task 353 | n_past was set to 31\n2026-12-26T21:10:16.178204129Z 10.33.648.760 I slot print_timing: id  0 | task 353 | prompt eval time =     114.33 ms /     1 tokens (  114.33 ms per token,     8.75 tokens per second)\n2026-12-26T21:10:16.178300004Z 10.33.649.527 I slot print_timing: id  0 | task 353 |        eval time =      31.22 ms /     4 tokens (   10.41 ms per token,    96.09 tokens per second)\n2026-12-26T21:10:16.178301879Z 10.33.649.531 I slot print_timing: id  0 | task 353 |       total time =     145.55 ms /     5 tokens\n2026-12-26T21:10:16.178311046Z 10.33.649.533 I slot print_timing: id  0 | task 353 |    graphs reused =        251\n2026-12-26T21:10:16.178314338Z 10.33.649.533 I slot print_timing: id  0 | task 353 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:10:16.178324713Z 10.33.649.697 I slot      release: id  0 | task 353 | stop processing: n_tokens = 35, truncated = 0\n2026-12-26T21:10:26.026326176Z 10.43.497.585 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-26T21:10:26.026474301Z 10.43.497.947 I slot launch_slot_: id  0 | task 358 | processing task, is_child = 0\n2026-12-26T21:10:26.026631176Z 10.43.498.088 W slot   operator(): id  0 | task 358 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-26T21:10:26.026634967Z 10.43.498.093 W slot   operator(): id  0 | task 358 | n_past was set to 31\n2026-12-26T21:10:26.174140759Z 10.43.645.506 I slot print_timing: id  0 | task 358 | prompt eval time =     114.41 ms /     1 tokens (  114.41 ms per token,     8.74 tokens per second)\n2026-12-26T21:10:26.174207801Z 10.43.645.516 I slot print_timing: id  0 | task 358 |        eval time =      33.02 ms /     4 tokens (   11.01 ms per token,    90.85 tokens per second)\n2026-12-26T21:10:26.174210676Z 10.43.645.517 I slot print_timing: id  0 | task 358 |       total time =     147.43 ms /     5 tokens\n2026-12-26T21:10:26.174219217Z 10.43.645.518 I slot print_timing: id  0 | task 358 |    graphs reused =        255\n2026-12-26T21:10:26.174222092Z 10.43.645.518 I slot print_timing: id  0 | task 358 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-26T21:10:26.174227759Z 10.43.645.696 I slot      release: id  0 | task 358 | stop processing: n_tokens = 35, truncated = 0"
+      },
+      {
+        "id": "E4",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-2hlzj\",container!=\"\"})",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-2hlzj\"} => last=861491200 min=857190400 max=861495296 points=14 | 21:00=857190400 21:02=861491200 21:04=861495296 21:06=861491200 21:08=861491200 21:10=861491200 21:12=861487104 21:13=861491200 (UTC)"
+      },
+      {
+        "id": "E5",
+        "tool": "prometheus_query",
+        "args": {
+          "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-2hlzj\",container!=\"\"}[5m]))",
+          "lookback": "1h"
+        },
+        "ok": true,
+        "truncated": false,
+        "error_kind": null,
+        "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-2hlzj\"} => last=0.0182 min=0.008 max=0.0475 points=14 | 21:00=0.008 21:02=0.02365 21:04=0.03995 21:06=0.04243 21:08=0.0475 21:10=0.04295 21:12=0.02573 21:13=0.0182 (UTC)"
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-26T21:13:34.874319+00:00"
+}

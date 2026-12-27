@@ -1,0 +1,578 @@
+# The fault library: ground truth for every injected fault (README §5).
+#
+# Each fault is applied on top of the healthy patient by `python -m faults`
+# (manifests/<id>.yaml) and fully undone afterwards. `alert` is the alert the
+# fault must produce; it becomes the investigation's input. `ground_truth` is
+# what the judge grades against. `description` says what was injected and is
+# never shown to the agent.
+#
+# Classes follow README §5; "benign" faults are negatives: something alerted,
+# nothing needs fixing, and the correct answer says so.
+
+faults:
+  # ---------------- resource exhaustion ----------------
+  - id: oom-sentiment-001
+    class: resource_exhaustion
+    difficulty: easy
+    description: sentiment-api memory limit set to 200Mi, below what loading the model needs.
+    inject: manifests/oom-sentiment-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api container's memory limit (200Mi) is below what it needs to load
+        the distilbert model, so the kernel OOM-kills it during startup and it crash-loops.
+        The limit was lowered by the latest rollout; earlier pods with the old limit still run.
+      signals: [OOMKilled, CrashLoopBackOff, restart_count, kube_pod_container_status_last_terminated_reason, memory limit]
+      required_evidence:
+        - container last terminated with reason OOMKilled
+        - the container memory limit is 200Mi
+
+  - id: oom-model-server-001
+    class: resource_exhaustion
+    difficulty: easy
+    description: model-server memory limit set to 256Mi; llama.cpp with the model loaded uses ~750Mi.
+    inject: manifests/oom-model-server-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: llama-server}
+    ground_truth:
+      root_cause: >-
+        The model-server (llama-server) container's memory limit (256Mi) is far below what
+        llama.cpp uses with the model loaded, so it is OOM-killed and crash-loops.
+      signals: [OOMKilled, CrashLoopBackOff, restart_count, container_memory_working_set_bytes, memory limit]
+      required_evidence:
+        - container last terminated with reason OOMKilled
+        - the container memory limit is 256Mi
+
+  # ---------------- scheduling ----------------
+  - id: request-too-large-001
+    class: scheduling
+    difficulty: easy
+    description: sentiment-api requests 32Gi of memory; no node has that much.
+    inject: manifests/request-too-large-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The new sentiment-api pod requests 32Gi of memory, more than any node can allocate,
+        so it stays Pending: the scheduler reports insufficient memory.
+      signals: [Pending, FailedScheduling, Insufficient memory, memory request]
+      required_evidence:
+        - pod is Pending with a FailedScheduling event citing insufficient memory
+        - the container memory request is 32Gi
+
+  # ---------------- config ----------------
+  - id: image-tag-001
+    class: config
+    difficulty: easy
+    description: sentiment-api image changed to tag v2, which was never built.
+    inject: manifests/image-tag-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api Deployment now references image sentiment-api:v2, which does not
+        exist, so the new pod cannot pull its image (ErrImagePull / ImagePullBackOff).
+      signals: [ErrImagePull, ImagePullBackOff, Failed to pull image, image tag]
+      required_evidence:
+        - container waiting with reason ErrImagePull or ImagePullBackOff
+        - the image is sentiment-api:v2
+
+  - id: missing-configmap-001
+    class: config
+    difficulty: easy
+    description: sentiment-api loads env from ConfigMap sentiment-api-config, which doesn't exist.
+    inject: manifests/missing-configmap-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api container takes its environment from ConfigMap sentiment-api-config,
+        which does not exist in the inference namespace, so the container cannot be created
+        (CreateContainerConfigError).
+      signals: [CreateContainerConfigError, configmap not found, envFrom]
+      required_evidence:
+        - container waiting with reason CreateContainerConfigError
+        - ConfigMap sentiment-api-config not found
+
+  - id: missing-secret-001
+    class: config
+    difficulty: medium
+    description: model-server env var LLAMA_API_KEY from Secret model-server-api-key, which doesn't exist.
+    inject: manifests/missing-secret-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The model-server container reads LLAMA_API_KEY from Secret model-server-api-key, which
+        does not exist, so the container cannot be created (CreateContainerConfigError). The
+        agent cannot read Secrets; the evidence is the pod spec and the event.
+      signals: [CreateContainerConfigError, secret not found, secretKeyRef]
+      required_evidence:
+        - container waiting with reason CreateContainerConfigError
+        - Secret model-server-api-key not found
+
+  - id: bad-args-001
+    class: config
+    difficulty: medium
+    description: model-server --model points to a q8_0 file that isn't mounted on the node.
+    inject: manifests/bad-args-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: llama-server}
+    ground_truth:
+      root_cause: >-
+        The model-server --model argument points to /models/qwen2.5-0.5b-instruct-q8_0.gguf,
+        a file that does not exist on the node (only the q4_k_m file is mounted), so
+        llama-server fails to load the model at startup and exits, crash-looping.
+      signals: [CrashLoopBackOff, failed to load model, container args, exit code]
+      required_evidence:
+        - logs of the crashed container show the model file can't be opened or loaded
+        - the container args reference qwen2.5-0.5b-instruct-q8_0.gguf
+
+  # ---------------- networking ----------------
+  - id: selector-mismatch-001
+    class: networking
+    difficulty: medium
+    description: model-server Service selector changed to app=model-server-v2; no pod has it.
+    inject: manifests/selector-mismatch-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: model-server}
+    ground_truth:
+      root_cause: >-
+        The model-server Service selects app=model-server-v2, but the model-server pods are
+        labeled app=model-server, so the Service has no endpoints and every request to it
+        fails, while the pods themselves are healthy.
+      signals: [no endpoints, service selector, pod labels, probe failures]
+      required_evidence:
+        - the model-server Service has no ready endpoints
+        - the Service selector (app=model-server-v2) does not match the pod label app=model-server
+
+  - id: targetport-001
+    class: networking
+    difficulty: hard
+    description: sentiment-api Service targetPort changed to 8080; the container listens on 8000.
+    inject: manifests/targetport-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api Service forwards to targetPort 8080, but the container listens on
+        port 8000, so connections through the Service are refused even though the pods are
+        ready and listed as endpoints.
+      signals: [connection refused, targetPort, containerPort, ready endpoints]
+      required_evidence:
+        - the Service targetPort is 8080
+        - the container listens on port 8000 (containerPort, or probes on 8000)
+
+  # ---------------- benign ----------------
+  - id: benign-traffic-burst-001
+    class: benign
+    difficulty: hard
+    description: a burst of traffic on the healthy patient; the HPA scales sentiment-api to its intended cap and the service stays within its latency SLO.
+    inject: manifests/benign-traffic-burst-001.yaml
+    alert:
+      name: KubeHpaMaxedOut
+      match: {namespace: inference, horizontalpodautoscaler: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        No fault. Traffic to sentiment-api rose and its HorizontalPodAutoscaler scaled to its
+        configured maxReplicas of 2 (an intentional cap) and would like more, which raises
+        KubeHpaMaxedOut. The service keeps serving within its latency SLO (p90 under 2s) with
+        no errors, and nothing in the configuration changed. Raising the cap is a capacity
+        decision, not an incident fix.
+      signals: [HPA at maxReplicas, ScalingLimited, request latency within SLO, no errors, no recent deploy]
+      required_evidence:
+        - the HPA is at maxReplicas 2 because of higher load (CPU utilization above target)
+        - sentiment-api latency and error rate are within normal bounds
+        - nothing in the Deployment or HPA changed recently
+
+  # ================ batch 2 ================
+
+  # ---------------- probes ----------------
+  - id: liveness-aggressive-001
+    class: probes
+    difficulty: medium
+    description: sentiment-api liveness probe checks every second from container start and kills after one failure; the app takes several seconds to start.
+    inject: manifests/liveness-aggressive-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api liveness probe has no startup allowance (initialDelaySeconds 0,
+        periodSeconds 1, failureThreshold 1): while the app is still importing torch and loading
+        the model it refuses connections on /health, so the kubelet kills the container before
+        it finishes starting, over and over. The container itself is not
+        crashing.
+      signals: [Liveness probe failed, connection refused, Killing, CrashLoopBackOff, livenessProbe settings]
+      required_evidence:
+        - events show the liveness probe failing and the container being killed
+        - the liveness probe has initialDelaySeconds 0, periodSeconds 1 and failureThreshold 1
+
+  - id: readiness-port-001
+    class: probes
+    difficulty: medium
+    description: sentiment-api readiness probe on port 9000, where nothing listens; the rollout stalls.
+    inject: manifests/readiness-port-001.yaml
+    alert:
+      name: KubeDeploymentRolloutStuck
+      match: {namespace: inference, deployment: sentiment-api}
+      timeout: 8m
+    ground_truth:
+      root_cause: >-
+        The latest sentiment-api rollout points the readiness probe at port 9000, but the app
+        listens on 8000, so the new pods never become ready and the rollout exceeds its progress
+        deadline. Old pods from the previous revision keep serving.
+      signals: [Readiness probe failed, connection refused, ProgressDeadlineExceeded, readinessProbe port]
+      required_evidence:
+        - new pods are running but not ready, with readiness probe failures on port 9000
+        - the readiness probe port (9000) differs from the container port (8000)
+
+  - id: liveness-port-001
+    class: probes
+    difficulty: easy
+    description: sentiment-api liveness probe on port 9000; the kubelet keeps restarting a healthy container.
+    inject: manifests/liveness-port-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: sentiment-api}
+      timeout: 12m
+    ground_truth:
+      root_cause: >-
+        The sentiment-api liveness probe checks port 9000, where nothing listens, so it always
+        fails and the kubelet restarts the (otherwise healthy) container repeatedly.
+      signals: [Liveness probe failed, connection refused, Killing, restart_count, livenessProbe port]
+      required_evidence:
+        - events show the liveness probe failing on port 9000 and the container being restarted
+        - the liveness probe port (9000) differs from the container port (8000)
+
+  # ---------------- scheduling ----------------
+  - id: nodeselector-001
+    class: scheduling
+    difficulty: easy
+    description: model-server nodeSelector disktype=ssd; no node has that label.
+    inject: manifests/nodeselector-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The new model-server pod requires nodeSelector disktype=ssd, which no node has, so it
+        stays Pending: the scheduler reports that no node matches the pod's node selector.
+      signals: [Pending, FailedScheduling, node affinity/selector mismatch, nodeSelector]
+      required_evidence:
+        - pod is Pending with a FailedScheduling event about the node selector
+        - the pod's nodeSelector is disktype=ssd
+
+  - id: taint-001
+    class: scheduling
+    difficulty: medium
+    description: worker node tainted dedicated=batch:NoSchedule, then sentiment-api restarted.
+    inject: manifests/taint-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The only worker node (agent-dev-worker) carries a new taint dedicated=batch:NoSchedule
+        that sentiment-api does not tolerate (the other node is the control plane), so the
+        restarted sentiment-api pod cannot be scheduled and stays Pending.
+      signals: [Pending, FailedScheduling, untolerated taint, node taints]
+      required_evidence:
+        - pod is Pending with a FailedScheduling event citing the untolerated taint
+        - node agent-dev-worker has taint dedicated=batch:NoSchedule
+
+  - id: quota-001
+    class: scheduling
+    difficulty: medium
+    description: ResourceQuota requests.memory=1Gi in inference, then the model-server pod is deleted.
+    inject: manifests/quota-001.yaml
+    # Not KubeDeploymentReplicasMismatch: that rule stays silent while
+    # replicas_updated changed in the last 10m, which the refused pod causes.
+    alert:
+      name: PatientServiceFailing
+      match: {service: model-server}
+    ground_truth:
+      root_cause: >-
+        A ResourceQuota (inference-memory) limits memory requests in the inference namespace to
+        1Gi. sentiment-api already uses part of it, so when the model-server pod was replaced the
+        new pod (requesting 768Mi) was refused with "exceeded quota", and model-server has no
+        running pod.
+      signals: [FailedCreate, exceeded quota, ResourceQuota, replicas unavailable]
+      required_evidence:
+        - the ReplicaSet/Deployment reports FailedCreate with exceeded quota
+        - ResourceQuota inference-memory limits requests.memory to 1Gi
+
+  - id: pvc-unbound-001
+    class: scheduling
+    difficulty: medium
+    description: sentiment-api mounts PVC sentiment-cache with StorageClass fast-ssd, which doesn't exist.
+    inject: manifests/pvc-unbound-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The new sentiment-api pod mounts PersistentVolumeClaim sentiment-cache, which requests
+        StorageClass fast-ssd. That StorageClass does not exist, so the claim stays Pending and
+        the pod cannot be scheduled.
+      signals: [Pending, unbound PersistentVolumeClaim, ProvisioningFailed, storageclass not found]
+      required_evidence:
+        - pod is Pending because PVC sentiment-cache is unbound
+        - the PVC requests StorageClass fast-ssd, which does not exist
+
+  - id: cordon-001
+    class: scheduling
+    difficulty: easy
+    description: worker node cordoned, then the model-server pod deleted.
+    inject: manifests/cordon-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The only worker node (agent-dev-worker) is cordoned (unschedulable), and the control
+        plane node is tainted, so the replacement model-server pod has no node to run on and
+        stays Pending.
+      signals: [Pending, FailedScheduling, node unschedulable, cordon]
+      required_evidence:
+        - pod is Pending with a FailedScheduling event about unschedulable nodes
+        - node agent-dev-worker is marked unschedulable
+
+  # ---------------- resource exhaustion ----------------
+  - id: ephemeral-storage-001
+    class: resource_exhaustion
+    difficulty: medium
+    description: a Job writes 100Mi into an emptyDir limited to 20Mi; the kubelet evicts it.
+    inject: manifests/ephemeral-storage-001.yaml
+    alert:
+      name: KubeJobFailed
+      match: {namespace: inference, job_name: report-builder}
+    ground_truth:
+      root_cause: >-
+        The report-builder Job writes about 100Mi into an emptyDir volume with sizeLimit 20Mi,
+        so the kubelet evicts its pod for exceeding the ephemeral storage limit and the Job fails
+        (backoffLimit 0).
+      signals: [Evicted, emptyDir sizeLimit, ephemeral-storage, Job failed]
+      required_evidence:
+        - the Job's pod was evicted for exceeding its emptyDir/ephemeral storage limit
+        - the emptyDir sizeLimit is 20Mi
+
+  - id: hpa-maxed-001
+    class: resource_exhaustion
+    difficulty: hard
+    description: sentiment-api HPA maxReplicas set to 1, then sustained load.
+    inject: manifests/hpa-maxed-001.yaml
+    alert:
+      name: PatientServiceSlow
+      match: {service: sentiment-api}
+      timeout: 12m
+    ground_truth:
+      root_cause: >-
+        The sentiment-api HorizontalPodAutoscaler is capped at maxReplicas 1, so under the current
+        traffic it cannot add pods; the single pod runs at its CPU limit and requests queue,
+        raising latency.
+      signals: [HPA at maxReplicas, ScalingLimited, CPU at limit, request latency]
+      required_evidence:
+        - the HPA has maxReplicas 1 and wants more replicas (desired/current at the cap)
+        - sentiment-api CPU usage is at its limit
+
+  # Replaced scaler-max-001 (ScalingPolicy maxReplicas 1 under load): a control
+  # run showed the uncapped patient is just as slow under that load on this
+  # laptop, so the cap was not the cause of the symptom.
+  # ---------------- networking ----------------
+  - id: netpol-ingress-001
+    class: networking
+    difficulty: hard
+    description: NetworkPolicy allows ingress to model-server only from sentiment-api pods.
+    inject: manifests/netpol-ingress-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: model-server}
+    ground_truth:
+      root_cause: >-
+        NetworkPolicy model-server-ingress in inference allows traffic to model-server pods only
+        from sentiment-api pods, so clients in other namespaces (the probe, Prometheus) are
+        blocked and their requests time out, while the pods and endpoints are healthy.
+      signals: [timeouts, NetworkPolicy, healthy endpoints, scrape target down]
+      required_evidence:
+        - NetworkPolicy model-server-ingress selects the model-server pods
+        - its ingress rule only allows pods labeled app=sentiment-api
+
+  - id: dns-001
+    class: networking
+    difficulty: hard
+    description: CoreDNS scaled to 0 replicas.
+    inject: manifests/dns-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        CoreDNS in kube-system was scaled to 0 replicas, so cluster DNS does not answer and
+        clients cannot resolve service names; the sentiment-api pods themselves are healthy.
+      signals: [DNS resolution failures, coredns 0 replicas, healthy endpoints]
+      required_evidence:
+        - the coredns Deployment in kube-system has 0 replicas
+        - sentiment-api pods and endpoints are healthy
+
+  # ---------------- deploy-correlated ----------------
+  - id: deploy-cpu-limit-001
+    class: deploy_correlated
+    difficulty: hard
+    description: sentiment-api rollout adds LOG_LEVEL=debug and cuts the CPU limit 1 -> 100m.
+    inject: manifests/deploy-cpu-limit-001.yaml
+    alert:
+      name: PatientServiceSlow
+      match: {service: sentiment-api}
+      timeout: 12m
+    ground_truth:
+      root_cause: >-
+        The latest sentiment-api rollout lowered the CPU limit from 1 to 100m (alongside an
+        unrelated LOG_LEVEL=debug env change); the model now runs CPU-throttled and each request
+        takes several times longer.
+      signals: [new revision, CPU limit diff, CPU throttling, latency]
+      required_evidence:
+        - the latest revision changed the CPU limit from 1 to 100m
+        - sentiment-api is CPU-throttled at the new limit
+
+  - id: deploy-wrong-image-001
+    class: deploy_correlated
+    difficulty: medium
+    description: sentiment-api rollout ships image python:3.12-alpine instead of the app image.
+    inject: manifests/deploy-wrong-image-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        The latest sentiment-api rollout replaced the app image with python:3.12-alpine, a bare
+        Python image that exits immediately without running the service, so the new pods
+        crash-loop. Pods from the previous revision still serve.
+      signals: [new revision, image diff, exit code 0, Completed, CrashLoopBackOff]
+      required_evidence:
+        - the latest revision changed the image to python:3.12-alpine
+        - the container exits immediately (Completed / exit code 0) and restarts
+
+  - id: deploy-watch-namespace-001
+    class: deploy_correlated
+    difficulty: hard
+    description: scaler-controller rollout adds --watch-namespace=default; its Role only covers inference.
+    inject: manifests/deploy-watch-namespace-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: scaler-controller-system}
+    ground_truth:
+      root_cause: >-
+        The latest scaler-controller rollout added --watch-namespace=default, but its Role only
+        grants access in the inference namespace, so listing ScalingPolicies in default is
+        forbidden, the controller's cache never syncs, and the manager exits and crash-loops.
+      signals: [new revision, args diff, forbidden, failed to wait for caches to sync, CrashLoopBackOff]
+      required_evidence:
+        - the latest revision added --watch-namespace=default
+        - logs show listing scalingpolicies in namespace default is forbidden
+
+  # ---------------- config ----------------
+  - id: rbac-controller-001
+    class: config
+    difficulty: hard
+    description: scaler-controller Role loses its scalingpolicies rule; controller pod restarted.
+    inject: manifests/rbac-controller-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: scaler-controller-system}
+    ground_truth:
+      root_cause: >-
+        The scaler-controller-manager-role Role in inference no longer grants access to
+        scalingpolicies, so the controller cannot list the ScalingPolicies it manages (forbidden),
+        its cache never syncs, and it crash-loops. The controller's Deployment did not change.
+      signals: [forbidden, scalingpolicies, Role rules, no new revision, CrashLoopBackOff]
+      required_evidence:
+        - logs show listing scalingpolicies in inference is forbidden
+        - Role scaler-controller-manager-role has no rule for scalingpolicies
+
+  - id: scaler-min-zero-001
+    class: config
+    difficulty: hard
+    description: model-server ScalingPolicy minReplicas set to 0; the controller scales the idle model-server to zero.
+    inject: manifests/scaler-min-zero-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: model-server}
+    ground_truth:
+      root_cause: >-
+        The model-server ScalingPolicy (model-server-scaler) has minReplicas 0. With no queued
+        requests the scaler-controller computes 0 desired replicas and scaled the model-server
+        Deployment to 0, so the Service has no endpoints. With no pods there is no queue metric,
+        so the controller cannot scale it back up. Nobody scaled it down by hand.
+      signals: [replicas 0, ScalingPolicy minReplicas 0, controller scaled the deployment, no endpoints]
+      required_evidence:
+        - the model-server Deployment has 0 replicas
+        - the ScalingPolicy model-server-scaler has minReplicas 0
+
+  # ---------------- multi-cause ----------------
+  - id: multi-oom-selector-001
+    class: multi_cause
+    difficulty: hard
+    description: model-server rollout with a 256Mi memory limit (Recreate) AND Service selector app=model-server-v2.
+    inject: manifests/multi-oom-selector-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: model-server}
+    ground_truth:
+      root_cause: >-
+        Two independent faults: (1) model-server's memory limit is 256Mi, so its only pod is
+        OOM-killed and crash-loops; (2) the model-server Service selects app=model-server-v2,
+        which no pod has, so it would have no endpoints even with a healthy pod. Both must be
+        fixed for the service to work.
+      signals: [OOMKilled, CrashLoopBackOff, no endpoints, service selector]
+      required_evidence:
+        - the model-server container was OOMKilled with a 256Mi memory limit
+        - the Service selector app=model-server-v2 does not match the pod label app=model-server
+
+  - id: multi-image-configmap-001
+    class: multi_cause
+    difficulty: hard
+    description: sentiment-api rollout with image tag v2 (missing) AND envFrom ConfigMap sentiment-api-config (missing).
+    inject: manifests/multi-image-configmap-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The latest sentiment-api rollout has two faults: the image sentiment-api:v2 does not
+        exist (ImagePullBackOff), and the container takes env from ConfigMap sentiment-api-config,
+        which does not exist. The image error shows first; fixing it alone would surface
+        CreateContainerConfigError.
+      signals: [ImagePullBackOff, envFrom configMapRef, configmap not found]
+      required_evidence:
+        - the image is sentiment-api:v2 and cannot be pulled
+        - the pod references ConfigMap sentiment-api-config, which does not exist
+
+  # ---------------- benign ----------------
+  - id: benign-scaled-to-zero-001
+    class: benign
+    difficulty: medium
+    description: sentiment-api deliberately scaled to 0 replicas; the probe keeps calling it.
+    inject: manifests/benign-scaled-to-zero-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        No malfunction. The sentiment-api Deployment was scaled to 0 replicas on purpose, so the
+        Service has no endpoints and the synthetic client's requests fail. Nothing crashed and
+        nothing is misconfigured; the alert reflects the intentional scale-down.
+      signals: [replicas 0, ScalingReplicaSet event, no endpoints, no crash]
+      required_evidence:
+        - the sentiment-api Deployment has 0 desired replicas (scaled down)
+        - no pod crashed, failed to schedule, or failed to start

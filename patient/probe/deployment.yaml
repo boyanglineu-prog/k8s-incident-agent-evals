@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patient-probe
+  labels:
+    app: patient-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: patient-probe
+  template:
+    metadata:
+      labels:
+        app: patient-probe
+    spec:
+      containers:
+        - name: probe
+          image: python:3.12-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-u", "/app/probe.py"]
+          ports:
+            - name: metrics
+              containerPort: 9100
+          readinessProbe:
+            httpGet:
+              path: /
+              port: metrics
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          volumeMounts:
+            - name: script
+              mountPath: /app
+      volumes:
+        - name: script
+          configMap:
+            name: probe-script

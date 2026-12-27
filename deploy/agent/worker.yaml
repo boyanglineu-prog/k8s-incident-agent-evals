@@ -1,0 +1,78 @@
+# Worker: claims jobs from Postgres and runs the agent on each. Runs as the
+# read-only ServiceAccount incident-agent (deploy/rbac.yaml): that identity,
+# not the code, is what keeps the agent read-only.
+#
+# WORKER_SPINE_ONLY=true until a model is chosen. To use a model, set
+# AGENT_LLM_BASE_URL / AGENT_LLM_MODEL (and AGENT_LLM_API_KEY from a Secret)
+# and remove WORKER_SPINE_ONLY.
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker
+  namespace: incident-agent
+  labels: {app: worker}
+spec:
+  selector: {app: worker}
+  ports:
+    - {name: metrics, port: 9100, targetPort: metrics}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: incident-agent
+  labels: {app: worker}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      # No Docker-style SERVICE_PORT env vars: the Service "ingest" would inject
+      # INGEST_PORT=tcp://..., which collides with ingest's own INGEST_PORT setting.
+      enableServiceLinks: false
+      serviceAccountName: incident-agent
+      # Let a job in hand finish on shutdown (SIGTERM); a job cut off anyway
+      # is claimed again when its lease expires.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: worker
+          image: incident-agent:dev
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "worker"]
+          ports:
+            - {name: metrics, containerPort: 9100}
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: agent-db, key: password}
+            - name: WORKER_DATABASE_URL
+              value: postgresql://agent:$(DB_PASSWORD)@postgres:5432/incident_agent
+            - {name: WORKER_SPINE_ONLY, value: "true"}
+            - name: WORKER_WORKER_ID
+              valueFrom:
+                fieldRef: {fieldPath: metadata.name}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: worker
+  namespace: incident-agent
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels: {app: worker}
+  endpoints:
+    - {port: metrics, interval: 30s}

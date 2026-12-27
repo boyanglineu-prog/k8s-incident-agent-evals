@@ -1,0 +1,41 @@
+# Alerts on what users of the patient see, from the probe's metrics.
+# Each alert is labeled with the inference namespace and the failing Service,
+# so the agent starts from the Service, not from the probe.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: patient-alerts
+  labels:
+    release: monitoring # without it the operator ignores the rule
+spec:
+  groups:
+    - name: patient.probe
+      rules:
+        - alert: PatientServiceFailing
+          expr: |
+            label_replace(
+              sum by (target) (rate(probe_requests_total{outcome!="ok"}[2m]))
+                / sum by (target) (rate(probe_requests_total[2m])) > 0.5,
+              "service", "$1", "target", "(.*)")
+          for: 1m
+          labels:
+            severity: critical
+            namespace: inference
+          annotations:
+            summary: "Requests to {{ $labels.service }} are failing"
+            description: "{{ $value | humanizePercentage }} of synthetic requests to Service inference/{{ $labels.service }} failed over the last 2 minutes."
+        # Healthy baseline (threads matched to CPU limits): p90 ~0.5s for both.
+        - alert: PatientServiceSlow
+          expr: |
+            label_replace(
+              histogram_quantile(0.9, sum by (target, le) (rate(probe_request_duration_seconds_bucket{target="sentiment-api"}[5m]))) > 2
+              or
+              histogram_quantile(0.9, sum by (target, le) (rate(probe_request_duration_seconds_bucket{target="model-server"}[5m]))) > 5,
+              "service", "$1", "target", "(.*)")
+          for: 2m
+          labels:
+            severity: warning
+            namespace: inference
+          annotations:
+            summary: "Requests to {{ $labels.service }} are slow"
+            description: "p90 latency of synthetic requests to Service inference/{{ $labels.service }} is {{ $value | humanizeDuration }} over the last 5 minutes."

@@ -1,0 +1,14 @@
+# Two faults in one sentiment-api rollout: an image tag that doesn't exist AND
+# a ConfigMap that doesn't exist. The kubelet reports the image error first;
+# the ConfigMap problem is only visible in the pod spec.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: sentiment-api
+                image: sentiment-api:v2  # <-- POISON 1/2: this tag was never built
+                envFrom:
+                  - configMapRef: {name: sentiment-api-config}  # <-- POISON 2/2: this ConfigMap does not exist

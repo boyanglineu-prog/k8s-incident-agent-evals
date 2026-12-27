@@ -1,0 +1,81 @@
+# Bug log
+
+Every bug hit while building this project: symptom, cause, fix, and the lesson worth keeping.
+Newest section last. Add an entry whenever a bug is found (see CLAUDE.md), including ones fixed on the spot.
+
+## Patient (the kind cluster under test)
+
+- **scaler-controller crash-looped** ("failed to list ScalingPolicy ... forbidden").
+  - Cause: converting from EKS, its RBAC moved to namespace `inference`, but its cache was still hardcoded to `default`.
+  - Fix: `--watch-namespace` flag (default `inference`), which must match its Role in `rbac-inference.yaml`.
+  - Lesson: when an app's permissions move namespace, check where the app itself looks.
+- **Helm refused to manage objects first created with kubectl.**
+  - Fix: adopted them by adding Helm's label `app.kubernetes.io/managed-by=Helm` and the `meta.helm.sh/release-*` annotations, then `helm upgrade --install`.
+- **Helm upgrade conflicts** with fields last written by kubectl (fault cleanup uses `kubectl replace`).
+  - Fix: `helm upgrade --force-conflicts`. The charts are the source of truth.
+- **Restart spiral under load**: liveness probes with a 1s timeout killed busy pods, the replacements were slow, and Prometheus was starved and a 503 crashed the harness.
+  - Fix: at most 2 replicas per service, liveness timeout 5s and failureThreshold 6, harness tolerates API errors.
+  - Lesson: on an 8 GB laptop, aggressive probes plus load cause a feedback loop.
+- **Noisy baseline latency** (p90 1-2.5s with no fault).
+  - Cause: thread oversubscription: llama.cpp and torch each started 8 threads inside small CPU limits, so both were throttled.
+  - Fix: `OMP_NUM_THREADS=1` for sentiment-api, llama.cpp `--threads 2`. p90 dropped to ~0.5s.
+- **`kind load` failed** for the multi-platform python image. The node pulls that image itself instead.
+
+## Fault library and harness (`faults/`)
+
+- **Harness crashed on the first run**: `kubectl rollout status` fails on a Deployment that still carries ProgressDeadlineExceeded.
+  - Fix: own wait loop (`_wait_rolled_out`).
+- **Fault ReplicaSets were left behind** after cleanup (the next fault's `list_recent_deploys` would show them).
+  - Causes: a race (the controller scales the old ReplicaSet to 0 after the rollout), and `creationTimestamp` has second precision while `since` had microseconds.
+  - Fix: wait for scale to 0, 2s slack, regression test.
+- **`quota-001`**: `KubeDeploymentReplicasMismatch` never fired; it is suppressed while `replicas_updated` changes. The fault now uses `PatientServiceFailing`. After the quota was removed, the ReplicaSet controller waited ~10.5 min to retry, so cleanup nudges ReplicaSets (annotate, then remove the annotation).
+- **`scaler-max-001` was invalid**: a control run (same load, no fault) showed the uncapped patient was just as slow and also alerted. The cause did not cause the symptom. Fault removed.
+  - Lesson: every load-based fault needs a control run.
+- **`hpa-maxed-001` at 6 clients overloaded the node**: Prometheus was killed by its liveness probe and the operator crash-looped. Controls at 4 clients separate capped (alerts) from uncapped (silent), so it runs 4.
+- **First benign-burst control failed** at 6 clients (PatientServiceSlow fired). 2 clients keep p90 at 0.2-0.4s.
+- **Flaky faults that raced model-server's startup**: model-server is ready in under 1s from page cache, otherwise ~30s. `liveness-aggressive-001` moved to sentiment-api.
+- **`benign-pod-deleted-001` never alerted, by design**: short pod replacements are suppressed. Replaced by `benign-traffic-burst-001`.
+- **Spine and baseline check targeted the kube-state-metrics exporter pod** (404).
+  - Cause: kube-state-metrics alerts carry the exporter's own `pod` label next to the real object's label.
+  - Fix: `is_exporter_pod()` in `agent/spine.py`, also used by the harness's baseline check (which had silently skipped those alerts).
+- **Control script crashed** on a Prometheus "no endpoints" error. It now retries on `ClusterError`.
+- **zsh does not word-split `$VAR`**: a fault-id list became one huge id. Pass lists with `xargs`.
+
+## Runtime (ingest, worker, deploy)
+
+- **ingest crash-looped on kind**: Kubernetes injects `INGEST_PORT=tcp://10.96.x.x:8080` into every pod in the namespace because a Service is named `ingest` (service links, a Docker-links-era convention). Pydantic read that as ingest's own `INGEST_PORT` setting and failed to parse it.
+  - Fix: `enableServiceLinks: false` on every pod.
+  - Lesson: an env prefix that equals a Service name collides with Kubernetes' injected variables.
+- **Postgres tests errored** on the first run while the container was still starting. A rerun passed; wait for readiness first.
+- **store.py connection wrapper** was convoluted; replaced with a `@contextmanager`.
+
+## Agent and model (`agent/`)
+
+- **Gemini 404 "no longer available to new users"** for every 2.5 model on these keys, and quota errors for pro models, although `/models` lists them. Probe a model with a real call before choosing it.
+- **Gemini 400 "missing thought_signature"**: Gemini 3+ requires each function call's signature echoed back.
+  - Fix: keep it on `ToolCall.extra`; the spine's made-up calls get Google's placeholder `skip_thought_signature_validator`.
+- **Gemini 503s during the baseline run** (8 times). Handled by the harness rerun on TRANSIENT `llm_error`; all recovered.
+
+## Evals (`evals/`)
+
+- **Replay mismatch on 7 faults**: `ReplayTool` used the default 2000-token budget instead of the real tools' budgets (logs 3000). Fix: copy `max_output_tokens` and `keep` from the real tool class.
+- **A loop variable `m` shadowed the metrics dict** in Stage 4. Renamed.
+- **Judge dropped the nested `retrieved` field** when the verdict schema used `$defs`. Fix: inline the schema (no `$ref`).
+- **Judge still occasionally omits a required field** (2 of 105 calls), and key 2 hit one 429. Stored as an error verdict; `needs_call` re-queues it on the next run. Working as designed.
+- **Labeling tool showed runs in library order**: the first 20-30 labels would have covered ~8 mostly easy faults and skewed kappa. Fix: stable shuffled order (hash of the case id).
+- **Test asserting `evals.run.main() == 0`** depended on live records; it now tests `stage1()` directly.
+- **Judge test fixture** had a summary below the 10-character minimum.
+
+## Open (found, not fixed)
+
+- **Benign false positives vs judge disagree**: on both benign faults the agent reports `root_cause_found` (counted as a false positive, 6/6), yet the judge passes those runs because the mechanism is right ("replicas 0"). One of the two definitions needs to change.
+- **`evals.label` prompt has no line editing**: arrow keys typed into the note show up as `^[[D` (one note is garbled). `import readline` would fix it.
+- **Unused `failed` status** in `ingest/schema.sql`.
+- **Prometheus operator liveness timeout** is tight under node load.
+
+## Not bugs, but findings (agent quality, for the improvement round)
+
+- **Tool gap**: no tool lists objects of a kind, so the agent guesses names (`node-1`, `minikube`) and never finds NetworkPolicies it cannot name (netpol-ingress, 0/3).
+- **Reasoning gap**: targetport-001 retrieved both `targetPort: 8080` (E1) and `containerPort: 8000` but never compared them.
+- **Stops at the first or surface cause**: multi-cause faults (one of two causes), scaler-min-zero ("replicas 0" instead of the ScalingPolicy).
+- **Judge-human kappa 0.27** on the first blind round: a standard mismatch (all 22 disagreements human pass / judge fail), not a judge bug. Strict standard chosen; after the user's review kappa 0.97 (21 labels changed; blind 0.27 stays on record). Confirm with a fresh blind round on new runs.

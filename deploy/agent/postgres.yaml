@@ -1,0 +1,68 @@
+# Postgres: the job queue, dedupe store and results (ingest/schema.sql).
+# One replica with a local-path volume: fine for the kind cluster; on EKS this
+# would be RDS. Password from Secret agent-db (created by scripts/deploy-agent.sh).
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: incident-agent
+  labels: {app: postgres}
+spec:
+  selector: {app: postgres}
+  ports:
+    - {name: postgres, port: 5432, targetPort: postgres}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: incident-agent
+  labels: {app: postgres}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      # No Docker-style SERVICE_PORT env vars: the Service "ingest" would inject
+      # INGEST_PORT=tcp://..., which collides with ingest's own INGEST_PORT setting.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70 # postgres user in the alpine image
+        fsGroup: 70
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - {name: postgres, containerPort: 5432}
+          env:
+            - {name: POSTGRES_USER, value: agent}
+            - {name: POSTGRES_DB, value: incident_agent}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: agent-db, key: password}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "agent", "-d", "incident_agent"]
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 1Gi}
