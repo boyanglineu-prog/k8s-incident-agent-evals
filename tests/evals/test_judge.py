@@ -92,3 +92,24 @@ def test_cache_key_and_reversed_order(tmp_path, monkeypatch):
     store(case, judge_run(FAULT, two, ScriptedLLM([assistant(call(VERDICT_TOOL, json.dumps(verdict())))], model="m")))
     assert not needs_call(case, "m")  # graded once, never again
     assert needs_call(case, "other-model")  # a different judge is a different grade
+
+
+def test_cases_are_grouped_by_agent_version(tmp_path):
+    from evals.baseline_run import agent_stats
+    from evals.judge import agent_cases, agent_versions
+
+    d = tmp_path / FAULT.id
+    d.mkdir()
+    def record(stem, version=None):
+        inv = {"kind": "agent", "runs": [run(), run()]}
+        if version:
+            inv["version"] = version
+        (d / f"{stem}.json").write_text(json.dumps({"investigation": inv}))
+    record("20261201T000000")                # before versioning: v0
+    record("20261202T000000", "v0")          # newer v0 record wins
+    record("20261203T000000", "v1")
+    assert agent_versions([FAULT], tmp_path) == ["v0", "v1"]
+    v0 = agent_cases([FAULT], tmp_path, version="v0")
+    assert {c.record for c in v0} == {"20261202T000000"} and len(v0) == 2
+    assert {c.version for c in agent_cases([FAULT], tmp_path)} == {"v0", "v1"}
+    assert agent_stats([FAULT], "v1", only={"other-fault"}).runs == 0

@@ -11,6 +11,10 @@ from agent.tools.list_events import ListEvents
 from agent.tools.list_recent_deploys import ListRecentDeploys
 from agent.tools.prometheus_query import Prometheus, PrometheusQuery
 
+# The tool classes, in the order build_tools() creates them (agent/version.py
+# fingerprints their names, descriptions and schemas).
+TOOL_CLASSES: list[type[Tool]] = [DescribeResource, ListEvents, GetPodLogs, PrometheusQuery, ListRecentDeploys]
+
 
 def build_tools(k8s: K8s, prom: Prometheus) -> list[Tool]:
     return [

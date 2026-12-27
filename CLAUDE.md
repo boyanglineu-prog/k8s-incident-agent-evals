@@ -86,6 +86,11 @@ AGENT_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai AGENT
 - Known patient bug, kept on purpose: scaler-controller cannot scale up from 0 replicas (no queue metric → error → requeue forever). `scaler-min-zero-001` relies on it.
 - zsh does not word-split `$VAR`: pass fault ID lists with `xargs`.
 
+## Agent versions (`agent/version.py`)
+
+- Every run records `agent.version` (hand-bumped `AGENT_VERSION`) and a fingerprint of what shapes behaviour: system prompt, nudge, tool names/descriptions/schemas/budgets, the report tool, the spine's code. `KNOWN` pins each version's fingerprint; `tests/agent/test_version.py` fails on a behaviour change without a bump. Records without a version are v0, the frozen baseline.
+- Improvements are new versions (v1 = tools only, v2 = investigation behaviour; measured separately, user decision 2026-12-27). `evals.run` reports v0 for all faults, then each newer version next to v0 on the same faults. The judge grades every version's latest record per fault.
+
 ## Judge and calibration (`evals/judge.py`, `evals/label.py`)
 
 - Rubric (README §6): root cause correct, supported by cited evidence, each required_evidence item retrieved, no unchecked claims; each yes/no/unknown. The verdict is computed in code (any no → fail, all yes → pass, else unknown). Runs with no answer (halted, budget_exhausted, llm_error, no hypothesis) fail in code without a call.
@@ -162,7 +167,7 @@ evals/run.py → the same run_investigation() against injected faults → judge 
 ## Working with this user
 
 - **Bug log:** every bug hit while implementing (including ones fixed on the spot, and environment quirks such as the `INGEST_PORT` service-link collision) gets an entry in `BUGS.md`: symptom, cause, fix, lesson. Found-but-unfixed bugs go under its "Open" section.
-- **No agent or judge improvements yet** (user decision 2026-12-27): the Stage 3 baseline stays frozen until the user has gone through the codebase with Claude. Only the human-label review (`evals.label --disagreements`) happens before that. Improvement candidates are collected in `BUGS.md` ("Not bugs, but findings"), not implemented.
+- **Codebase walkthrough done** (2026-12-27: worker, agent, ingest, faults; evals skipped by the user), so improvements may start. Improvement candidates are in `BUGS.md` ("Not bugs, but findings"). The Stage 3 baseline recordings and verdicts stay as they are: an improvement is a new agent version measured against them, never a change to them.
 
 - Answers short; the user is learning AWS and Kubernetes, so explain new concepts briefly.
 - For "how do I…" questions, show the commands; don't run them.

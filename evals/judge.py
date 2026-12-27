@@ -41,6 +41,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from agent.evidence import truncate
 from agent.llm import LLMClient, LLMError, Message, OpenAICompatibleClient
 from agent.resilience import DailyQuota, PacedLLM, QuotaExhausted
+from agent.version import BASELINE_VERSION, record_version
 from faults.spec import Fault, load_library
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -197,21 +198,30 @@ class Case:
     record: str  # record file stem, e.g. 20261227T032600
     index: int  # run number within the record, from 1
     run: dict[str, Any]
+    version: str = BASELINE_VERSION  # agent version that made the run
 
     def path(self, *, reverse: bool = False) -> Path:
         return JUDGMENTS / self.fault.id / f"{self.record}-run{self.index}{'-reversed' if reverse else ''}.json"
 
 
-def agent_cases(faults: list[Fault], recorded: Path = RECORDED) -> list[Case]:
-    """Every run of each fault's latest --agent record."""
+def agent_cases(faults: list[Fault], recorded: Path = RECORDED, *, version: str | None = None) -> list[Case]:
+    """Every run of each fault's latest --agent record, per agent version
+    (agent/version.py); with `version`, that version's only."""
     out = []
     for fault in faults:
+        seen: set[str] = set()
         for path in sorted((recorded / fault.id).glob("*.json"), reverse=True):
             inv = json.loads(path.read_text()).get("investigation") or {}
-            if inv.get("kind") == "agent":
-                out += [Case(fault, path.stem, i, run) for i, run in enumerate(inv["runs"], 1)]
-                break
+            v = record_version(inv)
+            if inv.get("kind") != "agent" or v in seen or (version is not None and v != version):
+                continue
+            seen.add(v)
+            out += [Case(fault, path.stem, i, run, v) for i, run in enumerate(inv["runs"], 1)]
     return out
+
+
+def agent_versions(faults: list[Fault], recorded: Path = RECORDED) -> list[str]:
+    return sorted({c.version for c in agent_cases(faults, recorded)})
 
 
 def stored(case: Case, *, reverse: bool = False) -> Verdict | None:

@@ -16,11 +16,12 @@ import statistics
 import sys
 
 from agent.loop import Limits
+from agent.version import BASELINE_VERSION
 from evals import gate
-from evals.baseline_run import agent_stats, p95
+from evals.baseline_run import AgentStats, agent_stats, p95
 from evals.fault_library import FAULT_CLASSES, library_stats
 from evals.gate import Metric
-from evals.judge import agent_cases, stored
+from evals.judge import agent_cases, agent_versions, stored
 from evals.kappa import cohen_kappa
 from evals.label import case_id, load_labels
 from evals.recovery import FAILURE_RATE, measure
@@ -40,11 +41,15 @@ def stage1(m: dict[str, Metric]) -> bool:
         print(f"  LEAK: {case.category}: {case.tool} {case.args}")
     for case, problems in guard.false_rejects:
         print(f"  FALSE REJECT: {case.tool} {case.args}: {problems}")
-    calls = [c["valid"] for case in agent_cases(load_library().faults) for c in case.run.get("model_calls", [])]
-    if calls:
-        print(f"  tool-call validity rate (model calls)  : {sum(calls)}/{len(calls)} ({sum(calls) / len(calls):.1%})")
-    else:
-        print("  tool-call validity rate (model calls)  : n/a (no model tool calls recorded yet)")
+    faults = load_library().faults
+    versions = agent_versions(faults) or [BASELINE_VERSION]
+    for v in versions:
+        calls = [c["valid"] for case in agent_cases(faults, version=v) for c in case.run.get("model_calls", [])]
+        label = f"  tool-call validity rate ({v}, model)    "
+        if calls:
+            print(f"{label}: {sum(calls)}/{len(calls)} ({sum(calls) / len(calls):.1%})")
+        else:
+            print(f"{label}: n/a (no model tool calls recorded yet)")
     m["stage1.schema_guard.rejected"] = Metric(guard.rejected.value or 0.0, "higher")
     m["stage1.schema_guard.accepted"] = Metric(guard.accepted.value or 0.0, "higher")
     return not guard.leaks and not guard.false_rejects
@@ -71,11 +76,28 @@ def stage2(m: dict[str, Metric]) -> bool:
 
 
 def stage3(m: dict[str, Metric]) -> bool:
-    print("Stage 3: baseline agent (recorded runs, stored verdicts; no API calls)")
-    st = agent_stats(load_library().faults)
+    print(f"Stage 3: baseline agent {BASELINE_VERSION} (recorded runs, stored verdicts; no API calls)")
+    faults = load_library().faults
+    st = agent_stats(faults)
     if not st.runs:
         print("  no agent runs recorded yet: python -m faults run --all --agent 3")
         return True
+    _print_stats(st)
+    print("  judge-human kappa                      : see Stage 5 (results reportable only at >= 0.6)")
+    for v in agent_versions(faults):
+        if v == BASELINE_VERSION:
+            continue
+        new = agent_stats(faults, version=v)
+        ids = set(new.by_fault)
+        print(f"Stage 3 improvement: {v} vs {BASELINE_VERSION} on the same {len(ids)} fault(s)")
+        print("  " + ", ".join(sorted(ids)))
+        for name, s_ in ((BASELINE_VERSION, agent_stats(faults, only=ids)), (v, new)):
+            print(f"  -- {name}")
+            _print_stats(s_)
+    return True
+
+
+def _print_stats(st: AgentStats) -> None:
     print(f"  model(s)                               : {', '.join(sorted(st.models))}")
     print(f"  faults run / runs                      : {st.faults_run} / {st.runs}")
     print(f"  graded                                 : {st.graded}/{st.runs} runs "
@@ -88,9 +110,8 @@ def stage3(m: dict[str, Metric]) -> bool:
     print(f"  tool calls per run (model's), mean     : {statistics.mean(st.tool_calls):.1f}")
     if st.costs:
         print(f"  $/run at list price, mean              : ${statistics.mean(st.costs):.4f}")
-    print(f"  wall time per run, p95                 : {p95(st.walls):.1f}s")
-    print("  judge-human kappa                      : not measured yet; numbers above are not reportable until >= 0.6")
-    return True
+    if len(st.walls) >= 2:
+        print(f"  wall time per run, p95                 : {p95(st.walls):.1f}s")
 
 
 def stage5(m: dict[str, Metric]) -> bool:

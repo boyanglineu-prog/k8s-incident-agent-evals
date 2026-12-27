@@ -41,6 +41,7 @@ from agent.report import SUBMIT_REPORT, Report, report_tool_spec, validate_repor
 from agent.resilience import Retrier
 from agent.spine import PodPicker, SpineResult, run_spine
 from agent.tools.base import CallOutcome, ToolRegistry
+from agent.version import AGENT_VERSION
 
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / "system.md").read_text()
 NUDGE = "Continue: call a tool, or call submit_report if you are done."
@@ -107,6 +108,8 @@ class InvestigationResult:
     retries: int = 0  # retries spent (tools + model)
     duplicate_calls: int = 0  # repeated calls answered from earlier evidence
     refused_calls: int = 0  # tool calls refused after the tool-call cap
+    agent_version: str = AGENT_VERSION
+    fingerprint: str | None = None  # agent/version.py; set by run_investigation
 
     @property
     def usage(self) -> Usage:
@@ -121,6 +124,7 @@ class InvestigationResult:
             "report": self.report.model_dump(),
             "stop": self.stop,
             "model": self.model,
+            "agent": {"version": self.agent_version, "fingerprint": self.fingerprint},
             "wall_s": round(self.wall_s, 2),
             "usage": asdict(self.usage),
             "cost_usd": self.limits.cost(self.usage),
@@ -163,7 +167,8 @@ def run_investigation(
     evidence = EvidenceLog()
     spine = run_spine(alert.get("labels", {}), registry, picker, evidence, retry)
     result = InvestigationResult(alert, Report(status="inconclusive", summary="(no report)"),
-                                 "budget_exhausted", llm.model, spine, evidence, limits=limits)
+                                 "budget_exhausted", llm.model, spine, evidence, limits=limits,
+                                 fingerprint=_fingerprint())
 
     def finish(report: Report, stop: str) -> InvestigationResult:
         result.report, result.stop = report, stop
@@ -248,6 +253,11 @@ def run_investigation(
                 return finish(_halted(outcome), "halted")
 
     return exhausted("model turns", f"{limits.max_steps} turns")
+
+
+def _fingerprint() -> str:
+    from agent.version import fingerprint
+    return fingerprint()
 
 
 def _cap_reached(result: InvestigationResult, limits: Limits, deadline: float | None,

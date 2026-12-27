@@ -22,6 +22,7 @@ from agent.config import limits_from
 from agent.llm import build_llm
 from agent.loop import run_investigation
 from agent.resilience import DailyQuota, PacedLLM
+from agent.version import AGENT_VERSION, fingerprint
 from evals.judge import QUOTA_FILE
 from faults.runner import log
 from faults.spec import Fault
@@ -67,6 +68,7 @@ def make_agent_hook(runs: int = 3, prometheus_url: str | None = None):
             log(f"agent run {i}: {result['stop']}/{result['report']['status']}, "
                 f"{len(result['steps'])} turns, {u['input_tokens']}+{u['output_tokens']} tokens, "
                 f"{result['wall_s']}s; top: {top[:100]}")
-        return {"kind": "agent", "model": settings.llm_model, "policy": settings.policy, "runs": out}
+        return {"kind": "agent", "version": AGENT_VERSION, "fingerprint": fingerprint(),
+                "model": settings.llm_model, "policy": settings.policy, "runs": out}
 
     return hook

@@ -10,6 +10,7 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass, field
 
+from agent.version import BASELINE_VERSION
 from evals.judge import Case, agent_cases, stored
 from faults.spec import Fault
 
@@ -37,10 +38,14 @@ class AgentStats:
         return self.passed / self.graded if self.graded else None
 
 
-def agent_stats(faults: list[Fault]) -> AgentStats:
+def agent_stats(faults: list[Fault], version: str = BASELINE_VERSION,
+                only: set[str] | None = None) -> AgentStats:
+    """One agent version's numbers; `only` restricts them to those fault IDs."""
     st = AgentStats()
     by_fault: dict[str, list[Case]] = {}
-    for c in agent_cases(faults):
+    for c in agent_cases(faults, version=version):
+        if only is not None and c.fault.id not in only:
+            continue
         by_fault.setdefault(c.fault.id, []).append(c)
     for fault_id, cases in sorted(by_fault.items()):
         st.faults_run += 1

@@ -124,3 +124,9 @@ def test_result_serialises_with_provenance():
     assert [e["by"] for e in d["evidence"]] == ["spine"] * 6 + ["model"]
     assert d["usage"] == {"input_tokens": 2000, "output_tokens": 200}
     assert d["model_calls"] == [{"tool": "list_events", "valid": True, "evidence_id": "E7", "problems": None}]
+
+
+def test_result_names_the_agent_version():
+    from agent.version import AGENT_VERSION, fingerprint
+    result, _ = run([assistant(call(SUBMIT_REPORT, report()))])
+    assert result.to_dict()["agent"] == {"version": AGENT_VERSION, "fingerprint": fingerprint()}
