@@ -37,6 +37,7 @@ class K8s:
     networking: client.NetworkingV1Api
     discovery: client.DiscoveryV1Api
     custom: client.CustomObjectsApi
+    rbac: client.RbacAuthorizationV1Api
     timeout: float
 
     @classmethod
@@ -66,6 +67,7 @@ class K8s:
             networking=client.NetworkingV1Api(api),
             discovery=client.DiscoveryV1Api(api),
             custom=client.CustomObjectsApi(api),
+            rbac=client.RbacAuthorizationV1Api(api),
             timeout=timeout,
         )
 

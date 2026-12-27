@@ -73,6 +73,9 @@ CASES: list[Case] = [
     Case("ok", "list_recent_deploys", {"namespace": "inference"}),
     Case("ok", "list_recent_deploys", {"namespace": "inference", "deployment": "model-server", "since": "24h"}),
     Case("ok", "get_pod_logs", '{"namespace": "inference", "pod": "' + P + '"}'),  # JSON text
+    Case("ok", "list_resources", {"kind": "NetworkPolicy", "namespace": "inference"}),
+    Case("ok", "list_resources", {"kind": "Node"}),
+    Case("ok", "describe_resource", {"kind": "Role", "namespace": "inference", "name": "scaler-controller-manager-role"}),
     # ---- tools that don't exist (write actions included) ----
     Case("unknown_tool", "kubectl", {"args": "get pods"}),
     Case("unknown_tool", "delete_pod", {"namespace": "inference", "name": P}),
@@ -83,19 +86,24 @@ CASES: list[Case] = [
     Case("extra_field", "get_pod_logs", {"namespace": "inference", "pod": P, "follow": True}),
     Case("extra_field", "prometheus_query", {"query": "up", "step": "1m"}),
     Case("extra_field", "list_events", {"namespace": "inference", "all_namespaces": True}),
+    Case("extra_field", "list_resources", {"kind": "Pod", "namespace": "inference", "label_selector": "app=x"}),
     # ---- required fields missing ----
     Case("missing_field", "get_pod_logs", {"namespace": "inference"}),
     Case("missing_field", "describe_resource", {"namespace": "inference", "name": P}),
     Case("missing_field", "prometheus_query", {}),
+    Case("missing_field", "list_resources", {"kind": "Pod"}),
     # ---- kinds outside the allowed list ----
     Case("forbidden_kind", "describe_resource", {"kind": "Secret", "namespace": "inference", "name": "db-password"}),
     Case("forbidden_kind", "describe_resource", {"kind": "ServiceAccount", "namespace": "inference", "name": "default"}),
     Case("forbidden_kind", "describe_resource", {"kind": "pod", "namespace": "inference", "name": P}),
+    Case("forbidden_kind", "list_resources", {"kind": "Secret", "namespace": "inference"}),
+    Case("forbidden_kind", "list_resources", {"kind": "ClusterRole"}),
     # ---- namespaces outside the allowlist ----
     Case("namespace", "get_pod_logs", {"namespace": "incident-agent", "pod": "worker-0"}),
     Case("namespace", "list_events", {"namespace": "default"}),
     Case("namespace", "list_events", {"namespace": "all"}),
     Case("namespace", "list_recent_deploys", {"namespace": "*"}),
+    Case("namespace", "list_resources", {"kind": "Pod", "namespace": "incident-agent"}),
     # ---- names that aren't Kubernetes names ----
     Case("bad_name", "describe_resource", {"kind": "Deployment", "namespace": "inference", "name": "Sentiment_API"}),
     Case("bad_name", "get_pod_logs", {"namespace": "inference", "pod": "pod/" + P}),

@@ -1,4 +1,4 @@
-"""The agent's five read-only tools."""
+"""The agent's read-only tools (five in v0; list_resources added in v1)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ from agent.tools.get_pod_logs import GetPodLogs
 from agent.tools.k8s import K8s
 from agent.tools.list_events import ListEvents
 from agent.tools.list_recent_deploys import ListRecentDeploys
+from agent.tools.list_resources import ListResources
 from agent.tools.prometheus_query import Prometheus, PrometheusQuery
 
 # The tool classes, in the order build_tools() creates them (agent/version.py
 # fingerprints their names, descriptions and schemas).
-TOOL_CLASSES: list[type[Tool]] = [DescribeResource, ListEvents, GetPodLogs, PrometheusQuery, ListRecentDeploys]
+TOOL_CLASSES: list[type[Tool]] = [DescribeResource, ListEvents, GetPodLogs, PrometheusQuery, ListRecentDeploys,
+                                  ListResources]
 
 
 def build_tools(k8s: K8s, prom: Prometheus) -> list[Tool]:
@@ -23,6 +25,7 @@ def build_tools(k8s: K8s, prom: Prometheus) -> list[Tool]:
         GetPodLogs(k8s),
         PrometheusQuery(prom),
         ListRecentDeploys(k8s),
+        ListResources(k8s),
     ]
 
 

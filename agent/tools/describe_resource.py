@@ -28,6 +28,9 @@ Kind = Literal[
     "CronJob",
     "NetworkPolicy",
     "ScalingPolicy",
+    "Role",
+    "RoleBinding",
+    "ResourceQuota",
     "Node",
 ]
 CLUSTER_SCOPED = {"Node"}
@@ -88,6 +91,9 @@ class DescribeResource(Tool):
             "ScalingPolicy": lambda ns, n: k.call(
                 k.custom.get_namespaced_custom_object, *SCALING_POLICY[:2], ns, SCALING_POLICY[2], n
             ),
+            "Role": lambda ns, n: k.call(k.rbac.read_namespaced_role, n, ns),
+            "RoleBinding": lambda ns, n: k.call(k.rbac.read_namespaced_role_binding, n, ns),
+            "ResourceQuota": lambda ns, n: k.call(k.core.read_namespaced_resource_quota, n, ns),
             "Node": lambda ns, n: k.call(k.core.read_node, n),
         }
 

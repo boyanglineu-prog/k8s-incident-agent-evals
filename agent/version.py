@@ -18,12 +18,13 @@ import hashlib
 import json
 from pathlib import Path
 
-AGENT_VERSION = "v0"
+AGENT_VERSION = "v1"
 BASELINE_VERSION = "v0"
 
 # version → fingerprint. Add a line when bumping AGENT_VERSION; never edit an old one.
 KNOWN: dict[str, str] = {
     "v0": "e7a5e3d156a2",  # the Stage 3 baseline (commit a1bc509)
+    "v1": "d9810053defd",  # tools only: list_resources; Role, RoleBinding, ResourceQuota in describe_resource
 }
 
 _HERE = Path(__file__).parent

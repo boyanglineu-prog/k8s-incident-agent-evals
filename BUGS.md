@@ -75,7 +75,7 @@ Newest section last. Add an entry whenever a bug is found (see CLAUDE.md), inclu
 
 ## Not bugs, but findings (agent quality, for the improvement round)
 
-- **Tool gap**: no tool lists objects of a kind, so the agent guesses names (`node-1`, `minikube`) and never finds NetworkPolicies it cannot name (netpol-ingress, 0/3).
+- **Tool gap**: no tool lists objects of a kind, so the agent guesses names (`node-1`, `minikube`) and never finds NetworkPolicies it cannot name (netpol-ingress, 0/3). Also no Role/RoleBinding kind at all, although RBAC allows reading them: rbac-controller's required evidence was unreachable. **Addressed in agent v1** (`list_resources`; Role, RoleBinding, ResourceQuota in `describe_resource`); measurement pending.
 - **Reasoning gap**: targetport-001 retrieved both `targetPort: 8080` (E1) and `containerPort: 8000` but never compared them.
 - **Stops at the first or surface cause**: multi-cause faults (one of two causes), scaler-min-zero ("replicas 0" instead of the ScalingPolicy).
 - **Judge-human kappa 0.27** on the first blind round: a standard mismatch (all 22 disagreements human pass / judge fail), not a judge bug. Strict standard chosen; after the user's review kappa 0.97 (21 labels changed; blind 0.27 stays on record). Confirm with a fresh blind round on new runs.

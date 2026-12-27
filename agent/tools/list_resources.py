@@ -1,0 +1,160 @@
+"""list_resources: the objects of one kind in a namespace, one line each (like `kubectl get`).
+
+describe_resource needs an exact name. Without this tool the agent cannot see
+an object whose name it doesn't know (which NetworkPolicies select a pod, which
+Roles exist), so it guessed names or never looked: the v0 baseline missed
+netpol-ingress-001 every time this way. Added in agent v1.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from pydantic import model_validator
+
+from agent.errors import ToolError
+from agent.tools.base import Tool, ToolArgs
+from agent.tools.describe_resource import CLUSTER_SCOPED, SCALING_POLICY, Kind
+from agent.tools.fields import Namespace
+from agent.tools.k8s import K8s, not_found_hint
+
+MAX_ITEMS = 100
+
+
+class ListArgs(ToolArgs):
+    kind: Kind
+    namespace: Namespace | None = None
+
+    @model_validator(mode="after")
+    def _scope(self) -> ListArgs:
+        if self.kind in CLUSTER_SCOPED and self.namespace is not None:
+            raise ValueError(f"{self.kind} is cluster-scoped: omit namespace")
+        if self.kind not in CLUSTER_SCOPED and self.namespace is None:
+            raise ValueError(f"{self.kind} needs a namespace")
+        return self
+
+
+class ListResources(Tool):
+    name = "list_resources"
+    description = (
+        "List every object of one kind in a namespace, one line each with a short status "
+        "(like `kubectl get <kind> -n <namespace>`). Use it to find objects you don't know "
+        "the name of (which NetworkPolicies, ConfigMaps, Roles or RoleBindings exist), then "
+        "describe_resource the ones that matter. Node is cluster-scoped: omit namespace for it."
+    )
+    Args = ListArgs
+    max_output_tokens = 2000
+    keep = "head"
+
+    def __init__(self, k8s: K8s):
+        self.k8s = k8s
+        k = k8s
+        self._listers: dict[str, Callable[[str | None], Any]] = {
+            "Pod": lambda ns: k.call(k.core.list_namespaced_pod, ns),
+            "Deployment": lambda ns: k.call(k.apps.list_namespaced_deployment, ns),
+            "ReplicaSet": lambda ns: k.call(k.apps.list_namespaced_replica_set, ns),
+            "StatefulSet": lambda ns: k.call(k.apps.list_namespaced_stateful_set, ns),
+            "DaemonSet": lambda ns: k.call(k.apps.list_namespaced_daemon_set, ns),
+            "Service": lambda ns: k.call(k.core.list_namespaced_service, ns),
+            "ConfigMap": lambda ns: k.call(k.core.list_namespaced_config_map, ns),
+            "PersistentVolumeClaim": lambda ns: k.call(k.core.list_namespaced_persistent_volume_claim, ns),
+            "HorizontalPodAutoscaler": lambda ns: k.call(
+                k.autoscaling.list_namespaced_horizontal_pod_autoscaler, ns),
+            "Job": lambda ns: k.call(k.batch.list_namespaced_job, ns),
+            "CronJob": lambda ns: k.call(k.batch.list_namespaced_cron_job, ns),
+            "NetworkPolicy": lambda ns: k.call(k.networking.list_namespaced_network_policy, ns),
+            "ScalingPolicy": lambda ns: k.call(
+                k.custom.list_namespaced_custom_object, *SCALING_POLICY[:2], ns, SCALING_POLICY[2]),
+            "Role": lambda ns: k.call(k.rbac.list_namespaced_role, ns),
+            "RoleBinding": lambda ns: k.call(k.rbac.list_namespaced_role_binding, ns),
+            "ResourceQuota": lambda ns: k.call(k.core.list_namespaced_resource_quota, ns),
+            "Node": lambda ns: k.call(k.core.list_node),
+        }
+
+    def run(self, args: ListArgs) -> str:
+        where = f"{args.kind} in {args.namespace}" if args.namespace else f"{args.kind} (cluster)"
+        try:
+            raw = self._listers[args.kind](args.namespace)
+        except ToolError as e:  # a 404 on a list means the kind's API is not installed
+            raise not_found_hint(e, where) from e
+        data = raw if isinstance(raw, dict) else self.k8s.to_dict(raw)
+        items = sorted(data.get("items") or [], key=lambda o: (o.get("metadata") or {}).get("name", ""))
+        if not items:
+            return f"{where}: none"
+        lines = [f"{where}: {len(items)}"]
+        for obj in items[:MAX_ITEMS]:
+            meta = obj.get("metadata") or {}
+            lines.append(f"- {meta.get('name')}: {summary(args.kind, obj)}; age {_age(meta.get('creationTimestamp'))}")
+        if len(items) > MAX_ITEMS:
+            lines.append(f"... {len(items) - MAX_ITEMS} more not shown")
+        return "\n".join(lines)
+
+
+def summary(kind: str, obj: dict[str, Any]) -> str:
+    """One line of what matters for each kind; the full object is describe_resource's job."""
+    spec, status = obj.get("spec") or {}, obj.get("status") or {}
+    if kind == "Pod":
+        cs = status.get("containerStatuses") or []
+        ready = sum(1 for c in cs if c.get("ready"))
+        restarts = sum(c.get("restartCount") or 0 for c in cs)
+        waiting = [c["state"]["waiting"].get("reason") for c in cs if (c.get("state") or {}).get("waiting")]
+        extra = f", waiting {','.join(w for w in waiting if w)}" if waiting else ""
+        return f"{status.get('phase')}, ready {ready}/{len(spec.get('containers') or cs)}, restarts {restarts}{extra}"
+    if kind in ("Deployment", "StatefulSet", "ReplicaSet"):
+        return f"ready {status.get('readyReplicas') or 0}/{spec.get('replicas', 0)}"
+    if kind == "DaemonSet":
+        return f"ready {status.get('numberReady') or 0}/{status.get('desiredNumberScheduled') or 0}"
+    if kind == "Service":
+        ports = ", ".join(f"{p.get('port')}->{p.get('targetPort')}/{p.get('protocol', 'TCP')}"
+                          for p in spec.get("ports") or [])
+        return f"{spec.get('type', 'ClusterIP')}, ports {ports or 'none'}, selector {_labels(spec.get('selector'))}"
+    if kind == "ConfigMap":
+        return f"keys {', '.join(sorted(obj.get('data') or {})) or 'none'}"
+    if kind == "PersistentVolumeClaim":
+        return f"{status.get('phase')}, storageClass {spec.get('storageClassName')}"
+    if kind == "HorizontalPodAutoscaler":
+        ref = spec.get("scaleTargetRef") or {}
+        return (f"target {ref.get('kind')}/{ref.get('name')}, min {spec.get('minReplicas', 1)} "
+                f"max {spec.get('maxReplicas')}, current {status.get('currentReplicas')} "
+                f"desired {status.get('desiredReplicas')}")
+    if kind == "Job":
+        return f"active {status.get('active') or 0}, succeeded {status.get('succeeded') or 0}, failed {status.get('failed') or 0}"
+    if kind == "CronJob":
+        return f"schedule {spec.get('schedule')}, suspended {bool(spec.get('suspend'))}"
+    if kind == "NetworkPolicy":
+        sel = (spec.get("podSelector") or {}).get("matchLabels")
+        return f"pods {_labels(sel) if sel else 'all in namespace'}, types {','.join(spec.get('policyTypes') or [])}"
+    if kind == "ScalingPolicy":
+        keys = ("targetRef", "minReplicas", "maxReplicas")
+        return ", ".join(f"{k} {spec[k]}" for k in keys if k in spec) or "spec " + str(spec)[:150]
+    if kind == "Role":
+        return f"{len(obj.get('rules') or [])} rule(s)"
+    if kind == "RoleBinding":
+        ref = obj.get("roleRef") or {}
+        subjects = ", ".join(f"{s.get('kind')} {s.get('namespace') + '/' if s.get('namespace') else ''}{s.get('name')}"
+                             for s in obj.get("subjects") or [])
+        return f"{ref.get('kind')} {ref.get('name')} -> {subjects or 'no subjects'}"
+    if kind == "ResourceQuota":
+        hard, used = status.get("hard") or spec.get("hard") or {}, status.get("used") or {}
+        return ", ".join(f"{k} {used.get(k, '?')}/{v}" for k, v in sorted(hard.items())) or "no limits"
+    if kind == "Node":
+        ready = next((c.get("status") for c in status.get("conditions") or [] if c.get("type") == "Ready"), "?")
+        taints = len(spec.get("taints") or [])
+        return f"Ready={ready}, unschedulable {bool(spec.get('unschedulable'))}, taints {taints}"
+    return "-"
+
+
+def _labels(sel: dict[str, str] | None) -> str:
+    return ",".join(f"{k}={v}" for k, v in sorted((sel or {}).items())) or "none"
+
+
+def _age(ts: str | None) -> str:
+    if not ts:
+        return "?"
+    seconds = int((datetime.now(UTC) - datetime.fromisoformat(ts)).total_seconds())
+    for unit, size in (("d", 86400), ("h", 3600), ("m", 60)):
+        if seconds >= 2 * size:
+            return f"{seconds // size}{unit}"
+    return f"{seconds}s"

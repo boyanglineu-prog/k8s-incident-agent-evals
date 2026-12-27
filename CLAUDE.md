@@ -89,6 +89,7 @@ AGENT_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai AGENT
 ## Agent versions (`agent/version.py`)
 
 - Every run records `agent.version` (hand-bumped `AGENT_VERSION`) and a fingerprint of what shapes behaviour: system prompt, nudge, tool names/descriptions/schemas/budgets, the report tool, the spine's code. `KNOWN` pins each version's fingerprint; `tests/agent/test_version.py` fails on a behaviour change without a bump. Records without a version are v0, the frozen baseline.
+- v1 (2026-12-27) adds a sixth tool, `list_resources(kind, namespace)` (one line per object), and Role, RoleBinding, ResourceQuota to `describe_resource`; the system prompt is unchanged (the model learns the tool from its spec). No RBAC change was needed.
 - Improvements are new versions (v1 = tools only, v2 = investigation behaviour; measured separately, user decision 2026-12-27). `evals.run` reports v0 for all faults, then each newer version next to v0 on the same faults. The judge grades every version's latest record per fault.
 
 ## Judge and calibration (`evals/judge.py`, `evals/label.py`)

@@ -280,3 +280,66 @@ def test_prom_connection_refused_is_transient():
 @pytest.mark.parametrize("lookback", ["25h", "0m", "1d", "90"])
 def test_prom_lookback_capped(lookback):
     assert not run_prom(lambda req: None, query="up", lookback=lookback).valid
+
+
+# ---- list_resources (agent v1) ----
+
+def _list_tool(**apis):
+    from agent.tools.list_resources import ListResources
+    return ListResources(fake_k8s(**apis))
+
+
+def test_list_resources_one_line_per_object_sorted():
+    from kubernetes import client
+
+    pols = client.V1NetworkPolicyList(items=[
+        client.V1NetworkPolicy(metadata=client.V1ObjectMeta(name=n, creation_timestamp=datetime.now(UTC)),
+                               spec=client.V1NetworkPolicySpec(pod_selector=client.V1LabelSelector(match_labels=sel),
+                                                               policy_types=["Ingress"]))
+        for n, sel in (("z-allow-all", None), ("model-server-ingress", {"app": "model-server"}))])
+    tool = _list_tool(networking=NS(list_namespaced_network_policy=lambda ns, **kw: pols))
+    out = ToolRegistry([tool], namespaces=NAMESPACES).call(
+        "list_resources", {"kind": "NetworkPolicy", "namespace": "inference"}, EvidenceLog())
+    text = out.evidence.content
+    assert out.valid and text.splitlines()[0] == "NetworkPolicy in inference: 2"
+    assert "- model-server-ingress: pods app=model-server, types Ingress" in text
+    assert "- z-allow-all: pods all in namespace" in text
+    assert text.index("model-server-ingress") < text.index("z-allow-all")
+
+
+def test_list_resources_summaries():
+    from agent.tools.list_resources import summary
+
+    svc = {"spec": {"ports": [{"port": 80, "targetPort": 8080, "protocol": "TCP"}], "selector": {"app": "s"}}}
+    assert summary("Service", svc) == "ClusterIP, ports 80->8080/TCP, selector app=s"
+    rb = {"roleRef": {"kind": "Role", "name": "r"},
+          "subjects": [{"kind": "ServiceAccount", "namespace": "x", "name": "sa"}]}
+    assert summary("RoleBinding", rb) == "Role r -> ServiceAccount x/sa"
+    pod = {"spec": {"containers": [{}]}, "status": {"phase": "Pending", "containerStatuses": [
+        {"ready": False, "restartCount": 2, "state": {"waiting": {"reason": "ImagePullBackOff"}}}]}}
+    assert summary("Pod", pod) == "Pending, ready 0/1, restarts 2, waiting ImagePullBackOff"
+
+
+def test_list_resources_empty_and_scope():
+    from kubernetes import client
+
+    from agent.tools.list_resources import ListArgs
+
+    tool = _list_tool(rbac=NS(list_namespaced_role=lambda ns, **kw: client.V1RoleList(items=[])))
+    reg = ToolRegistry([tool], namespaces=NAMESPACES)
+    assert reg.call("list_resources", {"kind": "Role", "namespace": "inference"},
+                    EvidenceLog()).evidence.content == "Role in inference: none"
+    with pytest.raises(ValueError):
+        ListArgs(kind="Node", namespace="inference")
+    assert not reg.call("list_resources", {"kind": "Pod"}, EvidenceLog()).valid
+
+
+def test_describe_role():
+    from kubernetes import client
+
+    role = client.V1Role(metadata=client.V1ObjectMeta(name="r", namespace="inference"),
+                         rules=[client.V1PolicyRule(api_groups=[""], resources=["pods"], verbs=["get"])])
+    tool = DescribeResource(fake_k8s(rbac=NS(read_namespaced_role=lambda n, ns, **kw: role)))
+    out = ToolRegistry([tool], namespaces=NAMESPACES).call(
+        "describe_resource", {"kind": "Role", "name": "r", "namespace": "inference"}, EvidenceLog())
+    assert out.valid and "rules:" in out.evidence.content and "- pods" in out.evidence.content
