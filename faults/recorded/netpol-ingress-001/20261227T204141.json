@@ -1,0 +1,1363 @@
+{
+  "fault_id": "netpol-ingress-001",
+  "started_at": "2026-12-27T20:41:41.727162+00:00",
+  "injected_at": "2026-12-27T20:41:42.060586+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-27T20:43:32.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 172,
+  "investigation": {
+    "kind": "agent",
+    "version": "v1",
+    "fingerprint": "d9810053defd",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired indicating that 100% of synthetic requests to Service inference/model-server failed over the last 2 minutes. Investigation revealed that a newly created NetworkPolicy (inference/model-server-ingress) isolates the model-server pods by ingress policy, allowing incoming connections only from pods labeled app=sentiment-api. As a result, monitoring probes and synthetic requests originating outside of app=sentiment-api are blocked, causing the target to fail health checks and synthetic probes (up metric drops to 0).",
+          "hypotheses": [
+            {
+              "cause": "NetworkPolicy inference/model-server-ingress restricts ingress traffic to model-server pods exclusively from pods with label app=sentiment-api, blocking requests from monitoring, synthetic monitors, or other services that do not have that label.",
+              "confidence": 1.0,
+              "evidence": [
+                "E11",
+                "E12",
+                "E14"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1",
+          "fingerprint": "d9810053defd"
+        },
+        "wall_s": 17.39,
+        "usage": {
+          "input_tokens": 66739,
+          "output_tokens": 506
+        },
+        "cost_usd": 0.021286700000000002,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - model-server-57b77fcbd7-h49r9\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-27T20:42:18Z Warning Unhealthy Pod/sentiment-api-86968c9cf7-lj9sz (x3): Readiness probe failed: Get \"http://10.244.1.211:8000/health\": dial tcp 10.244.1.211:8000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-57b77fcbd7-h49r9",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/model-server-57b77fcbd7-h49r9, last 200 line(s):\n[... 18210 earlier characters omitted ...]\n 0.914\n2026-12-27T20:40:29.328484545Z 879.36.232.337 I slot launch_slot_: id  0 | task 29883 | processing task, is_child = 0\n2026-12-27T20:40:29.328502753Z 879.36.232.463 W slot   operator(): id  0 | task 29883 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:29.328510795Z 879.36.232.468 W slot   operator(): id  0 | task 29883 | n_past was set to 31\n2026-12-27T20:40:29.513982670Z 879.36.417.846 I slot print_timing: id  0 | task 29883 | prompt eval time =     147.89 ms /     1 tokens (  147.89 ms per token,     6.76 tokens per second)\n2026-12-27T20:40:29.514116503Z 879.36.417.852 I slot print_timing: id  0 | task 29883 |        eval time =      37.52 ms /     4 tokens (   12.51 ms per token,    79.96 tokens per second)\n2026-12-27T20:40:29.514119753Z 879.36.417.853 I slot print_timing: id  0 | task 29883 |       total time =     185.40 ms /     5 tokens\n2026-12-27T20:40:29.514122837Z 879.36.417.854 I slot print_timing: id  0 | task 29883 |    graphs reused =      21094\n2026-12-27T20:40:29.514124503Z 879.36.417.854 I slot print_timing: id  0 | task 29883 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:29.514135753Z 879.36.418.022 I slot      release: id  0 | task 29883 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:39.327413966Z 879.46.230.838 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:39.327585800Z 879.46.231.257 I slot launch_slot_: id  0 | task 29889 | processing task, is_child = 0\n2026-12-27T20:40:39.327595008Z 879.46.231.449 W slot   operator(): id  0 | task 29889 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:39.327596841Z 879.46.231.462 W slot   operator(): id  0 | task 29889 | n_past was set to 31\n2026-12-27T20:40:39.501192675Z 879.46.405.050 I slot print_timing: id  0 | task 29889 | prompt eval time =     138.19 ms /     1 tokens (  138.19 ms per token,     7.24 tokens per second)\n2026-12-27T20:40:39.501261383Z 879.46.405.055 I slot print_timing: id  0 | task 29889 |        eval time =      35.45 ms /     4 tokens (   11.82 ms per token,    84.62 tokens per second)\n2026-12-27T20:40:39.501266925Z 879.46.405.055 I slot print_timing: id  0 | task 29889 |       total time =     173.65 ms /     5 tokens\n2026-12-27T20:40:39.501269050Z 879.46.405.056 I slot print_timing: id  0 | task 29889 |    graphs reused =      21098\n2026-12-27T20:40:39.501272717Z 879.46.405.056 I slot print_timing: id  0 | task 29889 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:39.501278883Z 879.46.405.208 I slot      release: id  0 | task 29889 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:49.328371555Z 879.56.231.912 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:49.328812055Z 879.56.232.270 I slot launch_slot_: id  0 | task 29895 | processing task, is_child = 0\n2026-12-27T20:40:49.328845555Z 879.56.232.400 W slot   operator(): id  0 | task 29895 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:49.328855138Z 879.56.232.405 W slot   operator(): id  0 | task 29895 | n_past was set to 31\n2026-12-27T20:40:49.579366805Z 879.56.483.077 I slot print_timing: id  0 | task 29895 | prompt eval time =     214.94 ms /     1 tokens (  214.94 ms per token,     4.65 tokens per second)\n2026-12-27T20:40:49.579441346Z 879.56.483.088 I slot print_timing: id  0 | task 29895 |        eval time =      35.76 ms /     4 tokens (   11.92 ms per token,    83.90 tokens per second)\n2026-12-27T20:40:49.579450596Z 879.56.483.089 I slot print_timing: id  0 | task 29895 |       total time =     250.69 ms /     5 tokens\n2026-12-27T20:40:49.579458680Z 879.56.483.090 I slot print_timing: id  0 | task 29895 |    graphs reused =      21102\n2026-12-27T20:40:49.579470013Z 879.56.483.091 I slot print_timing: id  0 | task 29895 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:49.579481055Z 879.56.483.239 I slot      release: id  0 | task 29895 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:59.346795170Z 880.06.250.344 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:59.347008712Z 880.06.250.764 I slot launch_slot_: id  0 | task 29900 | processing task, is_child = 0\n2026-12-27T20:40:59.347152628Z 880.06.250.937 W slot   operator(): id  0 | task 29900 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:59.347195128Z 880.06.250.946 W slot   operator(): id  0 | task 29900 | n_past was set to 31\n2026-12-27T20:40:59.523412545Z 880.06.427.304 I slot print_timing: id  0 | task 29900 | prompt eval time =     138.64 ms /     1 tokens (  138.64 ms per token,     7.21 tokens per second)\n2026-12-27T20:40:59.523442378Z 880.06.427.310 I slot print_timing: id  0 | task 29900 |        eval time =      37.76 ms /     4 tokens (   12.59 ms per token,    79.44 tokens per second)\n2026-12-27T20:40:59.523444753Z 880.06.427.310 I slot print_timing: id  0 | task 29900 |       total time =     176.40 ms /     5 tokens\n2026-12-27T20:40:59.523445878Z 880.06.427.311 I slot print_timing: id  0 | task 29900 |    graphs reused =      21106\n2026-12-27T20:40:59.523451587Z 880.06.427.311 I slot print_timing: id  0 | task 29900 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:59.523511503Z 880.06.427.466 I slot      release: id  0 | task 29900 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:09.357364133Z 880.16.260.720 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:09.357749466Z 880.16.261.350 I slot launch_slot_: id  0 | task 29906 | processing task, is_child = 0\n2026-12-27T20:41:09.357763716Z 880.16.261.606 W slot   operator(): id  0 | task 29906 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:09.357769341Z 880.16.261.614 W slot   operator(): id  0 | task 29906 | n_past was set to 31\n2026-12-27T20:41:09.677852008Z 880.16.579.063 I slot print_timing: id  0 | task 29906 | prompt eval time =     283.70 ms /     1 tokens (  283.70 ms per token,     3.52 tokens per second)\n2026-12-27T20:41:09.677988008Z 880.16.579.069 I slot print_timing: id  0 | task 29906 |        eval time =      33.82 ms /     4 tokens (   11.27 ms per token,    88.71 tokens per second)\n2026-12-27T20:41:09.677992508Z 880.16.579.070 I slot print_timing: id  0 | task 29906 |       total time =     317.52 ms /     5 tokens\n2026-12-27T20:41:09.678001842Z 880.16.579.071 I slot print_timing: id  0 | task 29906 |    graphs reused =      21110\n2026-12-27T20:41:09.678004008Z 880.16.581.760 I slot print_timing: id  0 | task 29906 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:09.678012717Z 880.16.581.901 I slot      release: id  0 | task 29906 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:19.338499930Z 880.26.241.995 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:19.338736888Z 880.26.242.387 I slot launch_slot_: id  0 | task 29912 | processing task, is_child = 0\n2026-12-27T20:41:19.338755221Z 880.26.242.501 W slot   operator(): id  0 | task 29912 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:19.338760888Z 880.26.242.506 W slot   operator(): id  0 | task 29912 | n_past was set to 31\n2026-12-27T20:41:19.543057180Z 880.26.446.950 I slot print_timing: id  0 | task 29912 | prompt eval time =     169.53 ms /     1 tokens (  169.53 ms per token,     5.90 tokens per second)\n2026-12-27T20:41:19.543095346Z 880.26.446.954 I slot print_timing: id  0 | task 29912 |        eval time =      34.94 ms /     4 tokens (   11.65 ms per token,    85.87 tokens per second)\n2026-12-27T20:41:19.543170263Z 880.26.446.955 I slot print_timing: id  0 | task 29912 |       total time =     204.46 ms /     5 tokens\n2026-12-27T20:41:19.543176013Z 880.26.446.956 I slot print_timing: id  0 | task 29912 |    graphs reused =      21114\n2026-12-27T20:41:19.543178055Z 880.26.446.956 I slot print_timing: id  0 | task 29912 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:19.543182513Z 880.26.447.077 I slot      release: id  0 | task 29912 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:29.344740920Z 880.36.247.962 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:29.344934128Z 880.36.248.305 I slot launch_slot_: id  0 | task 29917 | processing task, is_child = 0\n2026-12-27T20:41:29.344940170Z 880.36.248.481 W slot   operator(): id  0 | task 29917 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:29.344945878Z 880.36.248.486 W slot   operator(): id  0 | task 29917 | n_past was set to 31\n2026-12-27T20:41:29.559486628Z 880.36.463.384 I slot print_timing: id  0 | task 29917 | prompt eval time =     178.63 ms /     1 tokens (  178.63 ms per token,     5.60 tokens per second)\n2026-12-27T20:41:29.559589420Z 880.36.463.390 I slot print_timing: id  0 | task 29917 |        eval time =      36.31 ms /     4 tokens (   12.10 ms per token,    82.62 tokens per second)\n2026-12-27T20:41:29.559591878Z 880.36.463.390 I slot print_timing: id  0 | task 29917 |       total time =     214.94 ms /     5 tokens\n2026-12-27T20:41:29.559597337Z 880.36.463.391 I slot print_timing: id  0 | task 29917 |    graphs reused =      21118\n2026-12-27T20:41:29.559600462Z 880.36.463.391 I slot print_timing: id  0 | task 29917 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:29.559630420Z 880.36.463.517 I slot      release: id  0 | task 29917 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:39.428548050Z 880.46.332.155 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:39.428666466Z 880.46.332.446 I slot launch_slot_: id  0 | task 29923 | processing task, is_child = 0\n2026-12-27T20:41:39.428677550Z 880.46.332.569 W slot   operator(): id  0 | task 29923 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:39.428679466Z 880.46.332.574 W slot   operator(): id  0 | task 29923 | n_past was set to 31\n2026-12-27T20:41:39.604751092Z 880.46.508.659 I slot print_timing: id  0 | task 29923 | prompt eval time =     139.95 ms /     1 tokens (  139.95 ms per token,     7.15 tokens per second)\n2026-12-27T20:41:39.604816217Z 880.46.508.663 I slot print_timing: id  0 | task 29923 |        eval time =      36.17 ms /     4 tokens (   12.06 ms per token,    82.95 tokens per second)\n2026-12-27T20:41:39.604818425Z 880.46.508.664 I slot print_timing: id  0 | task 29923 |       total time =     176.12 ms /     5 tokens\n2026-12-27T20:41:39.604822133Z 880.46.508.665 I slot print_timing: id  0 | task 29923 |    graphs reused =      21122\n2026-12-27T20:41:39.604833300Z 880.46.508.665 I slot print_timing: id  0 | task 29923 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:39.604838842Z 880.46.508.786 I slot      release: id  0 | task 29923 | stop processing: n_tokens = 35, truncated = 0",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-h49r9\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-h49r9\"} => last=864735232 min=864731136 max=864739328 points=61 | 19:44=864735232 19:50=864735232 19:56=864735232 20:02=864739328 20:08=864735232 20:14=864735232 20:20=864739328 20:26=864735232 20:32=864735232 20:38=864739328 20:44=864735232 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-h49r9\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-h49r9\"} => last=0.01824 min=0.01824 max=0.3127 points=61 | 19:44=0.3014 19:50=0.04442 19:56=0.04212 20:02=0.0397 20:08=0.0377 20:14=0.03821 20:20=0.04006 20:26=0.3127 20:32=0.05203 20:38=0.1149 20:44=0.01824 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 1/1; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-57b77fcbd7-h49r9: Running, ready 1/1, restarts 0; age 14h\n- sentiment-api-86968c9cf7-f8jgh: Running, ready 1/1, restarts 0; age 14h",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '43'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 64\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-27T06:00:58+00:00'\n    lastUpdateTime: '2026-12-27T06:00:58+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-27T06:00:52+00:00'\n    lastUpdateTime: '2026-12-27T06:00:58+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  observedGeneration: 64\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "rate(http_requests_total{namespace=\"inference\",service=\"model-server\"}[5m])",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "probe_success{job=\"synthetic-monitoring\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "up{namespace=\"inference\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "6 series (range over last 1h)\nup{container=\"llama-server\", endpoint=\"http\", instance=\"10.244.1.204:8000\", job=\"model-server\", namespace=\"inference\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"model-server\"} => last=0 min=0 max=1 points=61 | 19:44=1 19:50=1 19:56=1 20:02=1 20:08=1 20:14=1 20:20=1 20:26=1 20:32=1 20:38=1 20:44=0 (UTC)\nup{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.206:8000\", job=\"sentiment-api\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-f8jgh\", service=\"sentiment-api\"} => last=1 min=1 max=1 points=57 | 19:44=1 19:49=1 19:54=1 19:59=1 20:04=1 20:09=1 20:14=1 20:19=1 20:28=1 20:33=1 20:38=1 20:43=1 20:44=1 (UTC)\nup{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.208:8000\", job=\"sentiment-api\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-jxdgz\", service=\"sentiment-api\"} => last=1 min=1 max=1 points=4 | 19:44=1 19:45=1 19:46=1 19:47=1 (UTC)\nup{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.209:8000\", job=\"sentiment-api\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-j2txd\", service=\"sentiment-api\"} => last=1 min=0 max=1 points=6 | 20:25=0 20:26=1 20:27=1 20:28=1 20:29=1 20:30=1 (UTC)\nup{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.211:8000\", job=\"sentiment-api\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-lj9sz\", service=\"sentiment-api\"} => last=1 min=0 max=1 points=7 | 20:35=0 20:36=1 20:37=1 20:38=1 20:39=1 20:40=1 20:41=1 (UTC)\nup{endpoint=\"http\", instance=\"10.244.1.206:8080\", job=\"sentiment-api\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-f8jgh\", service=\"sentiment-api\"} => last=0 min=0 max=0 points=4 | 20:20=0 20:21=0 20:22=0 20:23=0 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: 1\n- model-server-ingress: pods app=model-server, types Ingress; age 2m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "monitoring"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in monitoring: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "NetworkPolicy",
+              "name": "model-server-ingress",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: NetworkPolicy\nmetadata:\n  creationTimestamp: '2026-12-27T20:41:42+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: netpol-ingress-001\n  name: model-server-ingress\n  namespace: inference\nspec:\n  ingress:\n  - from:\n    - podSelector:\n        matchLabels:\n          app: sentiment-api\n  podSelector:\n    matchLabels:\n      app: model-server\n  policyTypes:\n  - Ingress\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "ALERTS{alertname=\"PatientServiceFailing\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "4 series (range over last 1h)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"firing\", namespace=\"inference\", service=\"model-server\", severity=\"critical\", target=\"model-server\"} => last=1 min=1 max=1 points=1 | 20:44=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"firing\", namespace=\"inference\", service=\"sentiment-api\", severity=\"critical\", target=\"sentiment-api\"} => last=1 min=1 max=1 points=3 | 20:22=1 20:23=1 20:24=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"pending\", namespace=\"inference\", service=\"model-server\", severity=\"critical\", target=\"model-server\"} => last=1 min=1 max=1 points=1 | 20:43=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"pending\", namespace=\"inference\", service=\"sentiment-api\", severity=\"critical\", target=\"sentiment-api\"} => last=1 min=1 max=1 points=2 | 20:21=1 20:26=1 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.799,
+            "usage": {
+              "input_tokens": 11252,
+              "output_tokens": 74
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.848,
+            "usage": {
+              "input_tokens": 12679,
+              "output_tokens": 153
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query",
+              "prometheus_query",
+              "prometheus_query",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.595,
+            "usage": {
+              "input_tokens": 14000,
+              "output_tokens": 33
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.588,
+            "usage": {
+              "input_tokens": 14223,
+              "output_tokens": 34
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 1.133,
+            "usage": {
+              "input_tokens": 14585,
+              "output_tokens": 212
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired indicating that 100% of synthetic requests to Service inference/model-server failed. Investigation revealed that a NetworkPolicy named model-server-ingress was applied in the inference namespace, which restricts ingress traffic to pods labeled app: model-server exclusively from pods labeled app: sentiment-api. This blocks all other incoming requests (including external clients and synthetic probes) to the model-server service, resulting in request failure and firing the PatientServiceFailing alert.",
+          "hypotheses": [
+            {
+              "cause": "NetworkPolicy inference/model-server-ingress created at 2026-12-27T20:41:42+00:00 restricts incoming traffic to model-server pods to only pods with label app: sentiment-api, blocking all other clients/synthetic test probes from accessing the model-server service and causing 100% synthetic request failures.",
+              "confidence": 1.0,
+              "evidence": [
+                "E13",
+                "E14",
+                "E16"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1",
+          "fingerprint": "d9810053defd"
+        },
+        "wall_s": 16.29,
+        "usage": {
+          "input_tokens": 54615,
+          "output_tokens": 571
+        },
+        "cost_usd": 0.017812,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - model-server-57b77fcbd7-h49r9\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-27T20:42:18Z Warning Unhealthy Pod/sentiment-api-86968c9cf7-lj9sz (x3): Readiness probe failed: Get \"http://10.244.1.211:8000/health\": dial tcp 10.244.1.211:8000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-57b77fcbd7-h49r9",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/model-server-57b77fcbd7-h49r9, last 200 line(s):\n[... 18210 earlier characters omitted ...]\n 0.914\n2026-12-27T20:40:29.328484545Z 879.36.232.337 I slot launch_slot_: id  0 | task 29883 | processing task, is_child = 0\n2026-12-27T20:40:29.328502753Z 879.36.232.463 W slot   operator(): id  0 | task 29883 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:29.328510795Z 879.36.232.468 W slot   operator(): id  0 | task 29883 | n_past was set to 31\n2026-12-27T20:40:29.513982670Z 879.36.417.846 I slot print_timing: id  0 | task 29883 | prompt eval time =     147.89 ms /     1 tokens (  147.89 ms per token,     6.76 tokens per second)\n2026-12-27T20:40:29.514116503Z 879.36.417.852 I slot print_timing: id  0 | task 29883 |        eval time =      37.52 ms /     4 tokens (   12.51 ms per token,    79.96 tokens per second)\n2026-12-27T20:40:29.514119753Z 879.36.417.853 I slot print_timing: id  0 | task 29883 |       total time =     185.40 ms /     5 tokens\n2026-12-27T20:40:29.514122837Z 879.36.417.854 I slot print_timing: id  0 | task 29883 |    graphs reused =      21094\n2026-12-27T20:40:29.514124503Z 879.36.417.854 I slot print_timing: id  0 | task 29883 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:29.514135753Z 879.36.418.022 I slot      release: id  0 | task 29883 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:39.327413966Z 879.46.230.838 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:39.327585800Z 879.46.231.257 I slot launch_slot_: id  0 | task 29889 | processing task, is_child = 0\n2026-12-27T20:40:39.327595008Z 879.46.231.449 W slot   operator(): id  0 | task 29889 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:39.327596841Z 879.46.231.462 W slot   operator(): id  0 | task 29889 | n_past was set to 31\n2026-12-27T20:40:39.501192675Z 879.46.405.050 I slot print_timing: id  0 | task 29889 | prompt eval time =     138.19 ms /     1 tokens (  138.19 ms per token,     7.24 tokens per second)\n2026-12-27T20:40:39.501261383Z 879.46.405.055 I slot print_timing: id  0 | task 29889 |        eval time =      35.45 ms /     4 tokens (   11.82 ms per token,    84.62 tokens per second)\n2026-12-27T20:40:39.501266925Z 879.46.405.055 I slot print_timing: id  0 | task 29889 |       total time =     173.65 ms /     5 tokens\n2026-12-27T20:40:39.501269050Z 879.46.405.056 I slot print_timing: id  0 | task 29889 |    graphs reused =      21098\n2026-12-27T20:40:39.501272717Z 879.46.405.056 I slot print_timing: id  0 | task 29889 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:39.501278883Z 879.46.405.208 I slot      release: id  0 | task 29889 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:49.328371555Z 879.56.231.912 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:49.328812055Z 879.56.232.270 I slot launch_slot_: id  0 | task 29895 | processing task, is_child = 0\n2026-12-27T20:40:49.328845555Z 879.56.232.400 W slot   operator(): id  0 | task 29895 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:49.328855138Z 879.56.232.405 W slot   operator(): id  0 | task 29895 | n_past was set to 31\n2026-12-27T20:40:49.579366805Z 879.56.483.077 I slot print_timing: id  0 | task 29895 | prompt eval time =     214.94 ms /     1 tokens (  214.94 ms per token,     4.65 tokens per second)\n2026-12-27T20:40:49.579441346Z 879.56.483.088 I slot print_timing: id  0 | task 29895 |        eval time =      35.76 ms /     4 tokens (   11.92 ms per token,    83.90 tokens per second)\n2026-12-27T20:40:49.579450596Z 879.56.483.089 I slot print_timing: id  0 | task 29895 |       total time =     250.69 ms /     5 tokens\n2026-12-27T20:40:49.579458680Z 879.56.483.090 I slot print_timing: id  0 | task 29895 |    graphs reused =      21102\n2026-12-27T20:40:49.579470013Z 879.56.483.091 I slot print_timing: id  0 | task 29895 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:49.579481055Z 879.56.483.239 I slot      release: id  0 | task 29895 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:59.346795170Z 880.06.250.344 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:59.347008712Z 880.06.250.764 I slot launch_slot_: id  0 | task 29900 | processing task, is_child = 0\n2026-12-27T20:40:59.347152628Z 880.06.250.937 W slot   operator(): id  0 | task 29900 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:59.347195128Z 880.06.250.946 W slot   operator(): id  0 | task 29900 | n_past was set to 31\n2026-12-27T20:40:59.523412545Z 880.06.427.304 I slot print_timing: id  0 | task 29900 | prompt eval time =     138.64 ms /     1 tokens (  138.64 ms per token,     7.21 tokens per second)\n2026-12-27T20:40:59.523442378Z 880.06.427.310 I slot print_timing: id  0 | task 29900 |        eval time =      37.76 ms /     4 tokens (   12.59 ms per token,    79.44 tokens per second)\n2026-12-27T20:40:59.523444753Z 880.06.427.310 I slot print_timing: id  0 | task 29900 |       total time =     176.40 ms /     5 tokens\n2026-12-27T20:40:59.523445878Z 880.06.427.311 I slot print_timing: id  0 | task 29900 |    graphs reused =      21106\n2026-12-27T20:40:59.523451587Z 880.06.427.311 I slot print_timing: id  0 | task 29900 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:59.523511503Z 880.06.427.466 I slot      release: id  0 | task 29900 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:09.357364133Z 880.16.260.720 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:09.357749466Z 880.16.261.350 I slot launch_slot_: id  0 | task 29906 | processing task, is_child = 0\n2026-12-27T20:41:09.357763716Z 880.16.261.606 W slot   operator(): id  0 | task 29906 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:09.357769341Z 880.16.261.614 W slot   operator(): id  0 | task 29906 | n_past was set to 31\n2026-12-27T20:41:09.677852008Z 880.16.579.063 I slot print_timing: id  0 | task 29906 | prompt eval time =     283.70 ms /     1 tokens (  283.70 ms per token,     3.52 tokens per second)\n2026-12-27T20:41:09.677988008Z 880.16.579.069 I slot print_timing: id  0 | task 29906 |        eval time =      33.82 ms /     4 tokens (   11.27 ms per token,    88.71 tokens per second)\n2026-12-27T20:41:09.677992508Z 880.16.579.070 I slot print_timing: id  0 | task 29906 |       total time =     317.52 ms /     5 tokens\n2026-12-27T20:41:09.678001842Z 880.16.579.071 I slot print_timing: id  0 | task 29906 |    graphs reused =      21110\n2026-12-27T20:41:09.678004008Z 880.16.581.760 I slot print_timing: id  0 | task 29906 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:09.678012717Z 880.16.581.901 I slot      release: id  0 | task 29906 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:19.338499930Z 880.26.241.995 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:19.338736888Z 880.26.242.387 I slot launch_slot_: id  0 | task 29912 | processing task, is_child = 0\n2026-12-27T20:41:19.338755221Z 880.26.242.501 W slot   operator(): id  0 | task 29912 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:19.338760888Z 880.26.242.506 W slot   operator(): id  0 | task 29912 | n_past was set to 31\n2026-12-27T20:41:19.543057180Z 880.26.446.950 I slot print_timing: id  0 | task 29912 | prompt eval time =     169.53 ms /     1 tokens (  169.53 ms per token,     5.90 tokens per second)\n2026-12-27T20:41:19.543095346Z 880.26.446.954 I slot print_timing: id  0 | task 29912 |        eval time =      34.94 ms /     4 tokens (   11.65 ms per token,    85.87 tokens per second)\n2026-12-27T20:41:19.543170263Z 880.26.446.955 I slot print_timing: id  0 | task 29912 |       total time =     204.46 ms /     5 tokens\n2026-12-27T20:41:19.543176013Z 880.26.446.956 I slot print_timing: id  0 | task 29912 |    graphs reused =      21114\n2026-12-27T20:41:19.543178055Z 880.26.446.956 I slot print_timing: id  0 | task 29912 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:19.543182513Z 880.26.447.077 I slot      release: id  0 | task 29912 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:29.344740920Z 880.36.247.962 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:29.344934128Z 880.36.248.305 I slot launch_slot_: id  0 | task 29917 | processing task, is_child = 0\n2026-12-27T20:41:29.344940170Z 880.36.248.481 W slot   operator(): id  0 | task 29917 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:29.344945878Z 880.36.248.486 W slot   operator(): id  0 | task 29917 | n_past was set to 31\n2026-12-27T20:41:29.559486628Z 880.36.463.384 I slot print_timing: id  0 | task 29917 | prompt eval time =     178.63 ms /     1 tokens (  178.63 ms per token,     5.60 tokens per second)\n2026-12-27T20:41:29.559589420Z 880.36.463.390 I slot print_timing: id  0 | task 29917 |        eval time =      36.31 ms /     4 tokens (   12.10 ms per token,    82.62 tokens per second)\n2026-12-27T20:41:29.559591878Z 880.36.463.390 I slot print_timing: id  0 | task 29917 |       total time =     214.94 ms /     5 tokens\n2026-12-27T20:41:29.559597337Z 880.36.463.391 I slot print_timing: id  0 | task 29917 |    graphs reused =      21118\n2026-12-27T20:41:29.559600462Z 880.36.463.391 I slot print_timing: id  0 | task 29917 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:29.559630420Z 880.36.463.517 I slot      release: id  0 | task 29917 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:39.428548050Z 880.46.332.155 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:39.428666466Z 880.46.332.446 I slot launch_slot_: id  0 | task 29923 | processing task, is_child = 0\n2026-12-27T20:41:39.428677550Z 880.46.332.569 W slot   operator(): id  0 | task 29923 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:39.428679466Z 880.46.332.574 W slot   operator(): id  0 | task 29923 | n_past was set to 31\n2026-12-27T20:41:39.604751092Z 880.46.508.659 I slot print_timing: id  0 | task 29923 | prompt eval time =     139.95 ms /     1 tokens (  139.95 ms per token,     7.15 tokens per second)\n2026-12-27T20:41:39.604816217Z 880.46.508.663 I slot print_timing: id  0 | task 29923 |        eval time =      36.17 ms /     4 tokens (   12.06 ms per token,    82.95 tokens per second)\n2026-12-27T20:41:39.604818425Z 880.46.508.664 I slot print_timing: id  0 | task 29923 |       total time =     176.12 ms /     5 tokens\n2026-12-27T20:41:39.604822133Z 880.46.508.665 I slot print_timing: id  0 | task 29923 |    graphs reused =      21122\n2026-12-27T20:41:39.604833300Z 880.46.508.665 I slot print_timing: id  0 | task 29923 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:39.604838842Z 880.46.508.786 I slot      release: id  0 | task 29923 | stop processing: n_tokens = 35, truncated = 0",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-h49r9\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-h49r9\"} => last=864735232 min=864731136 max=864993280 points=61 | 19:44=864735232 19:50=864731136 19:56=864735232 20:02=864735232 20:08=864735232 20:14=864735232 20:20=864739328 20:26=864735232 20:32=864731136 20:38=864743424 20:44=864735232 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-h49r9\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-h49r9\"} => last=0.0166 min=0.0166 max=0.3161 points=61 | 19:44=0.3005 19:50=0.04425 19:56=0.04221 20:02=0.03877 20:08=0.03827 20:14=0.03801 20:20=0.03789 20:26=0.3161 20:32=0.05129 20:38=0.109 20:44=0.0166 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 1/1; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-57b77fcbd7-h49r9: Running, ready 1/1, restarts 0; age 14h\n- sentiment-api-86968c9cf7-f8jgh: Running, ready 1/1, restarts 0; age 14h",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '43'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 64\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-27T06:00:58+00:00'\n    lastUpdateTime: '2026-12-27T06:00:58+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-27T06:00:52+00:00'\n    lastUpdateTime: '2026-12-27T06:00:58+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  observedGeneration: 64\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "kube_pod_container_status_restarts_total{namespace=\"inference\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "5 series (range over last 1h)\nkube_pod_container_status_restarts_total{container=\"llama-server\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-state-metrics\", uid=\"bdaf9d5d-ced8-4458-9dfc-f81270f44d0e\"} => last=0 min=0 max=0 points=61 | 19:44=0 19:50=0 19:56=0 20:02=0 20:08=0 20:14=0 20:20=0 20:26=0 20:32=0 20:38=0 20:44=0 (UTC)\nkube_pod_container_status_restarts_total{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-f8jgh\", service=\"monitoring-kube-state-metrics\", uid=\"c5bf2375-0dca-4ac3-8827-1f3fda8cb45f\"} => last=0 min=0 max=0 points=61 | 19:44=0 19:50=0 19:56=0 20:02=0 20:08=0 20:14=0 20:20=0 20:26=0 20:32=0 20:38=0 20:44=0 (UTC)\nkube_pod_container_status_restarts_total{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-j2txd\", service=\"monitoring-kube-state-metrics\", uid=\"459ee31d-86e0-40b5-811b-456de0d6fa60\"} => last=0 min=0 max=0 points=7 | 20:24=0 20:25=0 20:26=0 20:27=0 20:28=0 20:29=0 20:30=0 (UTC)\nkube_pod_container_status_restarts_total{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-jxdgz\", service=\"monitoring-kube-state-metrics\", uid=\"47ca012e-2a60-436a-8e8a-3124ba27ce18\"} => last=0 min=0 max=0 points=4 | 19:44=0 19:45=0 19:46=0 19:47=0 (UTC)\nkube_pod_container_status_restarts_total{container=\"sentiment-api\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"sentiment-api-86968c9cf7-lj9sz\", service=\"monitoring-kube-state-metrics\", uid=\"5983d595-a3bd-4c42-8221-eff2b224e32d\"} => last=0 min=0 max=0 points=7 | 20:35=0 20:36=0 20:37=0 20:38=0 20:39=0 20:40=0 20:41=0 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "probe_success{job=\"synthetic-tests\"} == 0",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "http_requests_total{namespace=\"inference\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "ALERTS{alertname=\"PatientServiceFailing\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "4 series (range over last 1h)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"firing\", namespace=\"inference\", service=\"model-server\", severity=\"critical\", target=\"model-server\"} => last=1 min=1 max=1 points=1 | 20:44=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"firing\", namespace=\"inference\", service=\"sentiment-api\", severity=\"critical\", target=\"sentiment-api\"} => last=1 min=1 max=1 points=3 | 20:22=1 20:23=1 20:24=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"pending\", namespace=\"inference\", service=\"model-server\", severity=\"critical\", target=\"model-server\"} => last=1 min=1 max=1 points=1 | 20:43=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"pending\", namespace=\"inference\", service=\"sentiment-api\", severity=\"critical\", target=\"sentiment-api\"} => last=1 min=1 max=1 points=2 | 20:21=1 20:26=1 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: 1\n- model-server-ingress: pods app=model-server, types Ingress; age 3m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in scaler-controller-system: 1\n- scaler-controller-allow-metrics-traffic: pods app.kubernetes.io/name=scaler-controller,control-plane=controller-manager, types Ingress; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E16",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "NetworkPolicy",
+              "name": "model-server-ingress",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: NetworkPolicy\nmetadata:\n  creationTimestamp: '2026-12-27T20:41:42+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: netpol-ingress-001\n  name: model-server-ingress\n  namespace: inference\nspec:\n  ingress:\n  - from:\n    - podSelector:\n        matchLabels:\n          app: sentiment-api\n  podSelector:\n    matchLabels:\n      app: model-server\n  policyTypes:\n  - Ingress\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E16",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.905,
+            "usage": {
+              "input_tokens": 11250,
+              "output_tokens": 146
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_recent_deploys",
+              "describe_resource",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.093,
+            "usage": {
+              "input_tokens": 13872,
+              "output_tokens": 153
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query",
+              "prometheus_query",
+              "prometheus_query",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.578,
+            "usage": {
+              "input_tokens": 14635,
+              "output_tokens": 33
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 1.404,
+            "usage": {
+              "input_tokens": 14858,
+              "output_tokens": 239
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired indicating that 100% of synthetic requests to the model-server service in namespace inference failed. Investigation revealed a NetworkPolicy named model-server-ingress was created, which restricts inbound traffic to pods labeled app=model-server strictly to pods with the label app=sentiment-api. As a result, any traffic from outside that allowed set (including synthetic test requests or other unlabelled clients) is blocked, leading to the observed request failures.",
+          "hypotheses": [
+            {
+              "cause": "NetworkPolicy inference/model-server-ingress restricts ingress traffic to the model-server service (app=model-server) so that only pods with label app=sentiment-api are allowed. Synthetic test traffic or other clients that do not have the app=sentiment-api label are blocked, causing 100% of synthetic requests to fail.",
+              "confidence": 1.0,
+              "evidence": [
+                "E15",
+                "E19"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1",
+          "fingerprint": "d9810053defd"
+        },
+        "wall_s": 20.04,
+        "usage": {
+          "input_tokens": 69853,
+          "output_tokens": 667
+        },
+        "cost_usd": 0.0226234,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - model-server-57b77fcbd7-h49r9\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-27T20:42:18Z Warning Unhealthy Pod/sentiment-api-86968c9cf7-lj9sz (x3): Readiness probe failed: Get \"http://10.244.1.211:8000/health\": dial tcp 10.244.1.211:8000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-57b77fcbd7-h49r9",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/model-server-57b77fcbd7-h49r9, last 200 line(s):\n[... 18210 earlier characters omitted ...]\n 0.914\n2026-12-27T20:40:29.328484545Z 879.36.232.337 I slot launch_slot_: id  0 | task 29883 | processing task, is_child = 0\n2026-12-27T20:40:29.328502753Z 879.36.232.463 W slot   operator(): id  0 | task 29883 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:29.328510795Z 879.36.232.468 W slot   operator(): id  0 | task 29883 | n_past was set to 31\n2026-12-27T20:40:29.513982670Z 879.36.417.846 I slot print_timing: id  0 | task 29883 | prompt eval time =     147.89 ms /     1 tokens (  147.89 ms per token,     6.76 tokens per second)\n2026-12-27T20:40:29.514116503Z 879.36.417.852 I slot print_timing: id  0 | task 29883 |        eval time =      37.52 ms /     4 tokens (   12.51 ms per token,    79.96 tokens per second)\n2026-12-27T20:40:29.514119753Z 879.36.417.853 I slot print_timing: id  0 | task 29883 |       total time =     185.40 ms /     5 tokens\n2026-12-27T20:40:29.514122837Z 879.36.417.854 I slot print_timing: id  0 | task 29883 |    graphs reused =      21094\n2026-12-27T20:40:29.514124503Z 879.36.417.854 I slot print_timing: id  0 | task 29883 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:29.514135753Z 879.36.418.022 I slot      release: id  0 | task 29883 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:39.327413966Z 879.46.230.838 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:39.327585800Z 879.46.231.257 I slot launch_slot_: id  0 | task 29889 | processing task, is_child = 0\n2026-12-27T20:40:39.327595008Z 879.46.231.449 W slot   operator(): id  0 | task 29889 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:39.327596841Z 879.46.231.462 W slot   operator(): id  0 | task 29889 | n_past was set to 31\n2026-12-27T20:40:39.501192675Z 879.46.405.050 I slot print_timing: id  0 | task 29889 | prompt eval time =     138.19 ms /     1 tokens (  138.19 ms per token,     7.24 tokens per second)\n2026-12-27T20:40:39.501261383Z 879.46.405.055 I slot print_timing: id  0 | task 29889 |        eval time =      35.45 ms /     4 tokens (   11.82 ms per token,    84.62 tokens per second)\n2026-12-27T20:40:39.501266925Z 879.46.405.055 I slot print_timing: id  0 | task 29889 |       total time =     173.65 ms /     5 tokens\n2026-12-27T20:40:39.501269050Z 879.46.405.056 I slot print_timing: id  0 | task 29889 |    graphs reused =      21098\n2026-12-27T20:40:39.501272717Z 879.46.405.056 I slot print_timing: id  0 | task 29889 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:39.501278883Z 879.46.405.208 I slot      release: id  0 | task 29889 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:49.328371555Z 879.56.231.912 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:49.328812055Z 879.56.232.270 I slot launch_slot_: id  0 | task 29895 | processing task, is_child = 0\n2026-12-27T20:40:49.328845555Z 879.56.232.400 W slot   operator(): id  0 | task 29895 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:49.328855138Z 879.56.232.405 W slot   operator(): id  0 | task 29895 | n_past was set to 31\n2026-12-27T20:40:49.579366805Z 879.56.483.077 I slot print_timing: id  0 | task 29895 | prompt eval time =     214.94 ms /     1 tokens (  214.94 ms per token,     4.65 tokens per second)\n2026-12-27T20:40:49.579441346Z 879.56.483.088 I slot print_timing: id  0 | task 29895 |        eval time =      35.76 ms /     4 tokens (   11.92 ms per token,    83.90 tokens per second)\n2026-12-27T20:40:49.579450596Z 879.56.483.089 I slot print_timing: id  0 | task 29895 |       total time =     250.69 ms /     5 tokens\n2026-12-27T20:40:49.579458680Z 879.56.483.090 I slot print_timing: id  0 | task 29895 |    graphs reused =      21102\n2026-12-27T20:40:49.579470013Z 879.56.483.091 I slot print_timing: id  0 | task 29895 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:49.579481055Z 879.56.483.239 I slot      release: id  0 | task 29895 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:40:59.346795170Z 880.06.250.344 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:40:59.347008712Z 880.06.250.764 I slot launch_slot_: id  0 | task 29900 | processing task, is_child = 0\n2026-12-27T20:40:59.347152628Z 880.06.250.937 W slot   operator(): id  0 | task 29900 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:40:59.347195128Z 880.06.250.946 W slot   operator(): id  0 | task 29900 | n_past was set to 31\n2026-12-27T20:40:59.523412545Z 880.06.427.304 I slot print_timing: id  0 | task 29900 | prompt eval time =     138.64 ms /     1 tokens (  138.64 ms per token,     7.21 tokens per second)\n2026-12-27T20:40:59.523442378Z 880.06.427.310 I slot print_timing: id  0 | task 29900 |        eval time =      37.76 ms /     4 tokens (   12.59 ms per token,    79.44 tokens per second)\n2026-12-27T20:40:59.523444753Z 880.06.427.310 I slot print_timing: id  0 | task 29900 |       total time =     176.40 ms /     5 tokens\n2026-12-27T20:40:59.523445878Z 880.06.427.311 I slot print_timing: id  0 | task 29900 |    graphs reused =      21106\n2026-12-27T20:40:59.523451587Z 880.06.427.311 I slot print_timing: id  0 | task 29900 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:40:59.523511503Z 880.06.427.466 I slot      release: id  0 | task 29900 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:09.357364133Z 880.16.260.720 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:09.357749466Z 880.16.261.350 I slot launch_slot_: id  0 | task 29906 | processing task, is_child = 0\n2026-12-27T20:41:09.357763716Z 880.16.261.606 W slot   operator(): id  0 | task 29906 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:09.357769341Z 880.16.261.614 W slot   operator(): id  0 | task 29906 | n_past was set to 31\n2026-12-27T20:41:09.677852008Z 880.16.579.063 I slot print_timing: id  0 | task 29906 | prompt eval time =     283.70 ms /     1 tokens (  283.70 ms per token,     3.52 tokens per second)\n2026-12-27T20:41:09.677988008Z 880.16.579.069 I slot print_timing: id  0 | task 29906 |        eval time =      33.82 ms /     4 tokens (   11.27 ms per token,    88.71 tokens per second)\n2026-12-27T20:41:09.677992508Z 880.16.579.070 I slot print_timing: id  0 | task 29906 |       total time =     317.52 ms /     5 tokens\n2026-12-27T20:41:09.678001842Z 880.16.579.071 I slot print_timing: id  0 | task 29906 |    graphs reused =      21110\n2026-12-27T20:41:09.678004008Z 880.16.581.760 I slot print_timing: id  0 | task 29906 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:09.678012717Z 880.16.581.901 I slot      release: id  0 | task 29906 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:19.338499930Z 880.26.241.995 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:19.338736888Z 880.26.242.387 I slot launch_slot_: id  0 | task 29912 | processing task, is_child = 0\n2026-12-27T20:41:19.338755221Z 880.26.242.501 W slot   operator(): id  0 | task 29912 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:19.338760888Z 880.26.242.506 W slot   operator(): id  0 | task 29912 | n_past was set to 31\n2026-12-27T20:41:19.543057180Z 880.26.446.950 I slot print_timing: id  0 | task 29912 | prompt eval time =     169.53 ms /     1 tokens (  169.53 ms per token,     5.90 tokens per second)\n2026-12-27T20:41:19.543095346Z 880.26.446.954 I slot print_timing: id  0 | task 29912 |        eval time =      34.94 ms /     4 tokens (   11.65 ms per token,    85.87 tokens per second)\n2026-12-27T20:41:19.543170263Z 880.26.446.955 I slot print_timing: id  0 | task 29912 |       total time =     204.46 ms /     5 tokens\n2026-12-27T20:41:19.543176013Z 880.26.446.956 I slot print_timing: id  0 | task 29912 |    graphs reused =      21114\n2026-12-27T20:41:19.543178055Z 880.26.446.956 I slot print_timing: id  0 | task 29912 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:19.543182513Z 880.26.447.077 I slot      release: id  0 | task 29912 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:29.344740920Z 880.36.247.962 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:29.344934128Z 880.36.248.305 I slot launch_slot_: id  0 | task 29917 | processing task, is_child = 0\n2026-12-27T20:41:29.344940170Z 880.36.248.481 W slot   operator(): id  0 | task 29917 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:29.344945878Z 880.36.248.486 W slot   operator(): id  0 | task 29917 | n_past was set to 31\n2026-12-27T20:41:29.559486628Z 880.36.463.384 I slot print_timing: id  0 | task 29917 | prompt eval time =     178.63 ms /     1 tokens (  178.63 ms per token,     5.60 tokens per second)\n2026-12-27T20:41:29.559589420Z 880.36.463.390 I slot print_timing: id  0 | task 29917 |        eval time =      36.31 ms /     4 tokens (   12.10 ms per token,    82.62 tokens per second)\n2026-12-27T20:41:29.559591878Z 880.36.463.390 I slot print_timing: id  0 | task 29917 |       total time =     214.94 ms /     5 tokens\n2026-12-27T20:41:29.559597337Z 880.36.463.391 I slot print_timing: id  0 | task 29917 |    graphs reused =      21118\n2026-12-27T20:41:29.559600462Z 880.36.463.391 I slot print_timing: id  0 | task 29917 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:29.559630420Z 880.36.463.517 I slot      release: id  0 | task 29917 | stop processing: n_tokens = 35, truncated = 0\n2026-12-27T20:41:39.428548050Z 880.46.332.155 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.914\n2026-12-27T20:41:39.428666466Z 880.46.332.446 I slot launch_slot_: id  0 | task 29923 | processing task, is_child = 0\n2026-12-27T20:41:39.428677550Z 880.46.332.569 W slot   operator(): id  0 | task 29923 | need to evaluate at least 1 token for each active slot (n_past = 32, task.n_tokens() = 32)\n2026-12-27T20:41:39.428679466Z 880.46.332.574 W slot   operator(): id  0 | task 29923 | n_past was set to 31\n2026-12-27T20:41:39.604751092Z 880.46.508.659 I slot print_timing: id  0 | task 29923 | prompt eval time =     139.95 ms /     1 tokens (  139.95 ms per token,     7.15 tokens per second)\n2026-12-27T20:41:39.604816217Z 880.46.508.663 I slot print_timing: id  0 | task 29923 |        eval time =      36.17 ms /     4 tokens (   12.06 ms per token,    82.95 tokens per second)\n2026-12-27T20:41:39.604818425Z 880.46.508.664 I slot print_timing: id  0 | task 29923 |       total time =     176.12 ms /     5 tokens\n2026-12-27T20:41:39.604822133Z 880.46.508.665 I slot print_timing: id  0 | task 29923 |    graphs reused =      21122\n2026-12-27T20:41:39.604833300Z 880.46.508.665 I slot print_timing: id  0 | task 29923 |   graph reallocs =          0    /     0        (same size) / (changed size)\n2026-12-27T20:41:39.604838842Z 880.46.508.786 I slot      release: id  0 | task 29923 | stop processing: n_tokens = 35, truncated = 0",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-h49r9\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-h49r9\"} => last=864735232 min=864731136 max=864997376 points=61 | 19:45=864735232 19:51=864735232 19:57=864735232 20:03=864997376 20:09=864735232 20:15=864735232 20:21=864735232 20:27=864739328 20:33=864735232 20:39=864735232 20:45=864735232 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-h49r9\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"llama-server\", pod=\"model-server-57b77fcbd7-h49r9\"} => last=0.01613 min=0.01613 max=0.3146 points=61 | 19:45=0.3021 19:51=0.04349 19:57=0.04308 20:03=0.03906 20:09=0.03818 20:15=0.03786 20:21=0.04284 20:27=0.3064 20:33=0.0535 20:39=0.1102 20:45=0.01613 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-57b77fcbd7-h49r9: Running, ready 1/1, restarts 0; age 14h\n- sentiment-api-86968c9cf7-f8jgh: Running, ready 1/1, restarts 0; age 14h",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 1/1; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '43'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 64\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-27T06:00:58+00:00'\n    lastUpdateTime: '2026-12-27T06:00:58+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-27T06:00:52+00:00'\n    lastUpdateTime: '2026-12-27T06:00:58+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  observedGeneration: 64\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "probe_success{job=\"synthetic-probe\",service=\"model-server\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "http_requests_total{namespace=\"inference\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "rate(http_requests_total{namespace=\"inference\"}[5m])",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "ALERTS{alertname=\"PatientServiceFailing\"}",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "4 series (range over last 1h)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"firing\", namespace=\"inference\", service=\"model-server\", severity=\"critical\", target=\"model-server\"} => last=1 min=1 max=1 points=1 | 20:45=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"firing\", namespace=\"inference\", service=\"sentiment-api\", severity=\"critical\", target=\"sentiment-api\"} => last=1 min=1 max=1 points=4 | 20:22=1 20:23=1 20:24=1 20:25=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"pending\", namespace=\"inference\", service=\"model-server\", severity=\"critical\", target=\"model-server\"} => last=1 min=1 max=1 points=1 | 20:44=1 (UTC)\nALERTS{alertname=\"PatientServiceFailing\", alertstate=\"pending\", namespace=\"inference\", service=\"sentiment-api\", severity=\"critical\", target=\"sentiment-api\"} => last=1 min=1 max=1 points=2 | 20:21=1 20:27=1 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "list_events",
+            "args": {
+              "namespace": "kube-system",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in kube-system, last 1h: 1 event(s)\n2026-12-27T20:25:05Z Warning Unhealthy Pod/metrics-server-995d47bd7-7pdj5 (x10): Readiness probe failed: Get \"https://10.244.1.9:10250/readyz\": net/http: request canceled (Client.Timeout exceeded while awaiting headers)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: 1\n- model-server-ingress: pods app=model-server, types Ingress; age 3m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E16",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Service",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Service in inference: 2\n- model-server: ClusterIP, ports 80->8000/TCP, selector app=model-server; age 2d\n- sentiment-api: ClusterIP, ports 80->8000/TCP, selector app=sentiment-api; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E17",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-86968c9cf7-f8jgh\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E18",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-86968c9cf7-f8jgh",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T06:07:13+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 86968c9cf7\n  name: sentiment-api-86968c9cf7-f8jgh\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-86968c9cf7\n    uid: 3e26ae6e-6ba8-41f4-a649-929b6b462d91\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-27T06:07:14+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-27T06:07:13+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-27T06:07:24+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastTransitionTime: '2026-12-27T06:07:24+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-27T06:07:13+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://a313a964deef0efa44e6eb4d44f89d87f5a39f1f29ce7cf655253f458d62ccef\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState: {}\n    name: sentiment-api\n    ready: true\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-12-27T06:07:14+00:00'\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-zkwz2\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.206\n  podIPs:\n  - ip: 10.244.1.206\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-27T06:07:13+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-zkwz2\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-zkwz2\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E19",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "NetworkPolicy",
+              "name": "model-server-ingress",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: NetworkPolicy\nmetadata:\n  creationTimestamp: '2026-12-27T20:41:42+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: netpol-ingress-001\n  name: model-server-ingress\n  namespace: inference\nspec:\n  ingress:\n  - from:\n    - podSelector:\n        matchLabels:\n          app: sentiment-api\n  podSelector:\n    matchLabels:\n      app: model-server\n  policyTypes:\n  - Ingress\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "list_events",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E16",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E17",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E18",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E19",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.165,
+            "usage": {
+              "input_tokens": 11253,
+              "output_tokens": 113
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "describe_resource",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.15,
+            "usage": {
+              "input_tokens": 12776,
+              "output_tokens": 138
+            },
+            "text": "",
+            "tool_calls": [
+              "list_recent_deploys",
+              "prometheus_query",
+              "prometheus_query",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.807,
+            "usage": {
+              "input_tokens": 13429,
+              "output_tokens": 164
+            },
+            "text": "",
+            "tool_calls": [
+              "list_events",
+              "list_resources",
+              "list_resources",
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.481,
+            "usage": {
+              "input_tokens": 16086,
+              "output_tokens": 33
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 1.42,
+            "usage": {
+              "input_tokens": 16309,
+              "output_tokens": 219
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-27T20:47:22.962751+00:00"
+}

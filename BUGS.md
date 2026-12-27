@@ -41,6 +41,11 @@ Newest section last. Add an entry whenever a bug is found (see CLAUDE.md), inclu
 - **Control script crashed** on a Prometheus "no endpoints" error. It now retries on `ClusterError`.
 - **zsh does not word-split `$VAR`**: a fault-id list became one huge id. Pass lists with `xargs`.
 
+- **Agent runs lost when the harness was killed** (2026-12-27, v1 measurement: the OS killed it for low memory while it waited for the baseline after deploy-cpu-limit-001's cleanup).
+  - Cause: `run_fault` wrote the record only at the very end, after cleanup and the baseline wait; the 3 paid agent runs were never saved.
+  - Fix: save the record right after the investigation too (same path, overwritten at the end).
+  - Lesson: persist expensive results as soon as they exist. Also: on the 8 GB laptop the kind VM takes ~8 GB; close Chrome during long runs.
+
 ## Runtime (ingest, worker, deploy)
 
 - **ingest crash-looped on kind**: Kubernetes injects `INGEST_PORT=tcp://10.96.x.x:8080` into every pod in the namespace because a Service is named `ingest` (service links, a Docker-links-era convention). Pydantic read that as ingest's own `INGEST_PORT` setting and failed to parse it.

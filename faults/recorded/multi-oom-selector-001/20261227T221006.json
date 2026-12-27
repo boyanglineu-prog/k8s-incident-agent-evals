@@ -1,0 +1,992 @@
+{
+  "fault_id": "multi-oom-selector-001",
+  "started_at": "2026-12-27T22:10:06.540864+00:00",
+  "injected_at": "2026-12-27T22:10:06.842400+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-27T22:11:17.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 131,
+  "investigation": {
+    "kind": "agent",
+    "version": "v1",
+    "fingerprint": "d9810053defd",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The PatientServiceFailing alert fired because synthetic requests to the model-server service failed. Investigation of the inference/model-server deployment and its pods revealed that the llama-server container is failing with an exit code of 137 (OOMKilled) during startup when trying to load the model. The container's memory limit and request are both set to 256Mi, which is insufficient for the container's working set during model initialization, placing the pod into a continuous CrashLoopBackOff state with zero ready endpoints.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server: container llama-server memory limit and request of 256Mi are insufficient to load and run the model qwen2.5-0.5b-instruct-q4_k_m.gguf, causing the container to be terminated with exit code 137 (OOMKilled) and resulting in CrashLoopBackOff.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E5",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1",
+          "fingerprint": "d9810053defd"
+        },
+        "wall_s": 19.66,
+        "usage": {
+          "input_tokens": 28010,
+          "output_tokens": 492
+        },
+        "cost_usd": 0.009633,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server-v2\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-27T22:11:47Z Warning BackOff Pod/model-server-6cbf794887-xjh9x (x7): Back-off restarting failed container llama-server in pod model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/1; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-6cbf794887-xjh9x: Running, ready 0/1, restarts 4, waiting CrashLoopBackOff; age 2m\n- sentiment-api-86968c9cf7-7fbfd: Running, ready 1/1, restarts 0; age 34m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '44'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 67\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    lastUpdateTime: '2026-12-27T22:10:07+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-27T06:00:52+00:00'\n    lastUpdateTime: '2026-12-27T22:10:07+00:00'\n    message: ReplicaSet \"model-server-6cbf794887\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 67\n  replicas: 1\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    type: Recreate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 256Mi\n          requests:\n            cpu: 500m\n            memory: 256Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-6cbf794887-xjh9x",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-6cbf794887-xjh9x (previous instance), last 7 line(s):\n2026-12-27T22:11:33.244017169Z warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host\n2026-12-27T22:11:33.244061253Z warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port\n2026-12-27T22:11:33.244173753Z 0.00.002.597 I srv  llama_server: initializing ...\n2026-12-27T22:11:33.251116044Z 0.00.009.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n2026-12-27T22:11:33.290560919Z 0.00.048.935 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n2026-12-27T22:11:33.292819128Z 0.00.051.229 I srv    load_model: loading model '/models/qwen2.5-0.5b-instruct-q4_k_m.gguf'\n2026-12-27T22:11:33.432242420Z 0.00.190.552 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-6cbf794887-xjh9x",
+              "container": "llama-server",
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-6cbf794887-xjh9x/llama-server (previous instance), last 7 line(s):\n2026-12-27T22:11:33.244017169Z warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host\n2026-12-27T22:11:33.244061253Z warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port\n2026-12-27T22:11:33.244173753Z 0.00.002.597 I srv  llama_server: initializing ...\n2026-12-27T22:11:33.251116044Z 0.00.009.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n2026-12-27T22:11:33.290560919Z 0.00.048.935 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n2026-12-27T22:11:33.292819128Z 0.00.051.229 I srv    load_model: loading model '/models/qwen2.5-0.5b-instruct-q4_k_m.gguf'\n2026-12-27T22:11:33.432242420Z 0.00.190.552 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "model-server-6cbf794887-xjh9x",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T22:10:07+00:00'\n  generation: 1\n  labels:\n    app: model-server\n    pod-template-hash: 6cbf794887\n  name: model-server-6cbf794887-xjh9x\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: model-server-6cbf794887\n    uid: cf6b5db1-0d8b-49e4-b142-020b54ab4825\nstatus:\n  allocatedResources:\n    cpu: 500m\n    memory: 256Mi\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    message: 'containers with unready status: [llama-server]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    message: 'containers with unready status: [llama-server]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 500m\n      memory: 256Mi\n    containerID: containerd://c797bfeabd4bf1110a6e10d1d92c3540623ae40bb36be72d0ed59d0c6ce375e3\n    image: sha256:b72105fe3530a4cfd3a8eefa4c35daad1c7ecb7df6a8af55e4226bf847d0321d\n    imageID: ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    lastState:\n      terminated:\n        containerID: containerd://c797bfeabd4bf1110a6e10d1d92c3540623ae40bb36be72d0ed59d0c6ce375e3\n        exitCode: 137\n        finishedAt: '2026-12-27T22:11:34+00:00'\n        reason: OOMKilled\n        startedAt: '2026-12-27T22:11:33+00:00'\n    name: llama-server\n    ready: false\n    resources:\n      limits:\n        cpu: '2'\n        memory: 256Mi\n      requests:\n        cpu: 500m\n        memory: 256Mi\n    restartCount: 4\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=llama-server pod=model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n      recursiveReadOnly: Disabled\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-rfd6z\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.227\n  podIPs:\n  - ip: 10.244.1.227\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '2'\n      memory: 256Mi\n    requests:\n      cpu: 489m\n      memory: 256Mi\n  startTime: '2026-12-27T22:10:07+00:00'\nspec:\n  containers:\n  - args:\n    - --model\n    - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n    - --alias\n    - qwen2.5-0.5b-instruct\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    - --metrics\n    - --ctx-size\n    - '4096'\n    - --parallel\n    - '2'\n    - --threads\n    - '2'\n    image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 30\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: llama-server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 12\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '2'\n        memory: 256Mi\n      requests:\n        cpu: 500m\n        memory: 256Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-rfd6z\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - hostPath:\n      path: /models\n      type: Directory\n    name: models\n  - name: kube-api-access-rfd6z\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.063,
+            "usage": {
+              "input_tokens": 3597,
+              "output_tokens": 44
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.7,
+            "usage": {
+              "input_tokens": 3851,
+              "output_tokens": 91
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 3.051,
+            "usage": {
+              "input_tokens": 5623,
+              "output_tokens": 65
+            },
+            "text": "",
+            "tool_calls": [
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 3.173,
+            "usage": {
+              "input_tokens": 6260,
+              "output_tokens": 45
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 3.558,
+            "usage": {
+              "input_tokens": 8679,
+              "output_tokens": 247
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The synthetic requests to Service inference/model-server are failing because the underlying model-server pod is in a continuous CrashLoopBackOff state due to being OOMKilled. Specifically, the container `llama-server` in Deployment `inference/model-server` has a memory limit of 256Mi (`resources.limits.memory: 256Mi`), which is too low to load the LLM model, leading to out-of-memory termination immediately upon startup.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server container llama-server memory limit is set to 256Mi (resources.limits.memory: 256Mi), which is insufficient for loading and running the model qwen2.5-0.5b-instruct-q4_k_m.gguf, causing repeated OOMKilled events and container crashes.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E5",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1",
+          "fingerprint": "d9810053defd"
+        },
+        "wall_s": 18.23,
+        "usage": {
+          "input_tokens": 30339,
+          "output_tokens": 595
+        },
+        "cost_usd": 0.010589199999999998,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server-v2\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-27T22:11:47Z Warning BackOff Pod/model-server-6cbf794887-xjh9x (x7): Back-off restarting failed container llama-server in pod model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/1; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-6cbf794887-xjh9x: Running, ready 0/1, restarts 4, waiting CrashLoopBackOff; age 2m\n- sentiment-api-86968c9cf7-7fbfd: Running, ready 1/1, restarts 0; age 34m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '44'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 67\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    lastUpdateTime: '2026-12-27T22:10:07+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-27T06:00:52+00:00'\n    lastUpdateTime: '2026-12-27T22:10:07+00:00'\n    message: ReplicaSet \"model-server-6cbf794887\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 67\n  replicas: 1\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    type: Recreate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 256Mi\n          requests:\n            cpu: 500m\n            memory: 256Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-6cbf794887-xjh9x",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-6cbf794887-xjh9x, last 7 line(s):\n2026-12-27T22:11:33.244017169Z warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host\n2026-12-27T22:11:33.244061253Z warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port\n2026-12-27T22:11:33.244173753Z 0.00.002.597 I srv  llama_server: initializing ...\n2026-12-27T22:11:33.251116044Z 0.00.009.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n2026-12-27T22:11:33.290560919Z 0.00.048.935 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n2026-12-27T22:11:33.292819128Z 0.00.051.229 I srv    load_model: loading model '/models/qwen2.5-0.5b-instruct-q4_k_m.gguf'\n2026-12-27T22:11:33.432242420Z 0.00.190.552 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-6cbf794887-xjh9x",
+              "container": "llama-server",
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-6cbf794887-xjh9x/llama-server (previous instance), last 7 line(s):\n2026-12-27T22:11:33.244017169Z warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host\n2026-12-27T22:11:33.244061253Z warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port\n2026-12-27T22:11:33.244173753Z 0.00.002.597 I srv  llama_server: initializing ...\n2026-12-27T22:11:33.251116044Z 0.00.009.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n2026-12-27T22:11:33.290560919Z 0.00.048.935 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n2026-12-27T22:11:33.292819128Z 0.00.051.229 I srv    load_model: loading model '/models/qwen2.5-0.5b-instruct-q4_k_m.gguf'\n2026-12-27T22:11:33.432242420Z 0.00.190.552 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "model-server-6cbf794887-xjh9x",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/model-server-6cbf794887-xjh9x, last 1h: 5 event(s)\n2026-12-27T22:10:07Z Normal Scheduled Pod/model-server-6cbf794887-xjh9x: Successfully assigned inference/model-server-6cbf794887-xjh9x to agent-dev-worker\n2026-12-27T22:11:33Z Normal Pulled Pod/model-server-6cbf794887-xjh9x (x5): Container image \"ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\" already present on machine and can be accessed by the pod\n2026-12-27T22:11:33Z Normal Created Pod/model-server-6cbf794887-xjh9x (x5): Container created\n2026-12-27T22:11:33Z Normal Started Pod/model-server-6cbf794887-xjh9x (x5): Container started\n2026-12-27T22:11:47Z Warning BackOff Pod/model-server-6cbf794887-xjh9x (x7): Back-off restarting failed container llama-server in pod model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server.*\"}",
+              "lookback": "30m"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "8 series (range over last 30m)\ncontainer_memory_working_set_bytes{container=\"llama-server\", endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b987257_3c6b_418e_88ed_f90bb098666a.slice/cri-containerd-4d1f5ce245b5403b8ea20bbebbb0ac849eaec5f2272ea58e5fc90b87d117de13.scope\", image=\"ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"4d1f5ce245b5403b8ea20bbebbb0ac849eaec5f2272ea58e5fc90b87d117de13\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-7969z\", service=\"monitoring-kube-prometheus-kubelet\"} => last=867663872 min=3432448 max=867663872 points=3 | 22:08=3432448 22:09=867368960 22:09=867663872 (UTC)\ncontainer_memory_working_set_bytes{container=\"llama-server\", endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podbdaf9d5d_ced8_4458_9dfc_f81270f44d0e.slice/cri-containerd-6ab194c4bf1e281a5a7507ec88f2e3de11f22cbebd85f2667d29cdf9e7a44236.scope\", image=\"ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"6ab194c4bf1e281a5a7507ec88f2e3de11f22cbebd85f2667d29cdf9e7a44236\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-prometheus-kubelet\"} => last=452919296 min=452915200 max=453185536 points=41 | 21:42=452919296 21:44=452919296 21:46=452915200 21:48=452919296 21:50=452923392 21:52=452919296 21:54=452919296 21:56=452919296 21:58=452919296 22:00=452919296 22:02=452919296 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b2681de_acbd_4cca_8d9b_83635a5edc5d.slice\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-6cbf794887-xjh9x\", service=\"monitoring-kube-prometheus-kubelet\"} => last=1327104 min=0 max=1343488 points=6 | 22:10=0 22:10=1343488 22:11=1323008 22:11=1327104 22:12=1327104 22:12=1327104 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b2681de_acbd_4cca_8d9b_83635a5edc5d.slice/cri-containerd-532582fb5b0dd5d12328c11c1fd4ed81f76a89eda72ee39d4d3ac9e8cdd8cd2d.scope\", image=\"registry.k8s.io/pause:3.10\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"532582fb5b0dd5d12328c11c1fd4ed81f76a89eda72ee39d4d3ac9e8cdd8cd2d\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-6cbf794887-xjh9x\", service=\"monitoring-kube-prometheus-kubelet\"} => last=147456 min=147456 max=147456 points=6 | 22:10=147456 22:10=147456 22:11=147456 22:11=147456 22:12=147456 22:12=147456 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b987257_3c6b_418e_88ed_f90bb098666a.slice\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-7969z\", service=\"monitoring-kube-prometheus-kubelet\"} => last=867631104 min=0 max=867631104 points=3 | 22:08=0 22:09=867606528 22:09=867631104 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b987257_3c6b_418e_88ed_f90bb098666a.slice/cri-containerd-102cdab7d1d44bf0781a9d477e8351a43f6f05657d7c454ad9cba200c430b2cd.scope\", image=\"registry.k8s.io/pause:3.10\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"102cdab7d1d44bf0781a9d477e8351a43f6f05657d7c454ad9cba200c430b2cd\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-7969z\", service=\"monitoring-kube-prometheus-kubelet\"} => last=200704 min=200704 max=200704 points=3 | 22:08=200704 22:09=200704 22:09=200704 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podbdaf9d5d_ced8_4458_9dfc_f81270f44d0e.slice\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-prometheus-kubelet\"} => last=453156864 min=453152768 max=453160960 points=41 | 21:42=453156864 21:44=453156864 21:46=453156864 21:48=453156864 21:50=453156864 21:52=453152768 21:54=453152768 21:56=453156864 21:58=453156864 22:00=453160960 22:02=453156864 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podbdaf9d5d_ced8_4458_9dfc_f81270f44d0e.slice/cri-containerd-2c0a890b40cfab568fda752293ab1e3563b1e463eea692908dbba8d75bdf17e3.scope\", image=\"registry.k8s.io/pause:3.10\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"2c0a890b40cfab568fda752293ab1e3563b1e463eea692908dbba8d75bdf17e3\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-prometheus-kubelet\"} => last=200704 min=200704 max=200704 points=41 | 21:42=200704 21:44=200704 21:46=200704 21:48=200704 21:50=200704 21:52=200704 21:54=200704 21:56=200704 21:58=200704 22:00=200704 22:02=200704 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "kube_pod_container_status_last_terminated_reason{namespace=\"inference\",pod=~\"model-server.*\"}",
+              "lookback": "30m"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 30m)\nkube_pod_container_status_last_terminated_reason{container=\"llama-server\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"model-server-6cbf794887-xjh9x\", reason=\"OOMKilled\", service=\"monitoring-kube-state-metrics\", uid=\"2b2681de-acbd-4cca-8d9b-83635a5edc5d\"} => last=1 min=1 max=1 points=5 | 22:10=1 22:11=1 22:11=1 22:12=1 22:12=1 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_events",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.285,
+            "usage": {
+              "input_tokens": 3597,
+              "output_tokens": 44
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.601,
+            "usage": {
+              "input_tokens": 3851,
+              "output_tokens": 91
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.585,
+            "usage": {
+              "input_tokens": 5620,
+              "output_tokens": 128
+            },
+            "text": "",
+            "tool_calls": [
+              "get_pod_logs",
+              "list_events"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 1.317,
+            "usage": {
+              "input_tokens": 6820,
+              "output_tokens": 98
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 1.779,
+            "usage": {
+              "input_tokens": 10451,
+              "output_tokens": 234
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The synthetic requests to Service inference/model-server failed because there are no available endpoints for the service. The underlying pod model-server-6cbf794887-xjh9x is in CrashLoopBackOff due to being repeatedly OOMKilled (exit code 137). The llama-server container's memory limit (256Mi) in Deployment inference/model-server is insufficient to load the model (/models/qwen2.5-0.5b-instruct-q4_k_m.gguf), resulting in container termination right after startup.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server container llama-server memory limit 256Mi is too low and causes OOMKilled (exit code 137) immediately upon loading the model.",
+              "confidence": 1.0,
+              "evidence": [
+                "E5",
+                "E9"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1",
+          "fingerprint": "d9810053defd"
+        },
+        "wall_s": 19.22,
+        "usage": {
+          "input_tokens": 35319,
+          "output_tokens": 573
+        },
+        "cost_usd": 0.0120282,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server-v2\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-27T22:11:47Z Warning BackOff Pod/model-server-6cbf794887-xjh9x (x7): Back-off restarting failed container llama-server in pod model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/1; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-6cbf794887-xjh9x: Running, ready 0/1, restarts 4, waiting CrashLoopBackOff; age 2m\n- sentiment-api-86968c9cf7-7fbfd: Running, ready 1/1, restarts 0; age 34m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '44'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 67\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    lastUpdateTime: '2026-12-27T22:10:07+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-27T06:00:52+00:00'\n    lastUpdateTime: '2026-12-27T22:10:07+00:00'\n    message: ReplicaSet \"model-server-6cbf794887\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 67\n  replicas: 1\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    type: Recreate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 256Mi\n          requests:\n            cpu: 500m\n            memory: 256Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-6cbf794887-xjh9x",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-6cbf794887-xjh9x, last 7 line(s):\n2026-12-27T22:11:33.244017169Z warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host\n2026-12-27T22:11:33.244061253Z warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port\n2026-12-27T22:11:33.244173753Z 0.00.002.597 I srv  llama_server: initializing ...\n2026-12-27T22:11:33.251116044Z 0.00.009.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n2026-12-27T22:11:33.290560919Z 0.00.048.935 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n2026-12-27T22:11:33.292819128Z 0.00.051.229 I srv    load_model: loading model '/models/qwen2.5-0.5b-instruct-q4_k_m.gguf'\n2026-12-27T22:11:33.432242420Z 0.00.190.552 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-6cbf794887-xjh9x",
+              "container": "llama-server",
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-6cbf794887-xjh9x/llama-server (previous instance), last 7 line(s):\n2026-12-27T22:11:33.244017169Z warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host\n2026-12-27T22:11:33.244061253Z warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port\n2026-12-27T22:11:33.244173753Z 0.00.002.597 I srv  llama_server: initializing ...\n2026-12-27T22:11:33.251116044Z 0.00.009.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\n2026-12-27T22:11:33.290560919Z 0.00.048.935 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\n2026-12-27T22:11:33.292819128Z 0.00.051.229 I srv    load_model: loading model '/models/qwen2.5-0.5b-instruct-q4_k_m.gguf'\n2026-12-27T22:11:33.432242420Z 0.00.190.552 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server.*\"}",
+              "lookback": "30m"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "8 series (range over last 30m)\ncontainer_memory_working_set_bytes{container=\"llama-server\", endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b987257_3c6b_418e_88ed_f90bb098666a.slice/cri-containerd-4d1f5ce245b5403b8ea20bbebbb0ac849eaec5f2272ea58e5fc90b87d117de13.scope\", image=\"ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"4d1f5ce245b5403b8ea20bbebbb0ac849eaec5f2272ea58e5fc90b87d117de13\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-7969z\", service=\"monitoring-kube-prometheus-kubelet\"} => last=867414016 min=856752128 max=867414016 points=3 | 22:09=856752128 22:09=867393536 22:10=867414016 (UTC)\ncontainer_memory_working_set_bytes{container=\"llama-server\", endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podbdaf9d5d_ced8_4458_9dfc_f81270f44d0e.slice/cri-containerd-6ab194c4bf1e281a5a7507ec88f2e3de11f22cbebd85f2667d29cdf9e7a44236.scope\", image=\"ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"6ab194c4bf1e281a5a7507ec88f2e3de11f22cbebd85f2667d29cdf9e7a44236\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-prometheus-kubelet\"} => last=452919296 min=452915200 max=453189632 points=40 | 21:43=452915200 21:45=453185536 21:47=452915200 21:49=452919296 21:51=452923392 21:53=452919296 21:55=452919296 21:57=452919296 21:59=452915200 22:01=452919296 22:02=452919296 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b2681de_acbd_4cca_8d9b_83635a5edc5d.slice\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-6cbf794887-xjh9x\", service=\"monitoring-kube-prometheus-kubelet\"} => last=1327104 min=0 max=1343488 points=7 | 22:10=0 22:10=1343488 22:11=1323008 22:11=1323008 22:12=1327104 22:12=1327104 22:13=1327104 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b2681de_acbd_4cca_8d9b_83635a5edc5d.slice/cri-containerd-532582fb5b0dd5d12328c11c1fd4ed81f76a89eda72ee39d4d3ac9e8cdd8cd2d.scope\", image=\"registry.k8s.io/pause:3.10\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"532582fb5b0dd5d12328c11c1fd4ed81f76a89eda72ee39d4d3ac9e8cdd8cd2d\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-6cbf794887-xjh9x\", service=\"monitoring-kube-prometheus-kubelet\"} => last=147456 min=147456 max=147456 points=6 | 22:10=147456 22:11=147456 22:11=147456 22:12=147456 22:12=147456 22:13=147456 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b987257_3c6b_418e_88ed_f90bb098666a.slice\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-7969z\", service=\"monitoring-kube-prometheus-kubelet\"} => last=867639296 min=867606528 max=867639296 points=3 | 22:09=867606528 22:09=867631104 22:10=867639296 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod2b987257_3c6b_418e_88ed_f90bb098666a.slice/cri-containerd-102cdab7d1d44bf0781a9d477e8351a43f6f05657d7c454ad9cba200c430b2cd.scope\", image=\"registry.k8s.io/pause:3.10\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"102cdab7d1d44bf0781a9d477e8351a43f6f05657d7c454ad9cba200c430b2cd\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-7969z\", service=\"monitoring-kube-prometheus-kubelet\"} => last=200704 min=200704 max=200704 points=3 | 22:09=200704 22:09=200704 22:10=200704 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podbdaf9d5d_ced8_4458_9dfc_f81270f44d0e.slice\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-prometheus-kubelet\"} => last=453156864 min=453152768 max=453165056 points=41 | 21:43=453156864 21:45=453156864 21:47=453156864 21:49=453156864 21:51=453156864 21:53=453156864 21:55=453156864 21:57=453156864 21:59=453152768 22:01=453156864 22:03=453156864 (UTC)\ncontainer_memory_working_set_bytes{endpoint=\"https-metrics\", id=\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podbdaf9d5d_ced8_4458_9dfc_f81270f44d0e.slice/cri-containerd-2c0a890b40cfab568fda752293ab1e3563b1e463eea692908dbba8d75bdf17e3.scope\", image=\"registry.k8s.io/pause:3.10\", instance=\"172.21.0.2:10250\", job=\"kubelet\", metrics_path=\"/metrics/cadvisor\", name=\"2c0a890b40cfab568fda752293ab1e3563b1e463eea692908dbba8d75bdf17e3\", namespace=\"inference\", node=\"agent-dev-worker\", pod=\"model-server-57b77fcbd7-h49r9\", service=\"monitoring-kube-prometheus-kubelet\"} => last=200704 min=200704 max=200704 points=40 | 21:43=200704 21:45=200704 21:47=200704 21:49=200704 21:51=200704 21:53=200704 21:55=200704 21:57=200704 21:59=200704 22:01=200704 22:02=200704 (UTC)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "model-server-6cbf794887-xjh9x",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-27T22:10:07+00:00'\n  generation: 1\n  labels:\n    app: model-server\n    pod-template-hash: 6cbf794887\n  name: model-server-6cbf794887-xjh9x\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: model-server-6cbf794887\n    uid: cf6b5db1-0d8b-49e4-b142-020b54ab4825\nstatus:\n  allocatedResources:\n    cpu: 500m\n    memory: 256Mi\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    message: 'containers with unready status: [llama-server]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    message: 'containers with unready status: [llama-server]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-27T22:10:07+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 500m\n      memory: 256Mi\n    containerID: containerd://c797bfeabd4bf1110a6e10d1d92c3540623ae40bb36be72d0ed59d0c6ce375e3\n    image: sha256:b72105fe3530a4cfd3a8eefa4c35daad1c7ecb7df6a8af55e4226bf847d0321d\n    imageID: ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    lastState:\n      terminated:\n        containerID: containerd://c797bfeabd4bf1110a6e10d1d92c3540623ae40bb36be72d0ed59d0c6ce375e3\n        exitCode: 137\n        finishedAt: '2026-12-27T22:11:34+00:00'\n        reason: OOMKilled\n        startedAt: '2026-12-27T22:11:33+00:00'\n    name: llama-server\n    ready: false\n    resources:\n      limits:\n        cpu: '2'\n        memory: 256Mi\n      requests:\n        cpu: 500m\n        memory: 256Mi\n    restartCount: 4\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=llama-server pod=model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n      recursiveReadOnly: Disabled\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-rfd6z\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.227\n  podIPs:\n  - ip: 10.244.1.227\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '2'\n      memory: 256Mi\n    requests:\n      cpu: 489m\n      memory: 256Mi\n  startTime: '2026-12-27T22:10:07+00:00'\nspec:\n  containers:\n  - args:\n    - --model\n    - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n    - --alias\n    - qwen2.5-0.5b-instruct\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    - --metrics\n    - --ctx-size\n    - '4096'\n    - --parallel\n    - '2'\n    - --threads\n    - '2'\n    image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 30\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: llama-server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 12\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '2'\n        memory: 256Mi\n      requests:\n        cpu: 500m\n        memory: 256Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-rfd6z\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - hostPath:\n      path: /models\n      type: Directory\n    name: models\n  - name: kube-api-access-rfd6z\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "model-server-6cbf794887-xjh9x",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/model-server-6cbf794887-xjh9x, last 1h: 5 event(s)\n2026-12-27T22:10:07Z Normal Scheduled Pod/model-server-6cbf794887-xjh9x: Successfully assigned inference/model-server-6cbf794887-xjh9x to agent-dev-worker\n2026-12-27T22:11:33Z Normal Pulled Pod/model-server-6cbf794887-xjh9x (x5): Container image \"ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\" already present on machine and can be accessed by the pod\n2026-12-27T22:11:33Z Normal Created Pod/model-server-6cbf794887-xjh9x (x5): Container created\n2026-12-27T22:11:33Z Normal Started Pod/model-server-6cbf794887-xjh9x (x5): Container started\n2026-12-27T22:11:47Z Warning BackOff Pod/model-server-6cbf794887-xjh9x (x7): Back-off restarting failed container llama-server in pod model-server-6cbf794887-xjh9x_inference(2b2681de-acbd-4cca-8d9b-83635a5edc5d)",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_events",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.559,
+            "usage": {
+              "input_tokens": 3597,
+              "output_tokens": 44
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.709,
+            "usage": {
+              "input_tokens": 3851,
+              "output_tokens": 91
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.195,
+            "usage": {
+              "input_tokens": 5620,
+              "output_tokens": 112
+            },
+            "text": "",
+            "tool_calls": [
+              "get_pod_logs",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.661,
+            "usage": {
+              "input_tokens": 9634,
+              "output_tokens": 108
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "list_events"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 0.983,
+            "usage": {
+              "input_tokens": 12617,
+              "output_tokens": 218
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-27T22:14:41.038534+00:00"
+}

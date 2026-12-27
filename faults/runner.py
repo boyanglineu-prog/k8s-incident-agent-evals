@@ -417,6 +417,11 @@ def run_fault(k: Kubectl, fault: Fault, investigate: Investigate | None = None) 
             record["seconds_to_alert"] = round((datetime.now(UTC) - injected).total_seconds())
             if investigate is not None:
                 record["investigation"] = investigate(fault, alert)
+                # Saved now, not only at the end: the agent's runs cost API quota and the
+                # wait for the baseline can take minutes. A harness killed during cleanup
+                # or that wait keeps them (the record then lacks baseline_restored, so
+                # Stage 2 shows the fault unverified until a complete run).
+                _save_record(record)
     finally:
         cleanup(k, fault.id)
     try:
