@@ -83,6 +83,8 @@ Newest section last. Add an entry whenever a bug is found (see CLAUDE.md), inclu
 - **`evals.label` prompt has no line editing**: arrow keys typed into the note show up as `^[[D` (one note is garbled). `import readline` would fix it.
 - **Unused `failed` status** in `ingest/schema.sql`.
 - **Prometheus operator liveness timeout** is tight under node load.
+- **`hpa-maxed-001` alerts only some of the time** (2026-12-28): in the overnight v1.1 run it raised no `PatientServiceSlow` within 12m, twice in a row (00:06 and 01:26), though it alerted in the baseline run and in the v1/v1.1 checks the day before. Right after cleanup (a second pod starting) the alert did go pending, so latency under 4 clients sits near the threshold. Cause not confirmed; candidates: the 4-client load is marginal, or patient state at night differs (page cache, other pods). Lesson: a load-based fault near its alert threshold is flaky, like the startup-time faults. Fix options, each needing a new control run (`faults/control.py`): more clients (6 overloaded the node), a longer load, or a lower CPU limit for the fault. The v1.1 measurement uses the 3 hpa-maxed runs from 2026-12-27 22:28 (same fingerprint).
+- **Stage 4 gated numbers move when new fault runs are recorded** (2026-12-28): after the v1.1 run, the gate flagged `stage4.robust.evidence_recovered` 0.979 -> 0.958 and `runs_fully_recovered` 27 -> 25 with no code change. Stage 4 replays each fault's *latest* recording, so new recordings change the sample (and which calls the seeded injector fails). Fix idea: pin Stage 4 to a fixed recording set (e.g. the baseline's record per fault) so only code changes move it. Not fixed; baseline.json not updated.
 
 ## Not bugs, but findings (agent quality, for the improvement round)
 

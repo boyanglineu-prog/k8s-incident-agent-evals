@@ -1,0 +1,1218 @@
+{
+  "fault_id": "scaler-min-zero-001",
+  "started_at": "2026-12-28T09:08:38.166685+00:00",
+  "injected_at": "2026-12-28T09:08:38.466748+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-28T09:09:47.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 131,
+  "investigation": {
+    "kind": "agent",
+    "version": "v1.1",
+    "fingerprint": "03a6a07f3b08",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert 'PatientServiceFailing' fired because 100% of synthetic requests to Service inference/model-server failed. Investigation revealed that the Deployment inference/model-server has its replicas configured to 0. This is managed by the custom ScalingPolicy inference/model-server-scaler, which has minReplicas set to 0. With zero replicas running, the Service has no endpoints and all requests fail.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server has its replicas scaled down to 0 because the custom ScalingPolicy inference/model-server-scaler has scaled it down (minReplicas: 0), leaving no running pods to serve requests from Service inference/model-server.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E5",
+                "E14"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 27.01,
+        "usage": {
+          "input_tokens": 34441,
+          "output_tokens": 526
+        },
+        "cost_usd": 0.0116473,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/0; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-4rhkq: Running, ready 1/1, restarts 0; age 30m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '53'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 77\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:13:15+00:00'\n    lastUpdateTime: '2026-12-28T03:07:52+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T03:19:36+00:00'\n    lastUpdateTime: '2026-12-28T03:19:36+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 77\n  terminatingReplicas: 0\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 0\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": "model-server",
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/model-server: revision 53, replicas desired=0 updated=0 ready=0 available=0\n  last rollout activity 2026-12-28T03:07:52Z (6h ago): NewReplicaSetAvailable\n  no new revisions in window; revision 53 created 2026-12-26T16:46:06Z (40h ago)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 19%/70%; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "CronJob",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "CronJob in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Job",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Job in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in scaler-controller-system: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in scaler-controller-system: 1\n- scaler-controller-controller-manager: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 0, maxReplicas 2; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in scaler-controller-system: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ScalingPolicy",
+              "name": "model-server-scaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ScalingPolicy\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:02:41Z'\n  generation: 15\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: model-server-scaler\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:14:37Z'\n    message: target deployment \"model-server\" at 0 replicas (desired 0)\n    reason: ReconcileSuccess\n    status: 'True'\n    type: Available\nspec:\n  maxReplicas: 2\n  minReplicas: 0\n  queueDepthThreshold: 2\n  targetDeployment: model-server\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.914,
+            "usage": {
+              "input_tokens": 3478,
+              "output_tokens": 44
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.998,
+            "usage": {
+              "input_tokens": 3687,
+              "output_tokens": 67
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "list_recent_deploys"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 3.271,
+            "usage": {
+              "input_tokens": 5011,
+              "output_tokens": 71
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 3.143,
+            "usage": {
+              "input_tokens": 5264,
+              "output_tokens": 56
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 3.058,
+            "usage": {
+              "input_tokens": 5447,
+              "output_tokens": 50
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 5,
+            "latency_s": 4.581,
+            "usage": {
+              "input_tokens": 5624,
+              "output_tokens": 34
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 6,
+            "latency_s": 2.324,
+            "usage": {
+              "input_tokens": 5930,
+              "output_tokens": 204
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert fired because 100% of synthetic requests to Service inference/model-server failed. Investigation revealed that the deployment `inference/model-server` has its replica count set to `replicas: 0`, meaning there are no running pods backing the service. Consequently, the service has no ready endpoints, and synthetic requests fail.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server has its replicas spec set to 0, causing the Service model-server to have no ready endpoints and all synthetic requests to fail.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E6",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 28.81,
+        "usage": {
+          "input_tokens": 51411,
+          "output_tokens": 657
+        },
+        "cost_usd": 0.0170658,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/0; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-4rhkq: Running, ready 1/1, restarts 0; age 30m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ReplicaSet",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ReplicaSet in inference: 6\n- model-server-57b77fcbd7: ready 0/0; age 40h\n- model-server-67c745c5bc: ready 0/0; age 2d\n- model-server-7fccbbd576: ready 0/0; age 2d\n- sentiment-api-764b58f4b8: ready 0/0; age 2d\n- sentiment-api-86968c9cf7: ready 1/1; age 40h\n- sentiment-api-99649d596: ready 0/0; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '53'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 77\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:13:15+00:00'\n    lastUpdateTime: '2026-12-28T03:07:52+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T03:19:36+00:00'\n    lastUpdateTime: '2026-12-28T03:19:36+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 77\n  terminatingReplicas: 0\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 0\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": "model-server",
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/model-server: revision 53, replicas desired=0 updated=0 ready=0 available=0\n  last rollout activity 2026-12-28T03:07:52Z (6h ago): NewReplicaSetAvailable\n  no new revisions in window; revision 53 created 2026-12-26T16:46:06Z (40h ago)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "kube_deployment_spec_replicas{deployment=\"model-server\"}",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (instant)\nkube_deployment_spec_replicas{container=\"kube-state-metrics\", deployment=\"model-server\", endpoint=\"http\", instance=\"10.244.1.4:8080\", job=\"kube-state-metrics\", namespace=\"inference\", pod=\"monitoring-kube-state-metrics-ff7ff689b-gbgwz\", service=\"monitoring-kube-state-metrics\"} => 0",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HorizontalPodAutoscaler inference/model-server not found",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 16%/70%; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "list_resources",
+            "args": {
+              "kind": "CronJob",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "CronJob in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in scaler-controller-system: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in scaler-controller-system: 1\n- scaler-controller-controller-manager: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in scaler-controller-system: 1\n- scaler-controller-controller-manager-c46fdd49d-bcv6s: Running, ready 1/1, restarts 2, last exit Error; age 13m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '12'\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  generation: 12\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n  name: scaler-controller-controller-manager\n  namespace: scaler-controller-system\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:02:29+00:00'\n    lastUpdateTime: '2026-12-28T08:58:23+00:00'\n    message: ReplicaSet \"scaler-controller-controller-manager-c46fdd49d\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T09:03:35+00:00'\n    lastUpdateTime: '2026-12-28T09:03:35+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 12\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: scaler-controller\n      control-plane: controller-manager\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/default-container: manager\n        kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n      labels:\n        app.kubernetes.io/name: scaler-controller\n        control-plane: controller-manager\n    spec:\n      containers:\n      - args:\n        - --metrics-bind-address=:8443\n        - --leader-elect\n        - --health-probe-bind-address=:8081\n        command:\n        - /manager\n        image: scaler-controller:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /healthz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 15\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 1\n        name: manager\n        ports:\n        - containerPort: 8081\n          name: health\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /readyz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 500m\n            memory: 128Mi\n          requests:\n            cpu: 10m\n            memory: 64Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      serviceAccount: scaler-controller-controller-manager\n      serviceAccountName: scaler-controller-controller-manager\n      terminationGracePeriodSeconds: 10\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E16",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-c46fdd49d-bcv6s",
+              "container": "manager",
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-c46fdd49d-bcv6s/manager, last 200 line(s):\n[... 16163 earlier characters omitted ...]\nmod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:10:23.863295589Z 2026-12-28T09:10:23Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"decccab1-5e71-4363-b6db-e88fdbbd0fc9\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:10:23.863489297Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:10:23.863494714Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:10:23.863517964Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:10:23.863521422Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:10:23.863522714Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:10:23.863523505Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:10:23.863524255Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:10:23.863525172Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:10:23.863525964Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:10:23.863529172Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:10:38.869222554Z 2026-12-28T09:10:38Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"839c36b8-ea11-426c-a03c-3fb2ecc67bbf\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:10:38.869314054Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:10:38.869319262Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:10:38.869322679Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:10:38.869326346Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:10:38.869327554Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:10:38.869328471Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:10:38.869329346Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:10:38.869330221Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:10:38.869331096Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:10:38.869332054Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:10:53.878225547Z 2026-12-28T09:10:53Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"c2235a06-bf10-485f-9625-3f48aed3c182\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:10:53.878375505Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:10:53.878398422Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:10:53.878418839Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:10:53.878426714Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:10:53.878428839Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:10:53.878430214Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:10:53.878438672Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:10:53.878442047Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:10:53.878443922Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:10:53.878445672Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:11:08.886668971Z 2026-12-28T09:11:08Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"408767c9-4d58-4a16-bc93-f226b27aaa53\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:11:08.886920887Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:11:08.886924346Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:11:08.886925721Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:11:08.886926429Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:11:08.886927137Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:11:08.886927762Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:11:08.886928429Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:11:08.886929054Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:11:08.886929721Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:11:08.886930387Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:11:23.898107214Z 2026-12-28T09:11:23Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"1459cfa1-0ef1-4b8a-8b46-86be3121fddb\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:11:23.898260380Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:11:23.898265047Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:11:23.898273714Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:11:23.898279547Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:11:23.898280964Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:11:23.898282380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:11:23.898283797Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:11:23.898285089Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:11:23.898286505Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:11:23.898287839Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:11:38.905225012Z 2026-12-28T09:11:38Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"2992786a-d41a-42b5-b969-66cc6d748603\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:11:38.905296346Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:11:38.905302012Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:11:38.905303346Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:11:38.905304387Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:11:38.905305429Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:11:38.905360971Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:11:38.905362929Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:11:38.905363721Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:11:38.905364429Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:11:38.905365179Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-28T09:11:53.927301839Z 2026-12-28T09:11:53Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"eed58071-9dc1-46cf-a1b9-3b5356bdf8da\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-28T09:11:53.927765589Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-28T09:11:53.927773214Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-28T09:11:53.927780380Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-28T09:11:53.927784797Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-28T09:11:53.927786214Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-28T09:11:53.927787089Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-28T09:11:53.927788172Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-28T09:11:53.927789172Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-28T09:11:53.927789922Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-28T09:11:53.927790672Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E17",
+            "tool": "list_events",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in scaler-controller-system for Deployment/scaler-controller-controller-manager, last 1h: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E18",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ScalingPolicy",
+              "name": "model-server-scaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ScalingPolicy\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:02:41Z'\n  generation: 15\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: model-server-scaler\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:14:37Z'\n    message: target deployment \"model-server\" at 0 replicas (desired 0)\n    reason: ReconcileSuccess\n    status: 'True'\n    type: Available\nspec:\n  maxReplicas: 2\n  minReplicas: 0\n  queueDepthThreshold: 2\n  targetDeployment: model-server\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E16",
+            "problems": null
+          },
+          {
+            "tool": "list_events",
+            "valid": true,
+            "evidence_id": "E17",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E18",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.977,
+            "usage": {
+              "input_tokens": 3478,
+              "output_tokens": 68
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.691,
+            "usage": {
+              "input_tokens": 3922,
+              "output_tokens": 96
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "list_recent_deploys",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 2.707,
+            "usage": {
+              "input_tokens": 5415,
+              "output_tokens": 83
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 2.164,
+            "usage": {
+              "input_tokens": 5694,
+              "output_tokens": 79
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 2.619,
+            "usage": {
+              "input_tokens": 5994,
+              "output_tokens": 137
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "get_pod_logs",
+              "list_events"
+            ]
+          },
+          {
+            "index": 5,
+            "latency_s": 2.208,
+            "usage": {
+              "input_tokens": 13301,
+              "output_tokens": 33
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 6,
+            "latency_s": 4.727,
+            "usage": {
+              "input_tokens": 13607,
+              "output_tokens": 161
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 2
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert 'PatientServiceFailing' fired because synthetic requests to Service inference/model-server failed. Investigation revealed that the Deployment model-server in namespace inference has its replicas spec explicitly configured to 0, resulting in zero running pods, no endpoints for the service, and consequently 100% request failure.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server has its replicas spec set to 0, causing the service to have no endpoints and all synthetic requests to fail.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E5"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 14.5,
+        "usage": {
+          "input_tokens": 17005,
+          "output_tokens": 260
+        },
+        "cost_usd": 0.0057515,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/0; age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-4rhkq: Running, ready 1/1, restarts 0; age 31m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '53'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 77\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:13:15+00:00'\n    lastUpdateTime: '2026-12-28T03:07:52+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T03:19:36+00:00'\n    lastUpdateTime: '2026-12-28T03:19:36+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 77\n  terminatingReplicas: 0\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 0\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": "model-server",
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/model-server: revision 53, replicas desired=0 updated=0 ready=0 available=0\n  last rollout activity 2026-12-28T03:07:52Z (6h ago): NewReplicaSetAvailable\n  no new revisions in window; revision 53 created 2026-12-26T16:46:06Z (40h ago)",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 3.017,
+            "usage": {
+              "input_tokens": 3478,
+              "output_tokens": 44
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 4.817,
+            "usage": {
+              "input_tokens": 3687,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.996,
+            "usage": {
+              "input_tokens": 4828,
+              "output_tokens": 36
+            },
+            "text": "",
+            "tool_calls": [
+              "list_recent_deploys"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 1.595,
+            "usage": {
+              "input_tokens": 5012,
+              "output_tokens": 150
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T09:13:53.972720+00:00"
+}

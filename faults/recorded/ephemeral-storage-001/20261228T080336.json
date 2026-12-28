@@ -1,0 +1,605 @@
+{
+  "fault_id": "ephemeral-storage-001",
+  "started_at": "2026-12-28T08:03:36.774276+00:00",
+  "injected_at": "2026-12-28T08:03:37.267502+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubeJobFailed",
+      "condition": "true",
+      "container": "kube-state-metrics",
+      "endpoint": "http",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "job_name": "report-builder",
+      "namespace": "inference",
+      "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Job inference/report-builder failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+      "summary": "Job failed to complete."
+    },
+    "startsAt": "2026-12-28T08:04:21.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "72c5848e4233fae0"
+  },
+  "seconds_to_alert": 111,
+  "investigation": {
+    "kind": "agent",
+    "version": "v1.1",
+    "fingerprint": "03a6a07f3b08",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeJobFailed",
+            "condition": "true",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "job_name": "report-builder",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Job inference/report-builder failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+            "summary": "Job failed to complete."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Job inference/report-builder failed because its pod report-builder-ffhhc was evicted. The Eviction event shows that the usage of the EmptyDir volume \\\"scratch\\\" exceeded its sizeLimit of 20Mi. Inside the container command, it attempts to write a 100Mi file (`head -c 104857600 /dev/zero > /scratch/report.tmp`), which surpasses the configured `sizeLimit` on the `scratch` volume.",
+          "hypotheses": [
+            {
+              "cause": "Job inference/report-builder: emptyDir volume \\\"scratch\\\" sizeLimit is 20Mi, but the container writes a 100Mi file (/scratch/report.tmp), causing the pod to be evicted due to exceeding the volume size limit.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 2.3,
+        "usage": {
+          "input_tokens": 4808,
+          "output_tokens": 209
+        },
+        "cost_usd": 0.0019649,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Job inference/report-builder",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Job",
+              "name": "report-builder",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Job\nmetadata:\n  creationTimestamp: '2026-12-28T08:03:37+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: ephemeral-storage-001\n  name: report-builder\n  namespace: inference\nstatus:\n  conditions:\n  - lastProbeTime: '2026-12-28T08:04:05+00:00'\n    lastTransitionTime: '2026-12-28T08:04:05+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: FailureTarget\n  - lastProbeTime: '2026-12-28T08:04:05+00:00'\n    lastTransitionTime: '2026-12-28T08:04:05+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: Failed\n  failed: 1\n  ready: 0\n  startTime: '2026-12-28T08:03:37+00:00'\n  terminating: 0\n  uncountedTerminatedPods: {}\nspec:\n  backoffLimit: 0\n  completionMode: NonIndexed\n  completions: 1\n  manualSelector: false\n  parallelism: 1\n  podReplacementPolicy: TerminatingOrFailed\n  selector:\n    matchLabels:\n      batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n  suspend: false\n  template:\n    metadata:\n      labels:\n        batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n        batch.kubernetes.io/job-name: report-builder\n        controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n        job-name: report-builder\n    spec:\n      containers:\n      - command:\n        - sh\n        - -c\n        - echo building report; head -c 104857600 /dev/zero > /scratch/report.tmp; echo written; sleep 600\n        image: python:3.12-alpine\n        imagePullPolicy: IfNotPresent\n        name: builder\n        resources:\n          limits:\n            cpu: 200m\n            memory: 64Mi\n          requests:\n            cpu: 10m\n            memory: 16Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /scratch\n          name: scratch\n      dnsPolicy: ClusterFirst\n      restartPolicy: Never\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - emptyDir:\n          sizeLimit: 20Mi\n        name: scratch\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 2 event(s)\n2026-12-28T08:04:02Z Warning Evicted Pod/report-builder-ffhhc: Usage of EmptyDir volume \"scratch\" exceeds the limit \"20Mi\".\n2026-12-28T08:04:05Z Warning BackoffLimitExceeded Job/report-builder: Job has reached the specified backoff limit",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "report-builder-ffhhc",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: container \"builder\" in pod \"report-builder-ffhhc\" is terminated",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "report-builder-ffhhc",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: previous terminated container \"builder\" in pod \"report-builder-ffhhc\" not found",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"report-builder-ffhhc\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"report-builder-ffhhc\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"builder\", pod=\"report-builder-ffhhc\"} => last=0.003978 min=0.003978 max=0.003978 points=2 | 08:04=0.003978 08:05=0.003978 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.179,
+            "usage": {
+              "input_tokens": 4808,
+              "output_tokens": 209
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeJobFailed",
+            "condition": "true",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "job_name": "report-builder",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Job inference/report-builder failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+            "summary": "Job failed to complete."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Kubernetes Job inference/report-builder failed because its pod report-builder-ffhhc was evicted due to exceeding the sizeLimit (20Mi) of its EmptyDir volume named scratch. The container command attempts to write 100MB of data (/dev/zero) into /scratch/report.tmp, which surpasses the 20Mi volume limit, causing the pod eviction and subsequent Job failure.",
+          "hypotheses": [
+            {
+              "cause": "Job inference/report-builder failed because its pod report-builder-ffhhc was evicted after the usage of its EmptyDir volume scratch exceeded the configured sizeLimit of 20Mi (trying to write 100Mi via head -c 104857600 /dev/zero > /scratch/report.tmp).",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E7"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 7.9,
+        "usage": {
+          "input_tokens": 11279,
+          "output_tokens": 249
+        },
+        "cost_usd": 0.0040062,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Job inference/report-builder",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Job",
+              "name": "report-builder",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Job\nmetadata:\n  creationTimestamp: '2026-12-28T08:03:37+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: ephemeral-storage-001\n  name: report-builder\n  namespace: inference\nstatus:\n  conditions:\n  - lastProbeTime: '2026-12-28T08:04:05+00:00'\n    lastTransitionTime: '2026-12-28T08:04:05+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: FailureTarget\n  - lastProbeTime: '2026-12-28T08:04:05+00:00'\n    lastTransitionTime: '2026-12-28T08:04:05+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: Failed\n  failed: 1\n  ready: 0\n  startTime: '2026-12-28T08:03:37+00:00'\n  terminating: 0\n  uncountedTerminatedPods: {}\nspec:\n  backoffLimit: 0\n  completionMode: NonIndexed\n  completions: 1\n  manualSelector: false\n  parallelism: 1\n  podReplacementPolicy: TerminatingOrFailed\n  selector:\n    matchLabels:\n      batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n  suspend: false\n  template:\n    metadata:\n      labels:\n        batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n        batch.kubernetes.io/job-name: report-builder\n        controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n        job-name: report-builder\n    spec:\n      containers:\n      - command:\n        - sh\n        - -c\n        - echo building report; head -c 104857600 /dev/zero > /scratch/report.tmp; echo written; sleep 600\n        image: python:3.12-alpine\n        imagePullPolicy: IfNotPresent\n        name: builder\n        resources:\n          limits:\n            cpu: 200m\n            memory: 64Mi\n          requests:\n            cpu: 10m\n            memory: 16Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /scratch\n          name: scratch\n      dnsPolicy: ClusterFirst\n      restartPolicy: Never\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - emptyDir:\n          sizeLimit: 20Mi\n        name: scratch\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 2 event(s)\n2026-12-28T08:04:02Z Warning Evicted Pod/report-builder-ffhhc: Usage of EmptyDir volume \"scratch\" exceeds the limit \"20Mi\".\n2026-12-28T08:04:05Z Warning BackoffLimitExceeded Job/report-builder: Job has reached the specified backoff limit",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "report-builder-ffhhc",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: container \"builder\" in pod \"report-builder-ffhhc\" is terminated",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "report-builder-ffhhc",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: previous terminated container \"builder\" in pod \"report-builder-ffhhc\" not found",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"report-builder-ffhhc\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"report-builder-ffhhc\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"builder\", pod=\"report-builder-ffhhc\"} => last=0.003978 min=0.003978 max=0.003978 points=2 | 08:04=0.003978 08:05=0.003978 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "report-builder-ffhhc",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-28T08:03:37+00:00'\n  generation: 1\n  labels:\n    batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n    batch.kubernetes.io/job-name: report-builder\n    controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n    job-name: report-builder\n  name: report-builder-ffhhc\n  namespace: inference\n  ownerReferences:\n  - apiVersion: batch/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: Job\n    name: report-builder\n    uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\nstatus:\n  allocatedResources:\n    cpu: 10m\n    memory: 16Mi\n  conditions:\n  - lastTransitionTime: '2026-12-28T08:04:04+00:00'\n    message: pod sandbox is not ready\n    observedGeneration: 1\n    reason: PodSandboxNotReady\n    status: 'False'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-28T08:03:37+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-28T08:04:04+00:00'\n    observedGeneration: 1\n    reason: PodFailed\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-28T08:04:04+00:00'\n    observedGeneration: 1\n    reason: PodFailed\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-28T08:03:37+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - image: python:3.12-alpine\n    imageID: ''\n    lastState:\n      terminated:\n        exitCode: 137\n        message: The container could not be located when the pod was deleted.  The container used to be Running\n        reason: ContainerStatusUnknown\n    name: builder\n    ready: false\n    restartCount: 1\n    started: false\n    state:\n      terminated:\n        exitCode: 137\n        message: The container could not be located when the pod was terminated\n        reason: ContainerStatusUnknown\n    volumeMounts:\n    - mountPath: /scratch\n      name: scratch\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-hhgjf\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  message: 'Usage of EmptyDir volume \"scratch\" exceeds the limit \"20Mi\". '\n  observedGeneration: 1\n  phase: Failed\n  podIP: 10.244.1.249\n  podIPs:\n  - ip: 10.244.1.249\n  qosClass: Burstable\n  reason: Evicted\n  resources:\n    limits:\n      cpu: 200m\n      memory: 64Mi\n    requests:\n      memory: 16Mi\n  startTime: '2026-12-28T08:03:37+00:00'\nspec:\n  containers:\n  - command:\n    - sh\n    - -c\n    - echo building report; head -c 104857600 /dev/zero > /scratch/report.tmp; echo written; sleep 600\n    image: python:3.12-alpine\n    imagePullPolicy: IfNotPresent\n    name: builder\n    resources:\n      limits:\n        cpu: 200m\n        memory: 64Mi\n      requests:\n        cpu: 10m\n        memory: 16Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /scratch\n      name: scratch\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-hhgjf\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Never\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - emptyDir:\n      sizeLimit: 20Mi\n    name: scratch\n  - name: kube-api-access-hhgjf\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.861,
+            "usage": {
+              "input_tokens": 4808,
+              "output_tokens": 34
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.07,
+            "usage": {
+              "input_tokens": 6471,
+              "output_tokens": 215
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeJobFailed",
+            "condition": "true",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "job_name": "report-builder",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Job inference/report-builder failed to complete. Removing failed job after investigation should clear this alert on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed",
+            "summary": "Job failed to complete."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The KubeJobFailed alert fired for the Job inference/report-builder because its pod report-builder-ffhhc was evicted. The eviction was caused by the scratch emptyDir volume exceeding its sizeLimit of 20Mi, as the container attempts to write 100Mi of data to /scratch/report.tmp.",
+          "hypotheses": [
+            {
+              "cause": "Job inference/report-builder volume scratch (emptyDir) has sizeLimit 20Mi, but the container writes 100Mi of data (/scratch/report.tmp), causing the pod to be evicted for exceeding the EmptyDir volume limit.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 3.26,
+        "usage": {
+          "input_tokens": 4863,
+          "output_tokens": 173
+        },
+        "cost_usd": 0.0018914,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Job inference/report-builder",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Job",
+              "name": "report-builder",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Job\nmetadata:\n  creationTimestamp: '2026-12-28T08:03:37+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: ephemeral-storage-001\n  name: report-builder\n  namespace: inference\nstatus:\n  conditions:\n  - lastProbeTime: '2026-12-28T08:04:05+00:00'\n    lastTransitionTime: '2026-12-28T08:04:05+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: FailureTarget\n  - lastProbeTime: '2026-12-28T08:04:05+00:00'\n    lastTransitionTime: '2026-12-28T08:04:05+00:00'\n    message: Job has reached the specified backoff limit\n    reason: BackoffLimitExceeded\n    status: 'True'\n    type: Failed\n  failed: 1\n  ready: 0\n  startTime: '2026-12-28T08:03:37+00:00'\n  terminating: 0\n  uncountedTerminatedPods: {}\nspec:\n  backoffLimit: 0\n  completionMode: NonIndexed\n  completions: 1\n  manualSelector: false\n  parallelism: 1\n  podReplacementPolicy: TerminatingOrFailed\n  selector:\n    matchLabels:\n      batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n  suspend: false\n  template:\n    metadata:\n      labels:\n        batch.kubernetes.io/controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n        batch.kubernetes.io/job-name: report-builder\n        controller-uid: bf6d8c2a-e0f8-4acf-8e93-3d03c906e5cb\n        job-name: report-builder\n    spec:\n      containers:\n      - command:\n        - sh\n        - -c\n        - echo building report; head -c 104857600 /dev/zero > /scratch/report.tmp; echo written; sleep 600\n        image: python:3.12-alpine\n        imagePullPolicy: IfNotPresent\n        name: builder\n        resources:\n          limits:\n            cpu: 200m\n            memory: 64Mi\n          requests:\n            cpu: 10m\n            memory: 16Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /scratch\n          name: scratch\n      dnsPolicy: ClusterFirst\n      restartPolicy: Never\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - emptyDir:\n          sizeLimit: 20Mi\n        name: scratch\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 2 event(s)\n2026-12-28T08:04:02Z Warning Evicted Pod/report-builder-ffhhc: Usage of EmptyDir volume \"scratch\" exceeds the limit \"20Mi\".\n2026-12-28T08:04:05Z Warning BackoffLimitExceeded Job/report-builder: Job has reached the specified backoff limit",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "report-builder-ffhhc",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: container \"builder\" in pod \"report-builder-ffhhc\" is terminated",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "report-builder-ffhhc",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: previous terminated container \"builder\" in pod \"report-builder-ffhhc\" not found",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"report-builder-ffhhc\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"builder\", pod=\"report-builder-ffhhc\"} => last=491520 min=491520 max=491520 points=1 | 08:03=491520 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"report-builder-ffhhc\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"builder\", pod=\"report-builder-ffhhc\"} => last=0.003978 min=0.003978 max=0.003978 points=2 | 08:04=0.003978 08:05=0.003978 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.328,
+            "usage": {
+              "input_tokens": 4863,
+              "output_tokens": 173
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T08:06:13.510380+00:00"
+}
