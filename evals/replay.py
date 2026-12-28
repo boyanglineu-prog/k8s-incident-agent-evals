@@ -29,11 +29,14 @@ from agent.tools.describe_resource import DescribeResource
 from agent.tools.get_pod_logs import GetPodLogs
 from agent.tools.list_events import ListEvents
 from agent.tools.list_recent_deploys import ListRecentDeploys
+from agent.tools.list_resources import ListResources
 from agent.tools.prometheus_query import PrometheusQuery
+from agent.version import record_spine, spine_fingerprint
 
 RECORDED = Path(__file__).resolve().parent.parent / "faults" / "recorded"
 # The real tools: a replayed tool keeps their schema, output budget and cut direction.
-REAL = {t.name: t for t in (DescribeResource, ListEvents, GetPodLogs, PrometheusQuery, ListRecentDeploys)}
+REAL = {t.name: t for t in (DescribeResource, ListEvents, GetPodLogs, PrometheusQuery, ListRecentDeploys,
+                            ListResources)}
 NAMESPACES = ["inference", "monitoring", "scaler-controller-system", "kube-system"]
 
 
@@ -48,15 +51,18 @@ def call_key(tool: str, args: dict[str, Any]) -> str:
     return tool + json.dumps(args, sort_keys=True, default=str)
 
 
-def load_recordings(root: Path = RECORDED) -> list[Recording]:
-    """Per fault, the latest record that captured an alert and the spine's evidence:
-    a --spine record, or the spine part of an --agent record's first run."""
+def load_recordings(root: Path = RECORDED, spine: str | None = None) -> list[Recording]:
+    """Per fault, the latest record that captured an alert and the spine's evidence
+    (a --spine record, or the spine part of an --agent record's first run), made by
+    the current spine (agent/version.py): another spine's calls can't be replayed."""
+    spine = spine or spine_fingerprint()
     out = []
     for d in sorted(p for p in root.iterdir() if p.is_dir()):
         for path in sorted(d.glob("*.json"), reverse=True):
             r = json.loads(path.read_text())
-            evidence = spine_evidence(r.get("investigation") or {})
-            if r.get("alert") and evidence is not None:
+            inv = r.get("investigation") or {}
+            evidence = spine_evidence(inv)
+            if r.get("alert") and evidence is not None and record_spine(inv) == spine:
                 out.append(Recording(d.name, r["alert"], evidence))
                 break
     return out

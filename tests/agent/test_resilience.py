@@ -22,7 +22,7 @@ from agent.tools.prometheus_query import PromArgs
 from tests.agent.test_spine import CRASHING, Picker
 
 ALERT = {"labels": {"alertname": "KubePodCrashLooping", "namespace": "inference", "pod": "web-2", "container": "web"}}
-DEPLOYS = {"namespace": "inference"}
+DEPLOYS = {"namespace": "inference", "deployment": "web"}  # not the spine's own list_recent_deploys call
 
 
 class Clock:
@@ -201,13 +201,13 @@ def test_repeated_identical_call_answered_from_earlier_evidence():
     reg, tools = registry()
     turns = [assistant(call("list_recent_deploys", DEPLOYS)), assistant(call("list_recent_deploys", DEPLOYS)),
              assistant(call("describe_resource", {"kind": "Pod", "name": "web-2", "namespace": "inference"})),
-             done("E7")]
+             done("E8")]
     result, llm, _ = run(turns, Limits.robust(), reg=reg)
-    assert result.stop == "report" and tools["list_recent_deploys"].calls == 1
+    assert result.stop == "report" and tools["list_recent_deploys"].calls == 2  # the spine's, then the model's once
     assert tools["describe_resource"].calls == 1  # the spine's describe was reused too
     assert result.duplicate_calls == 2
     reply = json.loads([m for m in llm.received[2] if m.role == "tool"][-1].content)
-    assert reply["status"] == "duplicate" and reply["evidence_id"] == "E7"
+    assert reply["status"] == "duplicate" and reply["evidence_id"] == "E8"
 
     base, _, _ = run(list(turns), Limits(), reg=registry()[0])
     assert base.duplicate_calls == 0 and len(base.model_calls) == 3
@@ -215,7 +215,7 @@ def test_repeated_identical_call_answered_from_earlier_evidence():
 
 def test_tool_call_cap_refuses_further_calls_and_asks_for_a_report():
     turns = [assistant(call("list_recent_deploys", DEPLOYS)),
-             assistant(call("prometheus_query", {"query": "up"})), done("E7")]
+             assistant(call("prometheus_query", {"query": "up"})), done("E8")]
     result, llm, _ = run(turns, Limits.robust(max_tool_calls=1))
     assert result.stop == "report" and result.refused_calls == 1 and len(result.model_calls) == 1
     refused = json.loads([m for m in llm.received[2] if m.role == "tool"][-1].content)

@@ -34,12 +34,12 @@ def run(turns, reg=None, picker=None, limits=FIVE_STEPS):
 def test_spine_then_report_citing_spine_evidence():
     result, llm = run([assistant(call(SUBMIT_REPORT, report(evidence=("E1", "E4"))))])
     assert result.stop == "report" and result.report.status == "root_cause_found"
-    assert len(result.spine.outcomes) == 6 and result.model_calls == []
+    assert len(result.spine.outcomes) == 7 and result.model_calls == []
     # the spine reached the model as tool calls + tool results, not as prompt text
     sent = llm.received[0]
     assert [m.role for m in sent[:3]] == ["system", "user", "assistant"]
     assert [c.name for c in sent[2].tool_calls][:2] == ["describe_resource", "list_events"]
-    assert all(m.role == "tool" for m in sent[3:9])
+    assert all(m.role == "tool" for m in sent[3:10])
     assert json.loads(sent[3].content)["evidence_id"] == "E1"
     assert "untrusted_data" not in sent[0].content + sent[1].content
 
@@ -48,12 +48,12 @@ def test_model_tool_calls_get_next_evidence_ids_and_count_validity():
     turns = [
         assistant(call("list_recent_deploys", {"namespace": "inference"}),
                   call("get_pod_logs", {"namespace": "kube-system", "pod": "x"})),  # namespace not allowed
-        assistant(call(SUBMIT_REPORT, report(evidence=("E7",)))),
+        assistant(call(SUBMIT_REPORT, report(evidence=("E8",)))),
     ]
     result, llm = run(turns)
     assert result.stop == "report"
     assert [o.valid for o in result.model_calls] == [True, False]
-    assert result.model_calls[0].evidence.id == "E7"
+    assert result.model_calls[0].evidence.id == "E8"
     tool_msgs = [m for m in llm.received[1] if m.role == "tool"][-2:]
     assert json.loads(tool_msgs[1].content)["status"] == "invalid_arguments"
 
@@ -119,11 +119,11 @@ def test_model_api_failure_ends_the_run_typed():
 
 def test_result_serialises_with_provenance():
     result, _ = run([assistant(call("list_events", {"namespace": "inference"})),
-                     assistant(call(SUBMIT_REPORT, report(evidence=("E7",))))])
+                     assistant(call(SUBMIT_REPORT, report(evidence=("E8",))))])
     d = json.loads(json.dumps(result.to_dict()))
-    assert [e["by"] for e in d["evidence"]] == ["spine"] * 6 + ["model"]
+    assert [e["by"] for e in d["evidence"]] == ["spine"] * 7 + ["model"]
     assert d["usage"] == {"input_tokens": 2000, "output_tokens": 200}
-    assert d["model_calls"] == [{"tool": "list_events", "valid": True, "evidence_id": "E7", "problems": None}]
+    assert d["model_calls"] == [{"tool": "list_events", "valid": True, "evidence_id": "E8", "problems": None}]
 
 
 def test_result_names_the_agent_version():

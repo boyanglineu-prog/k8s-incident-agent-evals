@@ -10,6 +10,7 @@ from agent.tools.describe_resource import DescribeArgs
 from agent.tools.get_pod_logs import LogsArgs
 from agent.tools.list_events import EventsArgs
 from agent.tools.list_recent_deploys import DeploysArgs
+from agent.tools.list_resources import ListArgs
 from agent.tools.prometheus_query import PromArgs
 
 
@@ -34,6 +35,7 @@ def registry(fail_tool=None, fail=None):
         ("get_pod_logs", LogsArgs),
         ("prometheus_query", PromArgs),
         ("list_recent_deploys", DeploysArgs),
+        ("list_resources", ListArgs),
     ]
     return ToolRegistry(
         [stub(n, a, fail if n == fail_tool else None) for n, a in tools],
@@ -88,10 +90,10 @@ def test_pod_alert_full_spine_all_calls_valid():
 
     assert [t for t, _ in calls(result)] == [
         "describe_resource", "list_events", "get_pod_logs", "get_pod_logs",
-        "prometheus_query", "prometheus_query",
+        "prometheus_query", "prometheus_query", "list_recent_deploys",
     ]
     assert all(o.valid for o in result.outcomes)  # code never makes a malformed call
-    assert [e.id for e in ev] == ["E1", "E2", "E3", "E4", "E5", "E6"]
+    assert [e.id for e in ev] == ["E1", "E2", "E3", "E4", "E5", "E6", "E7"]
     logs = [a for t, a in calls(result) if t == "get_pod_logs"]
     assert logs[0]["container"] == "web" and not logs[0]["previous"]
     assert logs[1]["previous"]  # it restarted: read the crashed instance too
@@ -132,10 +134,30 @@ def test_namespace_not_allowed_makes_no_calls():
     assert result.outcomes == [] and "allowlist" in result.notes[0]
 
 
-def test_no_pods_skips_logs_and_metrics():
+def test_no_pods_skips_logs_and_metrics_but_not_context():
+    # A workload scaled to 0 has no pods: what changed and what scales it matter most then.
     result = run_spine({"namespace": "inference", "deployment": "web"}, registry(), Picker([]), EvidenceLog())
-    assert [t for t, _ in calls(result)] == ["describe_resource", "list_events"]
+    assert calls(result) == [
+        ("describe_resource", {"kind": "Deployment", "name": "web", "namespace": "inference"}),
+        ("list_events", {"namespace": "inference", "kind": None, "name": None, "since": "1h",
+                         "warnings_only": True, "limit": 50}),
+        ("list_recent_deploys", {"namespace": "inference", "deployment": None, "since": "24h"}),
+        ("list_resources", {"kind": "HorizontalPodAutoscaler", "namespace": "inference"}),
+        ("list_resources", {"kind": "ScalingPolicy", "namespace": "inference"}),
+    ]
     assert "no pods" in result.notes[0]
+
+
+def test_context_steps_by_target_kind():
+    def context(labels):
+        result = run_spine(labels, registry(), Picker([HEALTHY]), EvidenceLog())
+        return [(t, (a or {}).get("kind")) for t, a in calls(result)][-4:]
+
+    svc = context({"alertname": "PatientServiceFailing", "namespace": "inference", "service": "web"})
+    assert svc == [("list_recent_deploys", None), ("list_resources", "HorizontalPodAutoscaler"),
+                   ("list_resources", "ScalingPolicy"), ("list_resources", "NetworkPolicy")]
+    pod = context({"namespace": "inference", "pod": "web-1"})
+    assert pod[-1] == ("list_recent_deploys", None) and ("list_resources", "HorizontalPodAutoscaler") not in pod
 
 
 def test_requires_human_halts_the_spine():

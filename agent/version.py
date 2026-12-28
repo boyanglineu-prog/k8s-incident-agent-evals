@@ -19,7 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
-AGENT_VERSION = "v1.1"
+AGENT_VERSION = "v2"
 BASELINE_VERSION = "v0"
 
 # version → fingerprint. Add a line when bumping AGENT_VERSION; never edit an old one.
@@ -28,6 +28,7 @@ KNOWN: dict[str, str] = {
     "v0": "e7a5e3d156a2",  # the Stage 3 baseline (commit a1bc509)
     "v1": "d9810053defd",  # tools only: list_resources; Role, RoleBinding, ResourceQuota in describe_resource
     "v1.1": "03a6a07f3b08",  # list_resources summaries flag abnormal conditions; HPA utilization; pod last exit; taint names
+    "v2": "b6e2c27513c2",  # spine context (recent deploys, autoscalers, network policies); prompt: cause not symptom, benign = intended state
 }
 
 _HERE = Path(__file__).parent
@@ -51,6 +52,21 @@ def fingerprint() -> str:
         "tool_code": {p.name: p.read_text() for p in sorted((_HERE / "tools").glob("*.py"))},
     }
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:12]
+
+
+# Spine fingerprint: just the spine's code. Stage 4 replays recorded spine runs,
+# which only reproduce under the spine that made them, so records carry it and
+# evals/replay.py uses the newest record per fault made by the current spine.
+# Records written before it existed (v0 to v1.1, one unchanged spine) are V0_SPINE.
+V0_SPINE = "009d15b25bdc"
+
+
+def spine_fingerprint() -> str:
+    return hashlib.sha256((_HERE / "spine.py").read_bytes()).hexdigest()[:12]
+
+
+def record_spine(investigation: dict) -> str:
+    return investigation.get("spine_fingerprint") or V0_SPINE
 
 
 def record_version(investigation: dict) -> str:

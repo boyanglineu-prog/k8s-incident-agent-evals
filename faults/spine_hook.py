@@ -20,6 +20,7 @@ from agent.tools import build_tools
 from agent.tools.base import ToolRegistry
 from agent.tools.k8s import K8s
 from agent.tools.prometheus_query import Prometheus
+from agent.version import spine_fingerprint
 from faults.cluster import CONTEXT
 from faults.runner import log
 from faults.spec import Fault
@@ -62,6 +63,7 @@ def make_spine_hook(prometheus_url: str | None = None):
             + (f" ({'; '.join(result.notes)})" if result.notes else ""))
         return {
             "kind": "spine",
+            "spine_fingerprint": spine_fingerprint(),
             "target": str(result.target) if result.target else None,
             "notes": result.notes,
             "halted": result.halted,

@@ -10,7 +10,15 @@ evidence, and only decides where the investigation branches.
                     ├─ describe_resource(target)
                     ├─ list_events(target's namespace, narrowed to the target)
                     ├─ get_pod_logs(worst pod) (+ previous instance if it restarted)
-                    └─ prometheus_query(memory, CPU of those pods, last 1h)
+                    ├─ prometheus_query(memory, CPU of those pods, last 1h)
+                    └─ context (v2), run even when no pods were found:
+                       ├─ list_recent_deploys(namespace)             what changed
+                       ├─ list_resources(HPA, ScalingPolicy)         what scales it   (Service, Deployment)
+                       └─ list_resources(NetworkPolicy)              what admits traffic (Service)
+
+The context steps are general habits, not fault-specific: v0's failures were
+mostly the model stopping at the first symptom without asking what changed,
+what scales the workload or what controls traffic to it (BUGS.md).
 
 Every step goes through the ToolRegistry, so each result is numbered evidence
 like any model-chosen call. Choosing which pod to read is routing, not
@@ -168,6 +176,7 @@ def run_spine(
         pods = []
     if not pods:
         result.notes.append(f"no pods found for {target}: no logs or pod metrics")
+        _context(target, call)
         return result
     worst = min(pods, key=lambda p: (p.ready, -p.total_restarts, p.name))
     container = labels.get("container")
@@ -191,7 +200,26 @@ def run_spine(
     ):
         if call("prometheus_query", {"query": query, "lookback": METRICS_LOOKBACK}).halt:
             return result
+    _context(target, call)
     return result
+
+
+CONTEXT_AUTOSCALERS = ("HorizontalPodAutoscaler", "ScalingPolicy")  # ScalingPolicy: the platform's own autoscaler CRD
+
+
+def _context(target: Target, call) -> None:
+    """What changed, what scales the workload, what admits traffic to it (agent v2)."""
+    ns = target.namespace
+    if ns is None:
+        return
+    steps: list[tuple[str, dict]] = [("list_recent_deploys", {"namespace": ns})]
+    if target.kind in ("Service", "Deployment"):
+        steps += [("list_resources", {"kind": k, "namespace": ns}) for k in CONTEXT_AUTOSCALERS]
+    if target.kind == "Service":
+        steps.append(("list_resources", {"kind": "NetworkPolicy", "namespace": ns}))
+    for tool, args in steps:
+        if call(tool, args).halt:
+            return
 
 
 def _regex_escape(name: str) -> str:

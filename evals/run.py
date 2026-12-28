@@ -16,7 +16,7 @@ import statistics
 import sys
 
 from agent.loop import Limits
-from agent.version import BASELINE_VERSION
+from agent.version import BASELINE_VERSION, spine_fingerprint
 from evals import gate
 from evals.baseline_run import AgentStats, agent_stats, p95
 from evals.fault_library import FAULT_CLASSES, library_stats
@@ -147,6 +147,10 @@ def stage5(m: dict[str, Metric]) -> bool:
 def stage4(m: dict[str, Metric]) -> bool:
     print("Stage 4: error taxonomy (spine replayed from faults/recorded/, no cluster)")
     recordings = load_recordings()
+    if not recordings:
+        print(f"  no recordings made by the current spine ({spine_fingerprint()}): record them with")
+        print("  python -m faults run --all --spine (or an --agent run); the gated Stage 4 metrics are missing")
+        return False
     bad = fidelity(recordings)
     print(f"  replay fidelity (recorded calls reproduced) : {len(recordings) - len(bad)}/{len(recordings)}")
     for fault in bad:
