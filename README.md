@@ -47,6 +47,12 @@ doesn't change when the order of hypotheses is reversed (15/15).
 on purpose, the retry policy recovers 97.1% of the evidence (65.9% without it),
 and PERMANENT errors are never retried (0 of 4).
 
+**CI gate:** a deliberate regression, retrying PERMANENT tool errors
+([PR #1](https://github.com/boyanglineu-prog/k8s-incident-agent-evals/pull/1)), was blocked
+([failed run](https://github.com/boyanglineu-prog/k8s-incident-agent-evals/actions/runs/52433351791)).
+It was caught twice. The unit tests for the retry rule failed in CI, and the eval gate flagged
+`stage4.permanent_retried: 0 -> 4` and lower evidence recovery against `evals/baseline.json`.
+
 **Tool calls:** 88.0% of v2's tool calls pass schema validation (v0: 94.9%). The
 invalid ones are rejected before they run, and the model is told why.
 
