@@ -1,0 +1,789 @@
+{
+  "fault_id": "quota-001",
+  "started_at": "2026-12-28T03:10:21.094192+00:00",
+  "injected_at": "2026-12-28T03:10:21.435969+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-28T03:11:47.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 146,
+  "investigation": {
+    "kind": "agent",
+    "version": "v1.1",
+    "fingerprint": "03a6a07f3b08",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Service inference/model-server has no running endpoints because its Deployment (inference/model-server) cannot create pods. Specifically, the ReplicaSet fails to create new pods with the error: 'exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi'. The memory request specified in the Deployment's container spec (768Mi) combined with the existing memory requests in the namespace from other pods (512Mi by sentiment-api) exceeds the ResourceQuota limit of 1Gi set on the inference namespace. As a result, all synthetic and incoming requests to model-server fail, triggering the PatientServiceFailing alert.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server requests 768Mi of memory for its container, but the ResourceQuota inference/inference-memory limits total memory requests in the namespace to 1Gi, and another pod (sentiment-api) is already using 512Mi, making the total requested memory exceed the quota and preventing the model-server pod from being created.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E4",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 9.39,
+        "usage": {
+          "input_tokens": 16110,
+          "output_tokens": 407
+        },
+        "cost_usd": 0.0058505,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 11 event(s)\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-4ctdf\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-ttskw\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-tvqkc\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-gk2b8\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-zsnxq\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-9zk7d\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning Unhealthy Pod/model-server-57b77fcbd7-zgq8d: Readiness probe failed: Get \"http://10.244.1.228:8000/health\": dial tcp 10.244.1.228:8000: connect: connection refused\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-hcxtx\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-f56sx\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-fxgsk\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi\n2026-12-28T03:11:31Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7 (x13): (combined from similar events): Error creating: pods \"model-server-57b77fcbd7-stm6k\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": "model-server",
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/model-server: revision 53, replicas desired=1 updated=0 ready=0 available=0\n  last rollout activity 2026-12-28T03:07:52Z (4m ago): NewReplicaSetAvailable\n  condition Available=False MinimumReplicasUnavailable: Deployment does not have minimum availability.\n  no new revisions in window; revision 53 created 2026-12-26T16:46:06Z (34h ago)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ResourceQuota",
+              "name": "inference-memory",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ResourceQuota\nmetadata:\n  creationTimestamp: '2026-12-28T03:10:21+00:00'\n  labels:\n    faults.agent-eval/id: quota-001\n  name: inference-memory\n  namespace: inference\nstatus:\n  hard:\n    requests.memory: 1Gi\n  used:\n    requests.memory: 512Mi\nspec:\n  hard:\n    requests.memory: 1Gi\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-zhnvj: Running, ready 1/1, restarts 0; age 8m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '53'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 76\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:13:15+00:00'\n    lastUpdateTime: '2026-12-28T03:07:52+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T03:10:26+00:00'\n    lastUpdateTime: '2026-12-28T03:10:26+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-28T03:10:26+00:00'\n    lastUpdateTime: '2026-12-28T03:10:26+00:00'\n    message: 'pods \"model-server-57b77fcbd7-4ctdf\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi,\n      used: requests.memory=1280Mi, limited: requests.memory=1Gi'\n    reason: FailedCreate\n    status: 'True'\n    type: ReplicaFailure\n  observedGeneration: 76\n  terminatingReplicas: 0\n  unavailableReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.731,
+            "usage": {
+              "input_tokens": 4632,
+              "output_tokens": 67
+            },
+            "text": "",
+            "tool_calls": [
+              "list_recent_deploys",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.63,
+            "usage": {
+              "input_tokens": 5032,
+              "output_tokens": 52
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.343,
+            "usage": {
+              "input_tokens": 6446,
+              "output_tokens": 288
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The PatientServiceFailing alert fired because all requests to the inference/model-server service failed as there were no running pods. The Deployment model-server specifies a container memory request of 768Mi and uses a rolling update strategy (maxSurge 25%), which requires additional pods to be created. A newly introduced ResourceQuota named inference-memory in the inference namespace limits total memory requests to 1Gi. When the ReplicaSet attempts to create new pods, the total requested memory exceeds the 1Gi quota limit (e.g., trying to request 768Mi while 512Mi or more is already used), leading to Repeated FailedCreate events and preventing any pods from being scheduled or running.",
+          "hypotheses": [
+            {
+              "cause": "ResourceQuota inference/inference-memory enforces a hard memory request limit of 1Gi, but Deployment inference/model-server requests 768Mi per pod and uses a rolling update strategy with maxSurge 25%, causing new pod creation during updates/restarts to exceed the namespace quota and fail with 'exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi'.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E5",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 12.08,
+        "usage": {
+          "input_tokens": 15993,
+          "output_tokens": 430
+        },
+        "cost_usd": 0.0058728999999999995,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 11 event(s)\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-4ctdf\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-ttskw\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-tvqkc\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-gk2b8\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-zsnxq\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-9zk7d\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning Unhealthy Pod/model-server-57b77fcbd7-zgq8d: Readiness probe failed: Get \"http://10.244.1.228:8000/health\": dial tcp 10.244.1.228:8000: connect: connection refused\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-hcxtx\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-f56sx\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-fxgsk\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi\n2026-12-28T03:12:53Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7 (x14): (combined from similar events): Error creating: pods \"model-server-57b77fcbd7-scbzv\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ResourceQuota",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ResourceQuota in inference: 1\n- inference-memory: requests.memory 512Mi/1Gi; age 2m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": "model-server",
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/model-server: revision 53, replicas desired=1 updated=0 ready=0 available=0\n  last rollout activity 2026-12-28T03:07:52Z (5m ago): NewReplicaSetAvailable\n  condition Available=False MinimumReplicasUnavailable: Deployment does not have minimum availability.\n  no new revisions in window; revision 53 created 2026-12-26T16:46:06Z (34h ago)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ResourceQuota",
+              "name": "inference-memory",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ResourceQuota\nmetadata:\n  creationTimestamp: '2026-12-28T03:10:21+00:00'\n  labels:\n    faults.agent-eval/id: quota-001\n  name: inference-memory\n  namespace: inference\nstatus:\n  hard:\n    requests.memory: 1Gi\n  used:\n    requests.memory: 512Mi\nspec:\n  hard:\n    requests.memory: 1Gi\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '53'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 76\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:13:15+00:00'\n    lastUpdateTime: '2026-12-28T03:07:52+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T03:10:26+00:00'\n    lastUpdateTime: '2026-12-28T03:10:26+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-28T03:10:26+00:00'\n    lastUpdateTime: '2026-12-28T03:10:26+00:00'\n    message: 'pods \"model-server-57b77fcbd7-4ctdf\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi,\n      used: requests.memory=1280Mi, limited: requests.memory=1Gi'\n    reason: FailedCreate\n    status: 'True'\n    type: ReplicaFailure\n  observedGeneration: 76\n  terminatingReplicas: 0\n  unavailableReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.512,
+            "usage": {
+              "input_tokens": 4632,
+              "output_tokens": 59
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_recent_deploys"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.596,
+            "usage": {
+              "input_tokens": 4928,
+              "output_tokens": 61
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.406,
+            "usage": {
+              "input_tokens": 6433,
+              "output_tokens": 310
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The PatientServiceFailing alert fired because all synthetic requests to the model-server Service were failing. Investigation revealed that the model-server Deployment has 0 ready replicas and cannot create new pods. Specifically, Kubernetes events and Deployment conditions show that creating new pods fails with a ResourceQuota violation: pods require 768Mi of memory request, but the namespace inference has a memory request quota hard limit of 1Gi, of which 512Mi is already consumed by the running sentiment-api pod. As a result, no pods can be scheduled or run for the model-server service.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server cannot create pods because the memory requested by its container (768Mi) exceeds the remaining memory quota in the ResourceQuota inference/inference-memory (hard limit: 1Gi, currently used: 512Mi by the sentiment-api pod), causing ReplicaFailure and zero available endpoints for Service inference/model-server.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E3",
+                "E6",
+                "E7",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v1.1",
+          "fingerprint": "03a6a07f3b08"
+        },
+        "wall_s": 24.06,
+        "usage": {
+          "input_tokens": 37581,
+          "output_tokens": 476
+        },
+        "cost_usd": 0.0124643,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 11 event(s)\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-4ctdf\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-ttskw\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-tvqkc\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-gk2b8\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-zsnxq\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:26Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-9zk7d\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning Unhealthy Pod/model-server-57b77fcbd7-zgq8d: Readiness probe failed: Get \"http://10.244.1.228:8000/health\": dial tcp 10.244.1.228:8000: connect: connection refused\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-hcxtx\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-f56sx\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=1280Mi, limited: requests.memory=1Gi\n2026-12-28T03:10:27Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-fxgsk\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi\n2026-12-28T03:12:53Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7 (x14): (combined from similar events): Error creating: pods \"model-server-57b77fcbd7-scbzv\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi, used: requests.memory=512Mi, limited: requests.memory=1Gi",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ResourceQuota",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ResourceQuota in inference: 1\n- inference-memory: requests.memory 512Mi/1Gi; age 2m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/1; PROBLEM Available=False(MinimumReplicasUnavailable), ReplicaFailure=True(FailedCreate); age 2d\n- sentiment-api: ready 1/1; age 2d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E5",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": "model-server",
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/model-server: revision 53, replicas desired=1 updated=0 ready=0 available=0\n  last rollout activity 2026-12-28T03:07:52Z (5m ago): NewReplicaSetAvailable\n  condition Available=False MinimumReplicasUnavailable: Deployment does not have minimum availability.\n  no new revisions in window; revision 53 created 2026-12-26T16:46:06Z (34h ago)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E6",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '53'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 76\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-27T22:13:15+00:00'\n    lastUpdateTime: '2026-12-28T03:07:52+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T03:10:26+00:00'\n    lastUpdateTime: '2026-12-28T03:10:26+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-28T03:10:26+00:00'\n    lastUpdateTime: '2026-12-28T03:10:26+00:00'\n    message: 'pods \"model-server-57b77fcbd7-4ctdf\" is forbidden: exceeded quota: inference-memory, requested: requests.memory=768Mi,\n      used: requests.memory=1280Mi, limited: requests.memory=1Gi'\n    reason: FailedCreate\n    status: 'True'\n    type: ReplicaFailure\n  observedGeneration: 76\n  terminatingReplicas: 0\n  unavailableReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E7",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ResourceQuota",
+              "name": "inference-memory",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ResourceQuota\nmetadata:\n  creationTimestamp: '2026-12-28T03:10:21+00:00'\n  labels:\n    faults.agent-eval/id: quota-001\n  name: inference-memory\n  namespace: inference\nstatus:\n  hard:\n    requests.memory: 1Gi\n  used:\n    requests.memory: 512Mi\nspec:\n  hard:\n    requests.memory: 1Gi\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-zhnvj: Running, ready 1/1, restarts 0; age 9m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-86968c9cf7-zhnvj",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-28T03:04:22+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 86968c9cf7\n  name: sentiment-api-86968c9cf7-zhnvj\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-86968c9cf7\n    uid: 3e26ae6e-6ba8-41f4-a649-929b6b462d91\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-28T03:04:22+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-28T03:04:22+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-28T03:04:33+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastTransitionTime: '2026-12-28T03:04:33+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-28T03:04:22+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://6e9fb7e584787a3f1960bdbbf3664aaae86208feca20d076af101a90468692ff\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState: {}\n    name: sentiment-api\n    ready: true\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 0\n    started: true\n    state:\n      running:\n        startedAt: '2026-12-28T03:04:22+00:00'\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-mzsvq\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.245\n  podIPs:\n  - ip: 10.244.1.245\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-28T03:04:22+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-mzsvq\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-mzsvq\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E3",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E4",
+            "problems": null
+          },
+          {
+            "tool": "list_recent_deploys",
+            "valid": true,
+            "evidence_id": "E5",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E6",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.984,
+            "usage": {
+              "input_tokens": 4632,
+              "output_tokens": 45
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.403,
+            "usage": {
+              "input_tokens": 4847,
+              "output_tokens": 66
+            },
+            "text": "",
+            "tool_calls": [
+              "list_recent_deploys",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.59,
+            "usage": {
+              "input_tokens": 6357,
+              "output_tokens": 31
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 0.527,
+            "usage": {
+              "input_tokens": 6555,
+              "output_tokens": 22
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 0.82,
+            "usage": {
+              "input_tokens": 6662,
+              "output_tokens": 45
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 5,
+            "latency_s": 1.428,
+            "usage": {
+              "input_tokens": 8528,
+              "output_tokens": 267
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T03:15:09.240165+00:00"
+}
