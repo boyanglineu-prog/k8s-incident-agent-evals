@@ -83,6 +83,7 @@ Newest section last. Add an entry whenever a bug is found (see CLAUDE.md), inclu
 - **`evals.label` prompt has no line editing**: arrow keys typed into the note show up as `^[[D` (one note is garbled). `import readline` would fix it.
 - **Unused `failed` status** in `ingest/schema.sql`.
 - **Prometheus operator liveness timeout** is tight under node load.
+- **v2 tool-call validity fell to 88.7%** (220/248; v0 95.4%, v1 93.4%) (2026-12-28): 28 invalid calls, 27 of them `list_resources`: 16 kind not in the enum, 7 namespace not on the allowlist, 4 scope (namespace given for Node, missing for PVC). Likely cause: the v2 checklist names kinds the tool lacks (endpoints, ConfigMap, CoreDNS in kube-system), so the model asks for them. Not confirmed: **a rejected call's arguments are not recorded** (`model_calls` keeps tool, valid, problems; no args, no evidence entry), so the exact kinds asked for are lost. Fix: record args of rejected calls; then either add the kinds or reword the prompt (a v2.1).
 
 ## Not bugs, but findings (agent quality, for the improvement round)
 

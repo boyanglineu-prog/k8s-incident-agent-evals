@@ -1,0 +1,627 @@
+{
+  "fault_id": "benign-traffic-burst-001",
+  "started_at": "2026-12-28T19:52:38.410625+00:00",
+  "injected_at": "2026-12-28T19:52:38.692092+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubeHpaMaxedOut",
+      "container": "kube-state-metrics",
+      "endpoint": "http",
+      "horizontalpodautoscaler": "sentiment-api",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "HPA inference/sentiment-api has been running at max replicas for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubehpamaxedout",
+      "summary": "HPA is running at max replicas"
+    },
+    "startsAt": "2026-12-28T19:53:36.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "e6f5ae7449debbd1"
+  },
+  "seconds_to_alert": 121,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2",
+    "fingerprint": "b6e2c27513c2",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeHpaMaxedOut",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "horizontalpodautoscaler": "sentiment-api",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "HPA inference/sentiment-api has been running at max replicas for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubehpamaxedout",
+            "summary": "HPA is running at max replicas"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "no_fault_found",
+          "summary": "The alert KubeHpaMaxedOut fired because the HorizontalPodAutoscaler for sentiment-api in the inference namespace reached its configured maximum replica limit (`maxReplicas: 2`) while processing traffic. The HPA is functioning correctly as designed: CPU utilization is high (average utilization ~265% against a target of 70%), but the deployment has correctly scaled up to its allowed maximum replicas (2). There is no underlying fault or system misconfiguration; the workload is simply hitting its configured scaling ceiling due to high demand.",
+          "hypotheses": [
+            {
+              "cause": "HorizontalPodAutoscaler inference/sentiment-api has its maxReplicas set to 2, which matches its current replica count while traffic and CPU utilization remain high (average utilization is 265% against a target of 70%), causing the HPA maxed-out alert to fire as designed due to high workload demand reaching the configured upper limit.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E5",
+                "E7"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 5.83,
+        "usage": {
+          "input_tokens": 29246,
+          "output_tokens": 274
+        },
+        "cost_usd": 0.0094588,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "HorizontalPodAutoscaler inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: HorizontalPodAutoscaler\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 22\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-26T16:10:57+00:00'\n    message: recent recommendations were higher than current one, applying the highest recent recommendation\n    reason: ScaleDownStabilized\n    status: 'True'\n    type: AbleToScale\n  - lastTransitionTime: '2026-12-28T09:25:17+00:00'\n    message: the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)\n    reason: ValidMetricFound\n    status: 'True'\n    type: ScalingActive\n  - lastTransitionTime: '2026-12-28T19:52:54+00:00'\n    message: the desired replica count is more than the maximum replica count\n    reason: TooManyReplicas\n    status: 'True'\n    type: ScalingLimited\n  - lastTransitionTime: '2026-12-26T04:47:23+00:00'\n    message: the HPA controller did not scale the workload to zero\n    reason: NotScaledToZero\n    status: 'False'\n    type: ScaledToZero\n  currentMetrics:\n  - resource:\n      current:\n        averageUtilization: 265\n        averageValue: 662m\n      name: cpu\n    type: Resource\n  currentReplicas: 2\n  desiredReplicas: 2\n  lastScaleTime: '2026-12-28T19:52:54+00:00'\n  observedGeneration: 22\nspec:\n  maxReplicas: 2\n  metrics:\n  - resource:\n      name: cpu\n      target:\n        averageUtilization: 70\n        type: Utilization\n    type: Resource\n  minReplicas: 1\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: sentiment-api\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-86968c9cf7-js7zj",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-86968c9cf7-js7zj, last 200 line(s):\n[... 6714 earlier characters omitted ...]\n918Z INFO:     10.244.1.28:45186 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.147483543Z INFO:     10.244.1.28:45204 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.190946043Z INFO:     10.244.1.28:45212 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.297751918Z INFO:     10.244.1.28:54934 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.361771501Z INFO:     10.244.1.28:54944 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.430034085Z INFO:     10.244.1.28:54970 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.670494710Z INFO:     10.244.1.28:55008 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.677828043Z INFO:     10.244.1.16:55652 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.854492501Z INFO:     10.244.1.28:55042 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.872123168Z INFO:     10.244.1.28:55048 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:27.969198710Z INFO:     10.244.1.28:55056 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.088339168Z INFO:     10.244.1.28:55086 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.167507293Z INFO:     10.244.1.28:55098 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.255631335Z INFO:     10.244.1.28:55112 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.288626752Z INFO:     10.244.1.28:55120 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.437407043Z INFO:     10.244.1.28:55130 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.440487168Z INFO:     10.244.1.28:55144 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.504439210Z INFO:     10.244.1.28:55166 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.632351335Z INFO:     10.244.1.28:55186 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.638597169Z INFO:     10.244.1.28:55180 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.703201835Z INFO:     10.244.1.28:55190 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:28.897711669Z INFO:     10.244.1.28:55230 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.000195585Z INFO:     10.244.1.28:55248 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.137997335Z INFO:     10.244.1.28:55266 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.149757502Z INFO:     10.244.1.28:55282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.333625086Z INFO:     10.244.1.28:55292 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.347522502Z INFO:     10.244.1.28:55296 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.463409586Z INFO:     10.244.1.28:55302 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.463593544Z INFO:     10.244.1.28:55318 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.488805336Z INFO:     10.244.1.1:60558 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.574470752Z INFO:     10.244.1.28:55328 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:29.644501586Z INFO:     10.244.1.28:55342 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.121521253Z INFO:     10.244.1.28:55386 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.122301961Z INFO:     10.244.1.1:60568 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.124226711Z INFO:     10.244.1.28:55384 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.292509628Z INFO:     10.244.1.28:55416 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.363942628Z INFO:     10.244.1.28:55424 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.442858669Z INFO:     10.244.1.28:55432 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.537705586Z INFO:     10.244.1.28:55446 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.565748419Z INFO:     10.244.1.28:55450 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.978172920Z INFO:     10.244.1.28:55490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.028991711Z INFO:     10.244.1.28:55494 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.115721628Z INFO:     10.244.1.28:55526 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.273583211Z INFO:     10.244.1.28:55542 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.274924086Z INFO:     10.244.1.28:55546 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.472049878Z INFO:     10.244.1.28:55564 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.550257462Z INFO:     10.244.1.28:55586 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.659640712Z INFO:     10.244.1.28:55614 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.670425795Z INFO:     10.244.1.28:55602 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.821500587Z INFO:     10.244.1.28:55624 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.892428628Z INFO:     10.244.1.28:55632 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.032331795Z INFO:     10.244.1.28:55650 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.036068087Z INFO:     10.244.1.28:55662 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.160907795Z INFO:     10.244.1.28:55666 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.164984670Z INFO:     10.244.1.28:55676 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.309578087Z INFO:     10.244.1.28:55690 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.547819004Z INFO:     10.244.1.28:55722 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.548346212Z INFO:     10.244.1.28:55714 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.666962379Z INFO:     10.244.1.28:55740 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.772889170Z INFO:     10.244.1.28:55754 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.845198046Z INFO:     10.244.1.28:55766 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.971897712Z INFO:     10.244.1.28:55792 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.972091046Z INFO:     10.244.1.28:55800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.085078754Z INFO:     10.244.1.28:55814 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.161752337Z INFO:     10.244.1.28:55822 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.190385629Z INFO:     10.244.1.28:55838 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.358494421Z INFO:     10.244.1.28:55854 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.377658879Z INFO:     10.244.1.28:55870 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.475204296Z INFO:     10.244.1.28:55872 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.543916046Z INFO:     10.244.1.28:55880 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.601540963Z INFO:     10.244.1.28:55882 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.810987046Z INFO:     10.244.1.28:55930 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.959199838Z INFO:     10.244.1.28:55932 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.032247213Z INFO:     10.244.1.28:55948 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.098290963Z INFO:     10.244.1.28:55964 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.320116421Z INFO:     10.244.1.28:56012 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.556558588Z INFO:     10.244.1.28:56060 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.894175171Z INFO:     10.244.1.28:56092 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.963579963Z INFO:     10.244.1.28:56108 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.064528297Z INFO:     10.244.1.28:56134 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.120011422Z INFO:     10.244.1.1:60582 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.144334963Z INFO:     10.244.1.28:56144 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.190842713Z INFO:     10.244.1.28:56154 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.285423005Z INFO:     10.244.1.28:56184 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.351663338Z INFO:     10.244.1.28:56198 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.436634547Z INFO:     10.244.1.28:56224 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.518731547Z INFO:     10.244.1.28:56246 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.348100589Z INFO:     10.244.1.28:56318 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.424907339Z INFO:     10.244.1.28:56324 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.488984422Z INFO:     10.244.1.28:56342 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.574544089Z INFO:     10.244.1.28:56348 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.772729422Z INFO:     10.244.1.28:56384 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.774129089Z INFO:     10.244.1.28:56370 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.009778131Z INFO:     10.244.1.28:56422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.185966214Z INFO:     10.244.1.28:56474 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.328276339Z INFO:     10.244.1.28:56476 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.360395381Z INFO:     10.244.1.28:56488 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.454780714Z INFO:     10.244.1.28:57610 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.537193214Z INFO:     10.244.1.28:57624 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.635870923Z INFO:     10.244.1.28:57634 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.679624756Z INFO:     10.244.1.28:57648 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.891571090Z INFO:     10.244.1.28:57678 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.956092381Z INFO:     10.244.1.28:57686 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.047509590Z INFO:     10.244.1.28:57688 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.086935506Z INFO:     10.244.1.28:57690 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.191694340Z INFO:     10.244.1.28:57706 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.341691340Z INFO:     10.244.1.28:57740 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.344589173Z INFO:     10.244.1.28:57724 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.433566757Z INFO:     10.244.1.28:57742 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.545727965Z INFO:     10.244.1.28:57764 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.548493215Z INFO:     10.244.1.28:57776 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.664756215Z INFO:     10.244.1.28:57784 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.667699465Z INFO:     10.244.1.28:57796 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.773143423Z INFO:     10.244.1.28:57800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.933036382Z INFO:     10.244.1.28:57820 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.964403090Z INFO:     10.244.1.28:57832 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.157484215Z INFO:     10.244.1.28:57856 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.157735549Z INFO:     10.244.1.28:57848 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.274496799Z INFO:     10.244.1.28:57864 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.343062882Z INFO:     10.244.1.28:57884 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.443130049Z INFO:     10.244.1.28:57890 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.456843340Z INFO:     10.244.1.28:57902 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.547668174Z INFO:     10.244.1.28:57912 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.595218507Z INFO:     10.244.1.28:57918 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.687598549Z INFO:     10.244.1.28:57936 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.891786924Z INFO:     10.244.1.28:57964 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.967339216Z INFO:     10.244.1.28:57988 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.057190257Z INFO:     10.244.1.28:57998 - \"POST /predict HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-js7zj|sentiment-api-86968c9cf7-wnbkd\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-js7zj\"} => last=356257792 min=323223552 max=356257792 points=61 | 18:54=331481088 19:00=330493952 19:06=331894784 19:12=330690560 19:18=330723328 19:24=330723328 19:30=330817536 19:36=323555328 19:42=330842112 19:48=330817536 19:54=356257792 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-wnbkd\"} => last=322916352 min=322916352 max=343166976 points=2 | 19:53=343166976 19:54=322916352 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-js7zj|sentiment-api-86968c9cf7-wnbkd\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-js7zj\"} => last=0.2977 min=0.0185 max=0.2977 points=61 | 18:54=0.06451 19:00=0.04581 19:06=0.04506 19:12=0.05266 19:18=0.06054 19:24=0.05699 19:30=0.05801 19:36=0.04552 19:42=0.04864 19:48=0.04168 19:54=0.2977 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-wnbkd\"} => last=0.2479 min=0.1029 max=0.2479 points=2 | 19:53=0.1029 19:54=0.2479 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '119'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 232\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 2\n  conditions:\n  - lastTransitionTime: '2026-12-28T19:34:03+00:00'\n    lastUpdateTime: '2026-12-28T19:38:30+00:00'\n    message: ReplicaSet \"sentiment-api-86968c9cf7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T19:53:04+00:00'\n    lastUpdateTime: '2026-12-28T19:53:04+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 232\n  readyReplicas: 2\n  replicas: 2\n  terminatingReplicas: 0\n  updatedReplicas: 2\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.895,
+            "usage": {
+              "input_tokens": 14154,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.708,
+            "usage": {
+              "input_tokens": 15092,
+              "output_tokens": 244
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeHpaMaxedOut",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "horizontalpodautoscaler": "sentiment-api",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "HPA inference/sentiment-api has been running at max replicas for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubehpamaxedout",
+            "summary": "HPA is running at max replicas"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "no_fault_found",
+          "summary": "The HPA sentiment-api is running at its configured maxReplicas (2) because the application is receiving normal load/traffic resulting in high CPU utilization (265% average utilization against a target of 70%). The HPA is correctly limited by its maximum replica count configuration (maxReplicas: 2), and the system is working as designed under the current configuration limits.",
+          "hypotheses": [
+            {
+              "cause": "HorizontalPodAutoscaler inference/sentiment-api has maxReplicas set to 2, which matches currentReplicas and desiredReplicas, while CPU utilization is high (265% vs 70% target) because demand exceeds the provisioned capacity limit.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 3.57,
+        "usage": {
+          "input_tokens": 14154,
+          "output_tokens": 186
+        },
+        "cost_usd": 0.0047112,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "HorizontalPodAutoscaler inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: HorizontalPodAutoscaler\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 22\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-26T16:10:57+00:00'\n    message: recent recommendations were higher than current one, applying the highest recent recommendation\n    reason: ScaleDownStabilized\n    status: 'True'\n    type: AbleToScale\n  - lastTransitionTime: '2026-12-28T09:25:17+00:00'\n    message: the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)\n    reason: ValidMetricFound\n    status: 'True'\n    type: ScalingActive\n  - lastTransitionTime: '2026-12-28T19:52:54+00:00'\n    message: the desired replica count is more than the maximum replica count\n    reason: TooManyReplicas\n    status: 'True'\n    type: ScalingLimited\n  - lastTransitionTime: '2026-12-26T04:47:23+00:00'\n    message: the HPA controller did not scale the workload to zero\n    reason: NotScaledToZero\n    status: 'False'\n    type: ScaledToZero\n  currentMetrics:\n  - resource:\n      current:\n        averageUtilization: 265\n        averageValue: 662m\n      name: cpu\n    type: Resource\n  currentReplicas: 2\n  desiredReplicas: 2\n  lastScaleTime: '2026-12-28T19:52:54+00:00'\n  observedGeneration: 22\nspec:\n  maxReplicas: 2\n  metrics:\n  - resource:\n      name: cpu\n      target:\n        averageUtilization: 70\n        type: Utilization\n    type: Resource\n  minReplicas: 1\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: sentiment-api\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-86968c9cf7-js7zj",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-86968c9cf7-js7zj, last 200 line(s):\n[... 6709 earlier characters omitted ...]\n48419Z INFO:     10.244.1.28:55450 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:30.978172920Z INFO:     10.244.1.28:55490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.028991711Z INFO:     10.244.1.28:55494 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.115721628Z INFO:     10.244.1.28:55526 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.273583211Z INFO:     10.244.1.28:55542 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.274924086Z INFO:     10.244.1.28:55546 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.472049878Z INFO:     10.244.1.28:55564 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.550257462Z INFO:     10.244.1.28:55586 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.659640712Z INFO:     10.244.1.28:55614 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.670425795Z INFO:     10.244.1.28:55602 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.821500587Z INFO:     10.244.1.28:55624 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:31.892428628Z INFO:     10.244.1.28:55632 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.032331795Z INFO:     10.244.1.28:55650 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.036068087Z INFO:     10.244.1.28:55662 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.160907795Z INFO:     10.244.1.28:55666 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.164984670Z INFO:     10.244.1.28:55676 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.309578087Z INFO:     10.244.1.28:55690 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.547819004Z INFO:     10.244.1.28:55722 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.548346212Z INFO:     10.244.1.28:55714 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.666962379Z INFO:     10.244.1.28:55740 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.772889170Z INFO:     10.244.1.28:55754 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.845198046Z INFO:     10.244.1.28:55766 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.971897712Z INFO:     10.244.1.28:55792 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:32.972091046Z INFO:     10.244.1.28:55800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.085078754Z INFO:     10.244.1.28:55814 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.161752337Z INFO:     10.244.1.28:55822 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.190385629Z INFO:     10.244.1.28:55838 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.358494421Z INFO:     10.244.1.28:55854 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.377658879Z INFO:     10.244.1.28:55870 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.475204296Z INFO:     10.244.1.28:55872 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.543916046Z INFO:     10.244.1.28:55880 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.601540963Z INFO:     10.244.1.28:55882 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.810987046Z INFO:     10.244.1.28:55930 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.959199838Z INFO:     10.244.1.28:55932 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.032247213Z INFO:     10.244.1.28:55948 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.098290963Z INFO:     10.244.1.28:55964 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.320116421Z INFO:     10.244.1.28:56012 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.556558588Z INFO:     10.244.1.28:56060 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.894175171Z INFO:     10.244.1.28:56092 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.963579963Z INFO:     10.244.1.28:56108 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.064528297Z INFO:     10.244.1.28:56134 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.120011422Z INFO:     10.244.1.1:60582 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.144334963Z INFO:     10.244.1.28:56144 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.190842713Z INFO:     10.244.1.28:56154 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.285423005Z INFO:     10.244.1.28:56184 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.351663338Z INFO:     10.244.1.28:56198 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.436634547Z INFO:     10.244.1.28:56224 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.518731547Z INFO:     10.244.1.28:56246 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.348100589Z INFO:     10.244.1.28:56318 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.424907339Z INFO:     10.244.1.28:56324 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.488984422Z INFO:     10.244.1.28:56342 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.574544089Z INFO:     10.244.1.28:56348 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.772729422Z INFO:     10.244.1.28:56384 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.774129089Z INFO:     10.244.1.28:56370 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.009778131Z INFO:     10.244.1.28:56422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.185966214Z INFO:     10.244.1.28:56474 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.328276339Z INFO:     10.244.1.28:56476 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.360395381Z INFO:     10.244.1.28:56488 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.454780714Z INFO:     10.244.1.28:57610 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.537193214Z INFO:     10.244.1.28:57624 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.635870923Z INFO:     10.244.1.28:57634 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.679624756Z INFO:     10.244.1.28:57648 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.891571090Z INFO:     10.244.1.28:57678 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.956092381Z INFO:     10.244.1.28:57686 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.047509590Z INFO:     10.244.1.28:57688 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.086935506Z INFO:     10.244.1.28:57690 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.191694340Z INFO:     10.244.1.28:57706 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.341691340Z INFO:     10.244.1.28:57740 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.344589173Z INFO:     10.244.1.28:57724 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.433566757Z INFO:     10.244.1.28:57742 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.545727965Z INFO:     10.244.1.28:57764 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.548493215Z INFO:     10.244.1.28:57776 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.664756215Z INFO:     10.244.1.28:57784 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.667699465Z INFO:     10.244.1.28:57796 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.773143423Z INFO:     10.244.1.28:57800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.933036382Z INFO:     10.244.1.28:57820 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.964403090Z INFO:     10.244.1.28:57832 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.157484215Z INFO:     10.244.1.28:57856 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.157735549Z INFO:     10.244.1.28:57848 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.274496799Z INFO:     10.244.1.28:57864 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.343062882Z INFO:     10.244.1.28:57884 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.443130049Z INFO:     10.244.1.28:57890 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.456843340Z INFO:     10.244.1.28:57902 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.547668174Z INFO:     10.244.1.28:57912 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.595218507Z INFO:     10.244.1.28:57918 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.687598549Z INFO:     10.244.1.28:57936 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.891786924Z INFO:     10.244.1.28:57964 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.967339216Z INFO:     10.244.1.28:57988 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.057190257Z INFO:     10.244.1.28:57998 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.112069674Z INFO:     10.244.1.1:39284 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.170994132Z INFO:     10.244.1.28:58010 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.270590091Z INFO:     10.244.1.28:58016 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.367714424Z INFO:     10.244.1.28:58032 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.729820841Z INFO:     10.244.1.28:58082 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.730455716Z INFO:     10.244.1.28:58068 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.903000258Z INFO:     10.244.1.28:58096 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.034043591Z INFO:     10.244.1.28:58104 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.034698966Z INFO:     10.244.1.28:58108 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.078581716Z INFO:     10.244.1.7:39004 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.129743174Z INFO:     10.244.1.28:58128 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.340011841Z INFO:     10.244.1.28:58132 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.343471425Z INFO:     10.244.1.28:58144 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.161453550Z INFO:     10.244.1.28:58242 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.164023800Z INFO:     10.244.1.28:58236 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.478919008Z INFO:     10.244.1.28:58266 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.546316342Z INFO:     10.244.1.28:58280 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.708108134Z INFO:     10.244.1.28:58306 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:43.481758717Z INFO:     10.244.1.28:58338 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:43.546271342Z INFO:     10.244.1.28:58350 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.277681176Z INFO:     10.244.1.28:58428 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.437996884Z INFO:     10.244.1.28:58430 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.467479718Z INFO:     10.244.1.28:58440 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.554543843Z INFO:     10.244.1.28:58446 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.588891801Z INFO:     10.244.1.28:58448 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.728605093Z INFO:     10.244.1.28:58466 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.753999551Z INFO:     10.244.1.28:58470 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.832679635Z INFO:     10.244.1.28:58480 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.897912051Z INFO:     10.244.1.28:58490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.111347343Z INFO:     10.244.1.1:39292 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.284934260Z INFO:     10.244.1.28:58558 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.357198093Z INFO:     10.244.1.28:58582 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.430292968Z INFO:     10.244.1.28:58594 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.545558302Z INFO:     10.244.1.28:58606 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.553399677Z INFO:     10.244.1.28:58622 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.642702260Z INFO:     10.244.1.28:58632 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.752259968Z INFO:     10.244.1.28:58656 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.767428385Z INFO:     10.244.1.28:58668 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.867106510Z INFO:     10.244.1.28:58676 - \"POST /predict HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-js7zj|sentiment-api-86968c9cf7-wnbkd\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-js7zj\"} => last=344813568 min=323223552 max=344813568 points=61 | 18:54=331481088 19:00=330493952 19:06=331894784 19:12=330690560 19:18=330723328 19:24=330719232 19:30=330825728 19:36=323555328 19:42=330670080 19:48=330817536 19:54=344813568 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-wnbkd\"} => last=322916352 min=322916352 max=343166976 points=2 | 19:53=343166976 19:54=322916352 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-js7zj|sentiment-api-86968c9cf7-wnbkd\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-js7zj\"} => last=0.3352 min=0.01792 max=0.3352 points=61 | 18:54=0.06286 19:00=0.04581 19:06=0.04462 19:12=0.05266 19:18=0.06054 19:24=0.05644 19:30=0.05787 19:36=0.04552 19:42=0.04881 19:48=0.04168 19:54=0.3352 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-wnbkd\"} => last=0.2616 min=0.116 max=0.2616 points=2 | 19:53=0.116 19:54=0.2616 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.276,
+            "usage": {
+              "input_tokens": 14154,
+              "output_tokens": 186
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeHpaMaxedOut",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "horizontalpodautoscaler": "sentiment-api",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "HPA inference/sentiment-api has been running at max replicas for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubehpamaxedout",
+            "summary": "HPA is running at max replicas"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The HorizontalPodAutoscaler `inference/sentiment-api` is running at its maximum replica count (`maxReplicas: 2`) because CPU utilization has exceeded the 70% target (averaging around 265% utilization across the pods). The HPA is correctly functioning and active, but the configured `maxReplicas` limit is too low to absorb the current traffic load, triggering the KubeHpaMaxedOut alert.",
+          "hypotheses": [
+            {
+              "cause": "HorizontalPodAutoscaler inference/sentiment-api has maxReplicas set to 2, while traffic load requires higher concurrency, causing the HPA to run at its maximum replica limit (ScalingLimited / TooManyReplicas).",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E5",
+                "E7"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 13.02,
+        "usage": {
+          "input_tokens": 29250,
+          "output_tokens": 229
+        },
+        "cost_usd": 0.0093475,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "HorizontalPodAutoscaler inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: HorizontalPodAutoscaler\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 22\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-26T16:10:57+00:00'\n    message: recent recommendations were higher than current one, applying the highest recent recommendation\n    reason: ScaleDownStabilized\n    status: 'True'\n    type: AbleToScale\n  - lastTransitionTime: '2026-12-28T09:25:17+00:00'\n    message: the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)\n    reason: ValidMetricFound\n    status: 'True'\n    type: ScalingActive\n  - lastTransitionTime: '2026-12-28T19:52:54+00:00'\n    message: the desired replica count is more than the maximum replica count\n    reason: TooManyReplicas\n    status: 'True'\n    type: ScalingLimited\n  - lastTransitionTime: '2026-12-26T04:47:23+00:00'\n    message: the HPA controller did not scale the workload to zero\n    reason: NotScaledToZero\n    status: 'False'\n    type: ScaledToZero\n  currentMetrics:\n  - resource:\n      current:\n        averageUtilization: 265\n        averageValue: 662m\n      name: cpu\n    type: Resource\n  currentReplicas: 2\n  desiredReplicas: 2\n  lastScaleTime: '2026-12-28T19:52:54+00:00'\n  observedGeneration: 22\nspec:\n  maxReplicas: 2\n  metrics:\n  - resource:\n      name: cpu\n      target:\n        averageUtilization: 70\n        type: Utilization\n    type: Resource\n  minReplicas: 1\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: sentiment-api\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-86968c9cf7-js7zj",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-86968c9cf7-js7zj, last 200 line(s):\n[... 6712 earlier characters omitted ...]\n85629Z INFO:     10.244.1.28:55838 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.358494421Z INFO:     10.244.1.28:55854 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.377658879Z INFO:     10.244.1.28:55870 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.475204296Z INFO:     10.244.1.28:55872 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.543916046Z INFO:     10.244.1.28:55880 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.601540963Z INFO:     10.244.1.28:55882 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.810987046Z INFO:     10.244.1.28:55930 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:33.959199838Z INFO:     10.244.1.28:55932 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.032247213Z INFO:     10.244.1.28:55948 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.098290963Z INFO:     10.244.1.28:55964 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.320116421Z INFO:     10.244.1.28:56012 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.556558588Z INFO:     10.244.1.28:56060 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.894175171Z INFO:     10.244.1.28:56092 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:34.963579963Z INFO:     10.244.1.28:56108 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.064528297Z INFO:     10.244.1.28:56134 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.120011422Z INFO:     10.244.1.1:60582 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.144334963Z INFO:     10.244.1.28:56144 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.190842713Z INFO:     10.244.1.28:56154 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.285423005Z INFO:     10.244.1.28:56184 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.351663338Z INFO:     10.244.1.28:56198 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.436634547Z INFO:     10.244.1.28:56224 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:35.518731547Z INFO:     10.244.1.28:56246 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.348100589Z INFO:     10.244.1.28:56318 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.424907339Z INFO:     10.244.1.28:56324 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.488984422Z INFO:     10.244.1.28:56342 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.574544089Z INFO:     10.244.1.28:56348 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.772729422Z INFO:     10.244.1.28:56384 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:36.774129089Z INFO:     10.244.1.28:56370 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.009778131Z INFO:     10.244.1.28:56422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.185966214Z INFO:     10.244.1.28:56474 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.328276339Z INFO:     10.244.1.28:56476 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.360395381Z INFO:     10.244.1.28:56488 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.454780714Z INFO:     10.244.1.28:57610 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.537193214Z INFO:     10.244.1.28:57624 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.635870923Z INFO:     10.244.1.28:57634 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.679624756Z INFO:     10.244.1.28:57648 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.891571090Z INFO:     10.244.1.28:57678 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:37.956092381Z INFO:     10.244.1.28:57686 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.047509590Z INFO:     10.244.1.28:57688 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.086935506Z INFO:     10.244.1.28:57690 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.191694340Z INFO:     10.244.1.28:57706 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.341691340Z INFO:     10.244.1.28:57740 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.344589173Z INFO:     10.244.1.28:57724 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.433566757Z INFO:     10.244.1.28:57742 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.545727965Z INFO:     10.244.1.28:57764 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.548493215Z INFO:     10.244.1.28:57776 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.664756215Z INFO:     10.244.1.28:57784 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.667699465Z INFO:     10.244.1.28:57796 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.773143423Z INFO:     10.244.1.28:57800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.933036382Z INFO:     10.244.1.28:57820 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:38.964403090Z INFO:     10.244.1.28:57832 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.157484215Z INFO:     10.244.1.28:57856 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.157735549Z INFO:     10.244.1.28:57848 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.274496799Z INFO:     10.244.1.28:57864 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.343062882Z INFO:     10.244.1.28:57884 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.443130049Z INFO:     10.244.1.28:57890 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.456843340Z INFO:     10.244.1.28:57902 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.547668174Z INFO:     10.244.1.28:57912 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.595218507Z INFO:     10.244.1.28:57918 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.687598549Z INFO:     10.244.1.28:57936 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.891786924Z INFO:     10.244.1.28:57964 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:39.967339216Z INFO:     10.244.1.28:57988 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.057190257Z INFO:     10.244.1.28:57998 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.112069674Z INFO:     10.244.1.1:39284 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.170994132Z INFO:     10.244.1.28:58010 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.270590091Z INFO:     10.244.1.28:58016 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.367714424Z INFO:     10.244.1.28:58032 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.729820841Z INFO:     10.244.1.28:58082 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.730455716Z INFO:     10.244.1.28:58068 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:40.903000258Z INFO:     10.244.1.28:58096 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.034043591Z INFO:     10.244.1.28:58104 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.034698966Z INFO:     10.244.1.28:58108 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.078581716Z INFO:     10.244.1.7:39004 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.129743174Z INFO:     10.244.1.28:58128 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.340011841Z INFO:     10.244.1.28:58132 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:41.343471425Z INFO:     10.244.1.28:58144 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.161453550Z INFO:     10.244.1.28:58242 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.164023800Z INFO:     10.244.1.28:58236 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.478919008Z INFO:     10.244.1.28:58266 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.546316342Z INFO:     10.244.1.28:58280 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:42.708108134Z INFO:     10.244.1.28:58306 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:43.481758717Z INFO:     10.244.1.28:58338 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:43.546271342Z INFO:     10.244.1.28:58350 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.277681176Z INFO:     10.244.1.28:58428 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.437996884Z INFO:     10.244.1.28:58430 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.467479718Z INFO:     10.244.1.28:58440 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.554543843Z INFO:     10.244.1.28:58446 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.588891801Z INFO:     10.244.1.28:58448 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.728605093Z INFO:     10.244.1.28:58466 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.753999551Z INFO:     10.244.1.28:58470 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.832679635Z INFO:     10.244.1.28:58480 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:44.897912051Z INFO:     10.244.1.28:58490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.111347343Z INFO:     10.244.1.1:39292 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.284934260Z INFO:     10.244.1.28:58558 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.357198093Z INFO:     10.244.1.28:58582 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.430292968Z INFO:     10.244.1.28:58594 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.545558302Z INFO:     10.244.1.28:58606 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.553399677Z INFO:     10.244.1.28:58622 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.642702260Z INFO:     10.244.1.28:58632 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.752259968Z INFO:     10.244.1.28:58656 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.767428385Z INFO:     10.244.1.28:58668 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.867106510Z INFO:     10.244.1.28:58676 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:45.956453093Z INFO:     10.244.1.28:58694 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:46.605763385Z INFO:     10.244.1.28:58768 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:46.856997469Z INFO:     10.244.1.28:58808 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:46.920831302Z INFO:     10.244.1.28:58828 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:46.987994802Z INFO:     10.244.1.28:58838 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.051562927Z INFO:     10.244.1.28:58876 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.354668344Z INFO:     10.244.1.28:50684 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.359382552Z INFO:     10.244.1.28:50694 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.528624553Z INFO:     10.244.1.28:50704 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.532933428Z INFO:     10.244.1.28:50696 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.653881594Z INFO:     10.244.1.28:50718 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.654390344Z INFO:     10.244.1.28:50728 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.769535344Z INFO:     10.244.1.16:35424 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.848826344Z INFO:     10.244.1.28:50730 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:47.912244719Z INFO:     10.244.1.28:50754 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:48.617393303Z INFO:     10.244.1.28:50826 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:48.696964886Z INFO:     10.244.1.28:50852 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:48.786091136Z INFO:     10.244.1.28:50888 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:48.867931886Z INFO:     10.244.1.28:50896 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:48.958338095Z INFO:     10.244.1.28:50918 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:49.041959428Z INFO:     10.244.1.28:50938 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:49.151597262Z INFO:     10.244.1.28:50950 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:49.166189053Z INFO:     10.244.1.28:50962 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:49.285778553Z INFO:     10.244.1.28:50980 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:49.359140970Z INFO:     10.244.1.28:50994 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-28T19:54:49.422813012Z INFO:     10.244.1.28:51022 - \"POST /predict HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-js7zj|sentiment-api-86968c9cf7-wnbkd\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-js7zj\"} => last=344813568 min=323223552 max=344813568 points=61 | 18:54=331481088 19:00=330493952 19:06=331898880 19:12=330690560 19:18=323870720 19:24=330719232 19:30=330825728 19:36=332222464 19:42=330670080 19:48=330817536 19:54=344813568 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-wnbkd\"} => last=322916352 min=322916352 max=343166976 points=2 | 19:53=343166976 19:54=322916352 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-js7zj|sentiment-api-86968c9cf7-wnbkd\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-js7zj\"} => last=0.3352 min=0.01716 max=0.3352 points=61 | 18:54=0.06086 19:00=0.04563 19:06=0.04441 19:12=0.05323 19:18=0.06095 19:24=0.05644 19:30=0.05787 19:36=0.04603 19:42=0.04881 19:48=0.04168 19:54=0.3352 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-wnbkd\"} => last=0.2459 min=0.1241 max=0.2459 points=2 | 19:53=0.1241 19:54=0.2459 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '119'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 232\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 2\n  conditions:\n  - lastTransitionTime: '2026-12-28T19:34:03+00:00'\n    lastUpdateTime: '2026-12-28T19:38:30+00:00'\n    message: ReplicaSet \"sentiment-api-86968c9cf7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T19:53:04+00:00'\n    lastUpdateTime: '2026-12-28T19:53:04+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 232\n  readyReplicas: 2\n  replicas: 2\n  terminatingReplicas: 0\n  updatedReplicas: 2\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.171,
+            "usage": {
+              "input_tokens": 14156,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 6.29,
+            "usage": {
+              "input_tokens": 15094,
+              "output_tokens": 199
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T20:01:17.261875+00:00"
+}

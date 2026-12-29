@@ -1,0 +1,768 @@
+{
+  "fault_id": "deploy-cpu-limit-001",
+  "started_at": "2026-12-28T21:01:06.199864+00:00",
+  "injected_at": "2026-12-28T21:01:06.535046+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceSlow",
+      "namespace": "inference",
+      "service": "sentiment-api",
+      "severity": "warning",
+      "target": "sentiment-api"
+    },
+    "annotations": {
+      "description": "p90 latency of synthetic requests to Service inference/sentiment-api is 4.1s over the last 5 minutes.",
+      "summary": "Requests to sentiment-api are slow"
+    },
+    "startsAt": "2026-12-28T21:03:47.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "b0395cca57c754c2"
+  },
+  "seconds_to_alert": 222,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2",
+    "fingerprint": "b6e2c27513c2",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceSlow",
+            "namespace": "inference",
+            "service": "sentiment-api",
+            "severity": "warning",
+            "target": "sentiment-api"
+          },
+          "annotations": {
+            "description": "p90 latency of synthetic requests to Service inference/sentiment-api is 4.1s over the last 5 minutes.",
+            "summary": "Requests to sentiment-api are slow"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired for slow requests to service inference/sentiment-api because one of its two pods became unready due to failing readiness probes. Investigation into recent deployments (revision 130) revealed that a recent change reduced the CPU limit of the sentiment-api container from 1 to 100m, causing CPU throttling or unresponsiveness that leads to probe failures and reduced availability.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api container sentiment-api cpu limit was reduced from 1 to 100m in revision 130, causing the container to be throttled or fail readiness/liveness probes and become unready.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E6",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 7.17,
+        "usage": {
+          "input_tokens": 12472,
+          "output_tokens": 217
+        },
+        "cost_usd": 0.004284100000000001,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-6fdcd85d89-wlpm7\n  not_ready:\n  - sentiment-api-6fdcd85d89-j2x4h\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 5 event(s)\n2026-12-28T21:02:47Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-wlpm7 (x3): Liveness probe failed: Get \"http://10.244.1.40:8000/health\": dial tcp 10.244.1.40:8000: connect: connection refused\n2026-12-28T21:02:55Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-wlpm7 (x21): Readiness probe failed: Get \"http://10.244.1.40:8000/health\": dial tcp 10.244.1.40:8000: connect: connection refused\n2026-12-28T21:03:21Z Warning FailedGetResourceMetric HorizontalPodAutoscaler/sentiment-api (x44): failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-28T21:03:21Z Warning FailedComputeMetricsReplicas HorizontalPodAutoscaler/sentiment-api (x44): invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-28T21:04:47Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-j2x4h (x13): Readiness probe failed: Get \"http://10.244.1.41:8000/health\": dial tcp 10.244.1.41:8000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6fdcd85d89-j2x4h",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6fdcd85d89-j2x4h: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-j2x4h|sentiment-api-6fdcd85d89-wlpm7\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-j2x4h\"} => last=199331840 min=184320 max=199331840 points=2 | 21:03=184320 21:04=199331840 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-wlpm7\"} => last=299618304 min=69865472 max=299618304 points=4 | 21:01=69865472 21:02=271077376 21:03=299589632 21:04=299618304 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-j2x4h|sentiment-api-6fdcd85d89-wlpm7\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-j2x4h\"} => last=0.01875 min=0.01875 max=0.01875 points=1 | 21:04=0.01875 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-wlpm7\"} => last=0.06098 min=0.01366 max=0.06098 points=4 | 21:01=0.01366 21:02=0.03365 21:03=0.04746 21:04=0.06098 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 130, replicas desired=2 updated=2 ready=1 available=1\n  last rollout activity 2026-12-28T21:03:01Z (107s ago): NewReplicaSetAvailable\n  condition Available=False MinimumReplicasUnavailable: Deployment does not have minimum availability.\n  revision 130 (current): created 2026-12-28T21:01:06Z (3m ago), replicaset sentiment-api-6fdcd85d89, pods ready 1/2\n    changes since revision 129:\n      + spec.containers[sentiment-api].env[LOG_LEVEL].value: debug\n      ~ spec.containers[sentiment-api].resources.limits.cpu: 1 -> 100m\n      ~ spec.containers[sentiment-api].resources.requests.cpu: 250m -> 100m\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 2 desired 2, cpu 68%/70%; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '130'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 247\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-28T20:26:33+00:00'\n    lastUpdateTime: '2026-12-28T21:03:01+00:00'\n    message: ReplicaSet \"sentiment-api-6fdcd85d89\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T21:03:36+00:00'\n    lastUpdateTime: '2026-12-28T21:03:36+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  observedGeneration: 247\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 2\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: LOG_LEVEL\n          value: debug\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 100m\n            memory: 1536Mi\n          requests:\n            cpu: 100m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.183,
+            "usage": {
+              "input_tokens": 5752,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.993,
+            "usage": {
+              "input_tokens": 6720,
+              "output_tokens": 187
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceSlow",
+            "namespace": "inference",
+            "service": "sentiment-api",
+            "severity": "warning",
+            "target": "sentiment-api"
+          },
+          "annotations": {
+            "description": "p90 latency of synthetic requests to Service inference/sentiment-api is 4.1s over the last 5 minutes.",
+            "summary": "Requests to sentiment-api are slow"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired indicating high p90 latency for Service inference/sentiment-api. Investigation revealed that revision 130 of the sentiment-api Deployment reduced the container's CPU limit from 1 to 100m (and CPU request from 250m to 100m). During container startup and model weight loading, the extreme CPU restriction causes severe throttling, leading to liveness and readiness probe failures (`connection refused` on port 8000), making pods unready and resulting in slow requests and degraded service availability.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api container sentiment-api cpu limit was decreased from 1 to 100m in revision 130, causing CPU throttling during weight loading and startup, leading to readiness probe failures and slow requests.",
+              "confidence": 0.95,
+              "evidence": [
+                "E2",
+                "E3",
+                "E6",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 7.99,
+        "usage": {
+          "input_tokens": 13190,
+          "output_tokens": 258
+        },
+        "cost_usd": 0.004602,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-6fdcd85d89-wlpm7\n  not_ready:\n  - sentiment-api-6fdcd85d89-j2x4h\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 5 event(s)\n2026-12-28T21:02:47Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-wlpm7 (x3): Liveness probe failed: Get \"http://10.244.1.40:8000/health\": dial tcp 10.244.1.40:8000: connect: connection refused\n2026-12-28T21:02:55Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-wlpm7 (x21): Readiness probe failed: Get \"http://10.244.1.40:8000/health\": dial tcp 10.244.1.40:8000: connect: connection refused\n2026-12-28T21:03:21Z Warning FailedGetResourceMetric HorizontalPodAutoscaler/sentiment-api (x44): failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-28T21:03:21Z Warning FailedComputeMetricsReplicas HorizontalPodAutoscaler/sentiment-api (x44): invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-28T21:04:52Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-j2x4h (x14): Readiness probe failed: Get \"http://10.244.1.41:8000/health\": dial tcp 10.244.1.41:8000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6fdcd85d89-j2x4h",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6fdcd85d89-j2x4h, last 7 line(s):\n2026-12-28T21:04:51.903970137Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 1063.31it/s]\n2026-12-28T21:04:52.800015804Z INFO:     Started server process [1]\n2026-12-28T21:04:52.800064346Z INFO:     Waiting for application startup.\n2026-12-28T21:04:52.801033471Z INFO:     Application startup complete.\n2026-12-28T21:04:52.801752888Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-j2x4h|sentiment-api-6fdcd85d89-wlpm7\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-j2x4h\"} => last=268611584 min=50962432 max=268611584 points=2 | 21:03=50962432 21:04=268611584 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-wlpm7\"} => last=308117504 min=69865472 max=308117504 points=4 | 21:01=69865472 21:02=271077376 21:03=299589632 21:04=308117504 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-j2x4h|sentiment-api-6fdcd85d89-wlpm7\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-j2x4h\"} => last=0.02631 min=0.006316 max=0.02631 points=2 | 21:03=0.006316 21:04=0.02631 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-wlpm7\"} => last=0.06224 min=0.01605 max=0.06224 points=4 | 21:01=0.01605 21:02=0.03604 21:03=0.04957 21:04=0.06224 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 130, replicas desired=2 updated=2 ready=1 available=1\n  last rollout activity 2026-12-28T21:03:01Z (114s ago): NewReplicaSetAvailable\n  condition Available=False MinimumReplicasUnavailable: Deployment does not have minimum availability.\n  revision 130 (current): created 2026-12-28T21:01:06Z (3m ago), replicaset sentiment-api-6fdcd85d89, pods ready 1/2\n    changes since revision 129:\n      + spec.containers[sentiment-api].env[LOG_LEVEL].value: debug\n      ~ spec.containers[sentiment-api].resources.limits.cpu: 1 -> 100m\n      ~ spec.containers[sentiment-api].resources.requests.cpu: 250m -> 100m\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 2 desired 2, cpu 61%/70%; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '130'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 247\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 2\n  conditions:\n  - lastTransitionTime: '2026-12-28T20:26:33+00:00'\n    lastUpdateTime: '2026-12-28T21:03:01+00:00'\n    message: ReplicaSet \"sentiment-api-6fdcd85d89\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T21:04:56+00:00'\n    lastUpdateTime: '2026-12-28T21:04:56+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 247\n  readyReplicas: 2\n  replicas: 2\n  terminatingReplicas: 0\n  updatedReplicas: 2\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: LOG_LEVEL\n          value: debug\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 100m\n            memory: 1536Mi\n          requests:\n            cpu: 100m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.056,
+            "usage": {
+              "input_tokens": 6117,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.969,
+            "usage": {
+              "input_tokens": 7073,
+              "output_tokens": 228
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceSlow",
+            "namespace": "inference",
+            "service": "sentiment-api",
+            "severity": "warning",
+            "target": "sentiment-api"
+          },
+          "annotations": {
+            "description": "p90 latency of synthetic requests to Service inference/sentiment-api is 4.1s over the last 5 minutes.",
+            "summary": "Requests to sentiment-api are slow"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired indicating that the p90 latency of synthetic requests to the sentiment-api Service was high (4.1s). Investigation showed that a recent deployment rollout (revision 130) changed the CPU limits and requests for the sentiment-api container: the CPU limit was decreased from 1 core to 100m, and the CPU request was decreased from 250m to 100m. This severe CPU restriction leads to CPU throttling under load, causing request processing latency to increase significantly.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api: recent rollout (revision 130) reduced the container cpu limit from 1 to 100m and request from 250m to 100m, causing CPU throttling and slow request processing (p90 latency 4.1s).",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E3",
+                "E5",
+                "E6",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 6.1,
+        "usage": {
+          "input_tokens": 13824,
+          "output_tokens": 269
+        },
+        "cost_usd": 0.0048197,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-6fdcd85d89-j2x4h\n  - sentiment-api-6fdcd85d89-wlpm7\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 5 event(s)\n2026-12-28T21:02:47Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-wlpm7 (x3): Liveness probe failed: Get \"http://10.244.1.40:8000/health\": dial tcp 10.244.1.40:8000: connect: connection refused\n2026-12-28T21:02:55Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-wlpm7 (x21): Readiness probe failed: Get \"http://10.244.1.40:8000/health\": dial tcp 10.244.1.40:8000: connect: connection refused\n2026-12-28T21:03:21Z Warning FailedGetResourceMetric HorizontalPodAutoscaler/sentiment-api (x44): failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-28T21:03:21Z Warning FailedComputeMetricsReplicas HorizontalPodAutoscaler/sentiment-api (x44): invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)\n2026-12-28T21:04:52Z Warning Unhealthy Pod/sentiment-api-6fdcd85d89-j2x4h (x14): Readiness probe failed: Get \"http://10.244.1.41:8000/health\": dial tcp 10.244.1.41:8000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6fdcd85d89-j2x4h",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6fdcd85d89-j2x4h, last 12 line(s):\n2026-12-28T21:04:51.903970137Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 1063.31it/s]\n2026-12-28T21:04:52.800015804Z INFO:     Started server process [1]\n2026-12-28T21:04:52.800064346Z INFO:     Waiting for application startup.\n2026-12-28T21:04:52.801033471Z INFO:     Application startup complete.\n2026-12-28T21:04:52.801752888Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-28T21:04:56.004648000Z INFO:     10.244.1.1:39900 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T21:04:56.601154959Z INFO:     10.244.1.1:39904 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T21:04:59.803519877Z INFO:     10.244.1.7:60140 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-28T21:05:00.700183211Z INFO:     10.244.1.1:38554 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-28T21:05:03.401278587Z INFO:     10.244.1.16:49320 - \"POST /predict HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-j2x4h|sentiment-api-6fdcd85d89-wlpm7\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-j2x4h\"} => last=288710656 min=50962432 max=288710656 points=2 | 21:04=50962432 21:05=288710656 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-wlpm7\"} => last=299548672 min=153763840 max=299589632 points=4 | 21:02=153763840 21:03=271077376 21:04=299589632 21:05=299548672 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6fdcd85d89-j2x4h|sentiment-api-6fdcd85d89-wlpm7\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-j2x4h\"} => last=0.02803 min=0.008978 max=0.02803 points=2 | 21:04=0.008978 21:05=0.02803 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-6fdcd85d89-wlpm7\"} => last=0.06366 min=0.0187 max=0.06366 points=4 | 21:02=0.0187 21:03=0.03869 21:04=0.04888 21:05=0.06366 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 130, replicas desired=2 updated=2 ready=2 available=2\n  last rollout activity 2026-12-28T21:03:01Z (2m ago): NewReplicaSetAvailable\n  revision 130 (current): created 2026-12-28T21:01:06Z (3m ago), replicaset sentiment-api-6fdcd85d89, pods ready 2/2\n    changes since revision 129:\n      + spec.containers[sentiment-api].env[LOG_LEVEL].value: debug\n      ~ spec.containers[sentiment-api].resources.limits.cpu: 1 -> 100m\n      ~ spec.containers[sentiment-api].resources.requests.cpu: 250m -> 100m\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 2 desired 2, cpu 61%/70%; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '130'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 247\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 2\n  conditions:\n  - lastTransitionTime: '2026-12-28T20:26:33+00:00'\n    lastUpdateTime: '2026-12-28T21:03:01+00:00'\n    message: ReplicaSet \"sentiment-api-6fdcd85d89\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T21:04:56+00:00'\n    lastUpdateTime: '2026-12-28T21:04:56+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 247\n  readyReplicas: 2\n  replicas: 2\n  terminatingReplicas: 0\n  updatedReplicas: 2\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 2\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: LOG_LEVEL\n          value: debug\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 100m\n            memory: 1536Mi\n          requests:\n            cpu: 100m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.7,
+            "usage": {
+              "input_tokens": 6434,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.063,
+            "usage": {
+              "input_tokens": 7390,
+              "output_tokens": 239
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T21:09:50.626506+00:00"
+}

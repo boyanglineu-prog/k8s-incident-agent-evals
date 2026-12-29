@@ -1,0 +1,991 @@
+{
+  "fault_id": "deploy-watch-namespace-001",
+  "started_at": "2026-12-28T21:12:50.326857+00:00",
+  "injected_at": "2026-12-28T21:12:50.615404+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodCrashLooping",
+      "container": "manager",
+      "endpoint": "http",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "namespace": "scaler-controller-system",
+      "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+      "reason": "CrashLoopBackOff",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning",
+      "uid": "bb29f1c1-f9f5-44de-a12c-9259527404d1"
+    },
+    "annotations": {
+      "description": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (manager) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+      "summary": "Pod is crash looping."
+    },
+    "startsAt": "2026-12-28T21:20:36.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "23aba4f10bade064"
+  },
+  "seconds_to_alert": 535,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2",
+    "fingerprint": "b6e2c27513c2",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "manager",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "scaler-controller-system",
+            "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "bb29f1c1-f9f5-44de-a12c-9259527404d1"
+          },
+          "annotations": {
+            "description": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (manager) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl entered a CrashLoopBackOff state due to a recent deployment rollout (revision 13) that added the argument `--watch-namespace=default`. This caused the controller manager to attempt listing and watching `ScalingPolicy` resources in the `default` namespace. Because the controller manager's ServiceAccount does not have permissions to list or watch `ScalingPolicy` resources in the `default` namespace, the controller encounters a forbidden error, fails to sync its cache, and shuts down with an error, leading to continuous restarts.",
+          "hypotheses": [
+            {
+              "cause": "Deployment scaler-controller-system/scaler-controller-controller-manager was updated with argument --watch-namespace=default (revision 13), causing the manager container to watch ScalingPolicy custom resources in the default namespace. However, the controller manager's ServiceAccount lacks RBAC permissions (specifically list/watch rules) for ScalingPolicy resources in the default namespace, resulting in permission errors and a cache sync failure that crashes the controller.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E4",
+                "E7",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 12.88,
+        "usage": {
+          "input_tokens": 67208,
+          "output_tokens": 425
+        },
+        "cost_usd": 0.021224899999999998,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  annotations:\n    kubectl.kubernetes.io/default-container: manager\n    kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n  creationTimestamp: '2026-12-28T21:12:50+00:00'\n  generation: 1\n  labels:\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n    pod-template-hash: 5f8db74bc\n  name: scaler-controller-controller-manager-5f8db74bc-cvzvl\n  namespace: scaler-controller-system\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: scaler-controller-controller-manager-5f8db74bc\n    uid: 8089c346-d3b9-47b1-a842-749c190d3873\nstatus:\n  allocatedResources:\n    cpu: 10m\n    memory: 64Mi\n  conditions:\n  - lastTransitionTime: '2026-12-28T21:12:51+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-28T21:12:50+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-28T21:12:50+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 10m\n      memory: 64Mi\n    containerID: containerd://1ba6659e624fb610df84803a027bece57ce5934a6157771a91c755a0ee5794b5\n    image: docker.io/library/scaler-controller:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    lastState:\n      terminated:\n        containerID: containerd://c9d1350b10420ef3c70569589680dec72bcaf504a7a5e46c9893a6ed63e4eb87\n        exitCode: 1\n        finishedAt: '2026-12-28T21:20:06+00:00'\n        reason: Error\n        startedAt: '2026-12-28T21:17:49+00:00'\n    name: manager\n    ready: true\n    resources:\n      limits:\n        cpu: 500m\n        memory: 128Mi\n      requests:\n        cpu: 10m\n        memory: 64Mi\n    restartCount: 3\n    started: true\n    state:\n      running:\n        startedAt: '2026-12-28T21:20:30+00:00'\n    user:\n      linux:\n        gid: 65532\n        supplementalGroups:\n        - 65532\n        uid: 65532\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-5rfr2\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.45\n  podIPs:\n  - ip: 10.244.1.45\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: 500m\n      memory: 128Mi\n    requests:\n      memory: 64Mi\n  startTime: '2026-12-28T21:12:50+00:00'\nspec:\n  containers:\n  - args:\n    - --metrics-bind-address=:8443\n    - --leader-elect\n    - --health-probe-bind-address=:8081\n    - --watch-namespace=default\n    command:\n    - /manager\n    image: scaler-controller:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /healthz\n        port: 8081\n        scheme: HTTP\n      initialDelaySeconds: 15\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 1\n    name: manager\n    ports:\n    - containerPort: 8081\n      name: health\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /readyz\n        port: 8081\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 10\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 500m\n        memory: 128Mi\n      requests:\n        cpu: 10m\n        memory: 64Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-5rfr2\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault\n  serviceAccount: scaler-controller-controller-manager\n  serviceAccountName: scaler-controller-controller-manager\n  terminationGracePeriodSeconds: 10\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-5rfr2\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "kind": "Pod",
+              "name": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in scaler-controller-system for Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl, last 1h: 5 event(s)\n2026-12-28T21:12:50Z Normal Scheduled Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl: Successfully assigned scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl to agent-dev-worker\n2026-12-28T21:20:11Z Warning BackOff Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x5): Back-off restarting failed container manager in pod scaler-controller-controller-manager-5f8db74bc-cvzvl_scaler-controller-system(bb29f1c1-f9f5-44de-a12c-9259527404d1)\n2026-12-28T21:20:30Z Normal Pulled Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container image \"scaler-controller:dev\" already present on machine and can be accessed by the pod\n2026-12-28T21:20:30Z Normal Created Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container created\n2026-12-28T21:20:30Z Normal Started Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container started",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl, last 147 line(s):\n[... 5437 earlier characters omitted ...]\n.go:227\n2026-12-28T21:20:49.172588886Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:49.172589636Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:49.172590719Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:49.172591469Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:49.172592219Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:49.172592969Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:49.172593719Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:49.172594553Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:49.172595303Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:49.172596053Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:49.172597344Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:49.172598136Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:49.172598928Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:49.172599719Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:51.773147179Z 2026-12-28T21:20:51Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:51.773220054Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:51.773221471Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:51.773222012Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:51.773222471Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:51.773244679Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:51.773245971Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:51.773246429Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:51.773246846Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:51.773247262Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:51.773247679Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:51.773248096Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:51.773248512Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:51.773248929Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:51.773249304Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:51.773249721Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:51.773250179Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:51.773250554Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:51.773251012Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:51.773259221Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:51.773260929Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:51.773261387Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:51.773261804Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:55.509902250Z 2026-12-28T21:20:55Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:55.510072958Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:55.510079416Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:55.510082083Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:55.510082958Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:55.510084166Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:55.510085500Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:55.510086208Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:55.510086916Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:55.510087583Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:55.510088250Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:55.510088958Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:55.510089625Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:55.510090291Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:55.510090958Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:55.510091625Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:55.510092791Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:55.510175666Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:55.510178541Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:55.510180500Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:55.510181875Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:55.510182583Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:55.510183250Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:21:02.046187669Z 2026-12-28T21:21:02Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:21:02.046414044Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:21:02.046422169Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:21:02.046426003Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:21:02.046426919Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:21:02.046428503Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:21:02.046429294Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:21:02.046430044Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:21:02.046431503Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:21:02.046432503Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:21:02.046433294Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:21:02.046434044Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:21:02.046434794Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:21:02.046435586Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:21:02.046436544Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:21:02.046437336Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:21:02.046438461Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:21:02.046439211Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:21:02.046440003Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:21:02.046468253Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:21:02.046472003Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:21:02.046472919Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:21:02.046473711Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:21:20.432778303Z 2026-12-28T21:21:20Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:21:20.432884345Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:21:20.432934012Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:21:20.432936512Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:21:20.432937470Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:21:20.432954887Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:21:20.432958345Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:21:20.432959303Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:21:20.432960220Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:21:20.432961137Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:21:20.432962012Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:21:20.432963220Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:21:20.432964095Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:21:20.432965012Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:21:20.432965887Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:21:20.432966720Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:21:20.432967678Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:21:20.432968553Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:21:20.432969470Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:21:20.432971220Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:21:20.432972220Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:21:20.432973178Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:21:20.432974137Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (previous instance), last 200 line(s):\n[... 10953 earlier characters omitted ...]\n12-28T21:18:21.525582845Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:18:21.525583304Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:18:21.525584345Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:18:21.525584845Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:18:21.525585262Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:18:21.525585762Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:18:42.494156216Z 2026-12-28T21:18:42Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:18:42.494307508Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:18:42.494312091Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:18:42.494352924Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:18:42.494354508Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:18:42.494356799Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:18:42.494357341Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:18:42.494357924Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:18:42.494358424Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:18:42.494358966Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:18:42.494359466Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:18:42.494359966Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:18:42.494360466Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:18:42.494360924Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:18:42.494361424Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:18:42.494362049Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:18:42.494362591Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:18:42.494363133Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:18:42.494363633Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:18:42.494365258Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:18:42.494365799Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:18:42.494366299Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:18:42.494366841Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:19:13.826753842Z 2026-12-28T21:19:13Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:19:13.826931633Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:19:13.826937008Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:19:13.826938800Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:19:13.826940467Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:19:13.826946092Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:19:13.826951133Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:19:13.826952883Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:19:13.826954383Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:19:13.826955842Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:19:13.826957550Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:19:13.826959050Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:19:13.826987633Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:19:13.826992842Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:19:13.826994342Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:19:13.827062758Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:19:13.827065258Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:19:13.827066467Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:19:13.827067425Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:19:13.827082050Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:19:13.827090425Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:19:13.827094133Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:19:13.827095383Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:05.056335754Z 2026-12-28T21:20:05Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:05.056473338Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:05.056477171Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:05.056478254Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:05.056478838Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:05.056479629Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:05.056480129Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:05.056480671Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:05.056481213Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:05.056481713Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:05.056482254Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:05.056482754Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:05.056483254Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:05.056483796Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:05.056484296Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:05.056484838Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:05.056485379Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:05.056486088Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:05.056486879Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:05.056489004Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:05.056491254Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:05.056491838Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:05.056492338Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:06.864317047Z 2026-12-28T21:20:06Z\tERROR\tCould not wait for Cache to sync\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"source\": \"kind source: *v1alpha1.ScalingPolicy\", \"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-28T21:20:06.864442297Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).startEventSourcesAndQueueLocked.func1.2.1\n2026-12-28T21:20:06.864446380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:382\n2026-12-28T21:20:06.864459922Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for non leader election runnables\n2026-12-28T21:20:06.864461547Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for leader election runnables\n2026-12-28T21:20:06.864491880Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for caches\n2026-12-28T21:20:06.864659963Z 2026-12-28T21:20:06Z\tERROR\tcontroller-runtime.source.Kind\tfailed to get informer from cache\t{\"error\": \"Timeout: failed waiting for *v1alpha1.ScalingPolicy Informer to sync\"}\n2026-12-28T21:20:06.864663672Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1.1\n2026-12-28T21:20:06.864664463Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:82\n2026-12-28T21:20:06.864665505Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func1\n2026-12-28T21:20:06.864666047Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:53\n2026-12-28T21:20:06.864666713Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:06.864667255Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:54\n2026-12-28T21:20:06.864667755Z k8s.io/apimachinery/pkg/util/wait.PollUntilContextCancel\n2026-12-28T21:20:06.864668338Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/poll.go:33\n2026-12-28T21:20:06.864668838Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1\n2026-12-28T21:20:06.864669380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:70\n2026-12-28T21:20:06.864701422Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for warmup runnables\n2026-12-28T21:20:06.865799963Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for webhooks\n2026-12-28T21:20:06.865804672Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for HTTP servers\n2026-12-28T21:20:06.865806005Z 2026-12-28T21:20:06Z\tINFO\tcontroller-runtime.metrics\tShutting down metrics server with timeout of 1 minute\n2026-12-28T21:20:06.866024130Z 2026-12-28T21:20:06Z\tINFO\tshutting down server\t{\"name\": \"health probe\", \"addr\": \"[::]:8081\"}\n2026-12-28T21:20:06.866126547Z 2026-12-28T21:20:06Z\tINFO\tWait completed, proceeding to shutdown the manager\n2026-12-28T21:20:06.866438255Z 2026-12-28T21:20:06Z\tERROR\tsetup\tFailed to run manager\t{\"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-28T21:20:06.866465838Z main.main\n2026-12-28T21:20:06.866470172Z \t/workspace/cmd/main.go:235\n2026-12-28T21:20:06.866473213Z runtime.main\n2026-12-28T21:20:06.866476672Z \t/usr/local/go/src/runtime/proc.go:290",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"scaler-controller-system\",pod=~\"scaler-controller-controller-manager-5f8db74bc-cvzvl\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"manager\", pod=\"scaler-controller-controller-manager-5f8db74bc-cvzvl\"} => last=14647296 min=10608640 max=16465920 points=8 | 21:13=16392192 21:14=16465920 21:15=11796480 21:16=14168064 21:18=12693504 21:19=12943360 21:20=10608640 21:21=14647296 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"scaler-controller-system\",pod=~\"scaler-controller-controller-manager-5f8db74bc-cvzvl\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"manager\", pod=\"scaler-controller-controller-manager-5f8db74bc-cvzvl\"} => last=0.005641 min=0.002235 max=0.006392 points=9 | 21:13=0.002235 21:14=0.003103 21:15=0.004596 21:16=0.005711 21:17=0.006392 21:18=0.005941 21:19=0.006058 21:20=0.004811 21:21=0.005641 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment scaler-controller-system/scaler-controller-controller-manager: revision 13, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-28T21:13:01Z (8m ago): NewReplicaSetAvailable\n  revision 13 (current): created 2026-12-28T21:12:50Z (8m ago), replicaset scaler-controller-controller-manager-5f8db74bc, pods ready 1/1\n    changes since revision 12:\n      ~ spec.containers[manager].args: [\"--metrics-bind-address=:8443\",\"--leader-elect\",\"--health-probe-bind-address=:8081\"] -> [\"--metrics-bind-address=:8443\",\"--leader-elect\",\"--health-probe-bind-address=:8081\",\"--watch-namespace=default\"]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Role",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Role in scaler-controller-system: 1\n- scaler-controller-leader-election-role: 3 rule(s); age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "RoleBinding",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "RoleBinding in scaler-controller-system: 1\n- scaler-controller-leader-election-rolebinding: Role scaler-controller-leader-election-role -> ServiceAccount scaler-controller-system/scaler-controller-controller-manager; age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '13'\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  generation: 13\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n  name: scaler-controller-controller-manager\n  namespace: scaler-controller-system\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:02:29+00:00'\n    lastUpdateTime: '2026-12-28T21:13:01+00:00'\n    message: ReplicaSet \"scaler-controller-controller-manager-5f8db74bc\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    lastUpdateTime: '2026-12-28T21:20:41+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 13\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: scaler-controller\n      control-plane: controller-manager\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/default-container: manager\n        kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n      labels:\n        app.kubernetes.io/name: scaler-controller\n        control-plane: controller-manager\n    spec:\n      containers:\n      - args:\n        - --metrics-bind-address=:8443\n        - --leader-elect\n        - --health-probe-bind-address=:8081\n        - --watch-namespace=default\n        command:\n        - /manager\n        image: scaler-controller:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /healthz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 15\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 1\n        name: manager\n        ports:\n        - containerPort: 8081\n          name: health\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /readyz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 500m\n            memory: 128Mi\n          requests:\n            cpu: 10m\n            memory: 64Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      serviceAccount: scaler-controller-controller-manager\n      serviceAccountName: scaler-controller-controller-manager\n      terminationGracePeriodSeconds: 10\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "namespace: Value error, namespace must be one of ['inference', 'kube-system', 'monitoring', 'scaler-controller-system']"
+            ]
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "namespace: Value error, namespace must be one of ['inference', 'kube-system', 'monitoring', 'scaler-controller-system']"
+            ]
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 3.166,
+            "usage": {
+              "input_tokens": 21751,
+              "output_tokens": 98
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 2.827,
+            "usage": {
+              "input_tokens": 22145,
+              "output_tokens": 38
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 4.78,
+            "usage": {
+              "input_tokens": 23312,
+              "output_tokens": 289
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "manager",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "scaler-controller-system",
+            "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "bb29f1c1-f9f5-44de-a12c-9259527404d1"
+          },
+          "annotations": {
+            "description": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (manager) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The scaler-controller manager pod was entering a CrashLoopBackOff due to a recent deployment update (revision 13) that added the command-line argument `--watch-namespace=default`. The controller attempts to watch custom resources (`ScalingPolicy` objects in API group `autoscaling.example.com`) within the `default` namespace on startup. However, the controller's ServiceAccount (`scaler-controller-controller-manager`) does not have RBAC permissions (ClusterRole/Role rules) to list or watch `scalingpolicies` in the `default` namespace (getting a 'forbidden' error), causing cache synchronization to time out and the manager process to exit with an error.",
+          "hypotheses": [
+            {
+              "cause": "Deployment scaler-controller-system/scaler-controller-controller-manager was updated in revision 13 to watch the default namespace via the argument --watch-namespace=default, but the controller's ServiceAccount lacks permissions (RBAC rules) to list or watch scalingpolicies in the default namespace, causing the controller manager container to fail on startup and crash loop.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E4",
+                "E7",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 15.24,
+        "usage": {
+          "input_tokens": 89973,
+          "output_tokens": 460
+        },
+        "cost_usd": 0.028141899999999997,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  annotations:\n    kubectl.kubernetes.io/default-container: manager\n    kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n  creationTimestamp: '2026-12-28T21:12:50+00:00'\n  generation: 1\n  labels:\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n    pod-template-hash: 5f8db74bc\n  name: scaler-controller-controller-manager-5f8db74bc-cvzvl\n  namespace: scaler-controller-system\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: scaler-controller-controller-manager-5f8db74bc\n    uid: 8089c346-d3b9-47b1-a842-749c190d3873\nstatus:\n  allocatedResources:\n    cpu: 10m\n    memory: 64Mi\n  conditions:\n  - lastTransitionTime: '2026-12-28T21:12:51+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-28T21:12:50+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-28T21:12:50+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 10m\n      memory: 64Mi\n    containerID: containerd://1ba6659e624fb610df84803a027bece57ce5934a6157771a91c755a0ee5794b5\n    image: docker.io/library/scaler-controller:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    lastState:\n      terminated:\n        containerID: containerd://c9d1350b10420ef3c70569589680dec72bcaf504a7a5e46c9893a6ed63e4eb87\n        exitCode: 1\n        finishedAt: '2026-12-28T21:20:06+00:00'\n        reason: Error\n        startedAt: '2026-12-28T21:17:49+00:00'\n    name: manager\n    ready: true\n    resources:\n      limits:\n        cpu: 500m\n        memory: 128Mi\n      requests:\n        cpu: 10m\n        memory: 64Mi\n    restartCount: 3\n    started: true\n    state:\n      running:\n        startedAt: '2026-12-28T21:20:30+00:00'\n    user:\n      linux:\n        gid: 65532\n        supplementalGroups:\n        - 65532\n        uid: 65532\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-5rfr2\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.45\n  podIPs:\n  - ip: 10.244.1.45\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: 500m\n      memory: 128Mi\n    requests:\n      memory: 64Mi\n  startTime: '2026-12-28T21:12:50+00:00'\nspec:\n  containers:\n  - args:\n    - --metrics-bind-address=:8443\n    - --leader-elect\n    - --health-probe-bind-address=:8081\n    - --watch-namespace=default\n    command:\n    - /manager\n    image: scaler-controller:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /healthz\n        port: 8081\n        scheme: HTTP\n      initialDelaySeconds: 15\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 1\n    name: manager\n    ports:\n    - containerPort: 8081\n      name: health\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /readyz\n        port: 8081\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 10\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 500m\n        memory: 128Mi\n      requests:\n        cpu: 10m\n        memory: 64Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-5rfr2\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault\n  serviceAccount: scaler-controller-controller-manager\n  serviceAccountName: scaler-controller-controller-manager\n  terminationGracePeriodSeconds: 10\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-5rfr2\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "kind": "Pod",
+              "name": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in scaler-controller-system for Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl, last 1h: 5 event(s)\n2026-12-28T21:12:50Z Normal Scheduled Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl: Successfully assigned scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl to agent-dev-worker\n2026-12-28T21:20:11Z Warning BackOff Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x5): Back-off restarting failed container manager in pod scaler-controller-controller-manager-5f8db74bc-cvzvl_scaler-controller-system(bb29f1c1-f9f5-44de-a12c-9259527404d1)\n2026-12-28T21:20:30Z Normal Pulled Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container image \"scaler-controller:dev\" already present on machine and can be accessed by the pod\n2026-12-28T21:20:30Z Normal Created Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container created\n2026-12-28T21:20:30Z Normal Started Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container started",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl, last 147 line(s):\n[... 5437 earlier characters omitted ...]\n.go:227\n2026-12-28T21:20:49.172588886Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:49.172589636Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:49.172590719Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:49.172591469Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:49.172592219Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:49.172592969Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:49.172593719Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:49.172594553Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:49.172595303Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:49.172596053Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:49.172597344Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:49.172598136Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:49.172598928Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:49.172599719Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:51.773147179Z 2026-12-28T21:20:51Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:51.773220054Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:51.773221471Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:51.773222012Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:51.773222471Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:51.773244679Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:51.773245971Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:51.773246429Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:51.773246846Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:51.773247262Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:51.773247679Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:51.773248096Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:51.773248512Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:51.773248929Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:51.773249304Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:51.773249721Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:51.773250179Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:51.773250554Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:51.773251012Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:51.773259221Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:51.773260929Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:51.773261387Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:51.773261804Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:55.509902250Z 2026-12-28T21:20:55Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:55.510072958Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:55.510079416Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:55.510082083Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:55.510082958Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:55.510084166Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:55.510085500Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:55.510086208Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:55.510086916Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:55.510087583Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:55.510088250Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:55.510088958Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:55.510089625Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:55.510090291Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:55.510090958Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:55.510091625Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:55.510092791Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:55.510175666Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:55.510178541Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:55.510180500Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:55.510181875Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:55.510182583Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:55.510183250Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:21:02.046187669Z 2026-12-28T21:21:02Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:21:02.046414044Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:21:02.046422169Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:21:02.046426003Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:21:02.046426919Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:21:02.046428503Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:21:02.046429294Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:21:02.046430044Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:21:02.046431503Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:21:02.046432503Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:21:02.046433294Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:21:02.046434044Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:21:02.046434794Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:21:02.046435586Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:21:02.046436544Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:21:02.046437336Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:21:02.046438461Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:21:02.046439211Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:21:02.046440003Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:21:02.046468253Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:21:02.046472003Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:21:02.046472919Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:21:02.046473711Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:21:20.432778303Z 2026-12-28T21:21:20Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:21:20.432884345Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:21:20.432934012Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:21:20.432936512Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:21:20.432937470Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:21:20.432954887Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:21:20.432958345Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:21:20.432959303Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:21:20.432960220Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:21:20.432961137Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:21:20.432962012Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:21:20.432963220Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:21:20.432964095Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:21:20.432965012Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:21:20.432965887Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:21:20.432966720Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:21:20.432967678Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:21:20.432968553Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:21:20.432969470Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:21:20.432971220Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:21:20.432972220Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:21:20.432973178Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:21:20.432974137Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (previous instance), last 200 line(s):\n[... 10953 earlier characters omitted ...]\n12-28T21:18:21.525582845Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:18:21.525583304Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:18:21.525584345Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:18:21.525584845Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:18:21.525585262Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:18:21.525585762Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:18:42.494156216Z 2026-12-28T21:18:42Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:18:42.494307508Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:18:42.494312091Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:18:42.494352924Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:18:42.494354508Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:18:42.494356799Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:18:42.494357341Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:18:42.494357924Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:18:42.494358424Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:18:42.494358966Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:18:42.494359466Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:18:42.494359966Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:18:42.494360466Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:18:42.494360924Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:18:42.494361424Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:18:42.494362049Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:18:42.494362591Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:18:42.494363133Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:18:42.494363633Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:18:42.494365258Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:18:42.494365799Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:18:42.494366299Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:18:42.494366841Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:19:13.826753842Z 2026-12-28T21:19:13Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:19:13.826931633Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:19:13.826937008Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:19:13.826938800Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:19:13.826940467Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:19:13.826946092Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:19:13.826951133Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:19:13.826952883Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:19:13.826954383Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:19:13.826955842Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:19:13.826957550Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:19:13.826959050Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:19:13.826987633Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:19:13.826992842Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:19:13.826994342Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:19:13.827062758Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:19:13.827065258Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:19:13.827066467Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:19:13.827067425Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:19:13.827082050Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:19:13.827090425Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:19:13.827094133Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:19:13.827095383Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:05.056335754Z 2026-12-28T21:20:05Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:05.056473338Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:05.056477171Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:05.056478254Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:05.056478838Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:05.056479629Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:05.056480129Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:05.056480671Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:05.056481213Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:05.056481713Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:05.056482254Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:05.056482754Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:05.056483254Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:05.056483796Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:05.056484296Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:05.056484838Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:05.056485379Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:05.056486088Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:05.056486879Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:05.056489004Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:05.056491254Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:05.056491838Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:05.056492338Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:06.864317047Z 2026-12-28T21:20:06Z\tERROR\tCould not wait for Cache to sync\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"source\": \"kind source: *v1alpha1.ScalingPolicy\", \"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-28T21:20:06.864442297Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).startEventSourcesAndQueueLocked.func1.2.1\n2026-12-28T21:20:06.864446380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:382\n2026-12-28T21:20:06.864459922Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for non leader election runnables\n2026-12-28T21:20:06.864461547Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for leader election runnables\n2026-12-28T21:20:06.864491880Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for caches\n2026-12-28T21:20:06.864659963Z 2026-12-28T21:20:06Z\tERROR\tcontroller-runtime.source.Kind\tfailed to get informer from cache\t{\"error\": \"Timeout: failed waiting for *v1alpha1.ScalingPolicy Informer to sync\"}\n2026-12-28T21:20:06.864663672Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1.1\n2026-12-28T21:20:06.864664463Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:82\n2026-12-28T21:20:06.864665505Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func1\n2026-12-28T21:20:06.864666047Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:53\n2026-12-28T21:20:06.864666713Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:06.864667255Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:54\n2026-12-28T21:20:06.864667755Z k8s.io/apimachinery/pkg/util/wait.PollUntilContextCancel\n2026-12-28T21:20:06.864668338Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/poll.go:33\n2026-12-28T21:20:06.864668838Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1\n2026-12-28T21:20:06.864669380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:70\n2026-12-28T21:20:06.864701422Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for warmup runnables\n2026-12-28T21:20:06.865799963Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for webhooks\n2026-12-28T21:20:06.865804672Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for HTTP servers\n2026-12-28T21:20:06.865806005Z 2026-12-28T21:20:06Z\tINFO\tcontroller-runtime.metrics\tShutting down metrics server with timeout of 1 minute\n2026-12-28T21:20:06.866024130Z 2026-12-28T21:20:06Z\tINFO\tshutting down server\t{\"name\": \"health probe\", \"addr\": \"[::]:8081\"}\n2026-12-28T21:20:06.866126547Z 2026-12-28T21:20:06Z\tINFO\tWait completed, proceeding to shutdown the manager\n2026-12-28T21:20:06.866438255Z 2026-12-28T21:20:06Z\tERROR\tsetup\tFailed to run manager\t{\"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-28T21:20:06.866465838Z main.main\n2026-12-28T21:20:06.866470172Z \t/workspace/cmd/main.go:235\n2026-12-28T21:20:06.866473213Z runtime.main\n2026-12-28T21:20:06.866476672Z \t/usr/local/go/src/runtime/proc.go:290",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"scaler-controller-system\",pod=~\"scaler-controller-controller-manager-5f8db74bc-cvzvl\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"manager\", pod=\"scaler-controller-controller-manager-5f8db74bc-cvzvl\"} => last=14647296 min=790528 max=16482304 points=10 | 21:12=7389184 21:13=16408576 21:14=16482304 21:15=14127104 21:16=14196736 21:17=790528 21:18=12693504 21:19=12943360 21:20=14307328 21:21=14647296 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"scaler-controller-system\",pod=~\"scaler-controller-controller-manager-5f8db74bc-cvzvl\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"manager\", pod=\"scaler-controller-controller-manager-5f8db74bc-cvzvl\"} => last=0.00536 min=0.002497 max=0.005927 points=9 | 21:13=0.002497 21:14=0.003281 21:15=0.004925 21:16=0.005927 21:17=0.005107 21:18=0.005787 21:19=0.005881 21:20=0.005918 21:21=0.00536 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment scaler-controller-system/scaler-controller-controller-manager: revision 13, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-28T21:13:01Z (8m ago): NewReplicaSetAvailable\n  revision 13 (current): created 2026-12-28T21:12:50Z (9m ago), replicaset scaler-controller-controller-manager-5f8db74bc, pods ready 1/1\n    changes since revision 12:\n      ~ spec.containers[manager].args: [\"--metrics-bind-address=:8443\",\"--leader-elect\",\"--health-probe-bind-address=:8081\"] -> [\"--metrics-bind-address=:8443\",\"--leader-elect\",\"--health-probe-bind-address=:8081\",\"--watch-namespace=default\"]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Role",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Role in scaler-controller-system: 1\n- scaler-controller-leader-election-role: 3 rule(s); age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "RoleBinding",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "RoleBinding in scaler-controller-system: 1\n- scaler-controller-leader-election-rolebinding: Role scaler-controller-leader-election-role -> ServiceAccount scaler-controller-system/scaler-controller-controller-manager; age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '13'\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  generation: 13\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n  name: scaler-controller-controller-manager\n  namespace: scaler-controller-system\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:02:29+00:00'\n    lastUpdateTime: '2026-12-28T21:13:01+00:00'\n    message: ReplicaSet \"scaler-controller-controller-manager-5f8db74bc\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    lastUpdateTime: '2026-12-28T21:20:41+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 13\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: scaler-controller\n      control-plane: controller-manager\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/default-container: manager\n        kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n      labels:\n        app.kubernetes.io/name: scaler-controller\n        control-plane: controller-manager\n    spec:\n      containers:\n      - args:\n        - --metrics-bind-address=:8443\n        - --leader-elect\n        - --health-probe-bind-address=:8081\n        - --watch-namespace=default\n        command:\n        - /manager\n        image: scaler-controller:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /healthz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 15\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 1\n        name: manager\n        ports:\n        - containerPort: 8081\n          name: health\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /readyz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 500m\n            memory: 128Mi\n          requests:\n            cpu: 10m\n            memory: 64Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      serviceAccount: scaler-controller-controller-manager\n      serviceAccountName: scaler-controller-controller-manager\n      terminationGracePeriodSeconds: 10\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "namespace: Value error, namespace must be one of ['inference', 'kube-system', 'monitoring', 'scaler-controller-system']"
+            ]
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "namespace: Value error, namespace must be one of ['inference', 'kube-system', 'monitoring', 'scaler-controller-system']"
+            ]
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy', 'Role', 'RoleBinding', 'ResourceQuota' or 'Node'"
+            ]
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "kind: Input should be 'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Service', 'ConfigMap', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Job', 'CronJob', 'NetworkPolicy', 'ScalingPolicy', 'Role', 'RoleBinding', 'ResourceQuota' or 'Node'"
+            ]
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.466,
+            "usage": {
+              "input_tokens": 21775,
+              "output_tokens": 98
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.682,
+            "usage": {
+              "input_tokens": 22169,
+              "output_tokens": 43
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 2.098,
+            "usage": {
+              "input_tokens": 22431,
+              "output_tokens": 38
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 3.119,
+            "usage": {
+              "input_tokens": 23598,
+              "output_tokens": 281
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "manager",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "scaler-controller-system",
+            "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "bb29f1c1-f9f5-44de-a12c-9259527404d1"
+          },
+          "annotations": {
+            "description": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (manager) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The pod scaler-controller-controller-manager-5f8db74bc-cvzvl in namespace scaler-controller-system is crash looping because a recent deployment rollout added the `--watch-namespace=default` argument to the manager container. This instructs the controller to watch `ScalingPolicy` resources in the `default` namespace. However, the controller manager's ServiceAccount is not granted permissions to list or watch `ScalingPolicy` resources (`autoscaling.example.com`) in the `default` namespace (or cluster-wide), causing the controller runtime to fail cache synchronization and exit with a fatal error.",
+          "hypotheses": [
+            {
+              "cause": "Deployment scaler-controller-system/scaler-controller-controller-manager was updated with argument `--watch-namespace=default`, causing the manager container to attempt watching ScalingPolicy resources in the default namespace. However, the controller manager's ServiceAccount lacks RBAC permissions to list and watch ScalingPolicy resources in the default namespace, resulting in permission errors, cache sync failures, and subsequent container crashes (CrashLoopBackOff).",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E4",
+                "E7",
+                "E11"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 11.7,
+        "usage": {
+          "input_tokens": 67639,
+          "output_tokens": 454
+        },
+        "cost_usd": 0.0214267,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  annotations:\n    kubectl.kubernetes.io/default-container: manager\n    kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n  creationTimestamp: '2026-12-28T21:12:50+00:00'\n  generation: 1\n  labels:\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n    pod-template-hash: 5f8db74bc\n  name: scaler-controller-controller-manager-5f8db74bc-cvzvl\n  namespace: scaler-controller-system\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: scaler-controller-controller-manager-5f8db74bc\n    uid: 8089c346-d3b9-47b1-a842-749c190d3873\nstatus:\n  allocatedResources:\n    cpu: 10m\n    memory: 64Mi\n  conditions:\n  - lastTransitionTime: '2026-12-28T21:12:51+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-28T21:12:50+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Ready\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-28T21:12:50+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 10m\n      memory: 64Mi\n    containerID: containerd://1ba6659e624fb610df84803a027bece57ce5934a6157771a91c755a0ee5794b5\n    image: docker.io/library/scaler-controller:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    lastState:\n      terminated:\n        containerID: containerd://c9d1350b10420ef3c70569589680dec72bcaf504a7a5e46c9893a6ed63e4eb87\n        exitCode: 1\n        finishedAt: '2026-12-28T21:20:06+00:00'\n        reason: Error\n        startedAt: '2026-12-28T21:17:49+00:00'\n    name: manager\n    ready: true\n    resources:\n      limits:\n        cpu: 500m\n        memory: 128Mi\n      requests:\n        cpu: 10m\n        memory: 64Mi\n    restartCount: 3\n    started: true\n    state:\n      running:\n        startedAt: '2026-12-28T21:20:30+00:00'\n    user:\n      linux:\n        gid: 65532\n        supplementalGroups:\n        - 65532\n        uid: 65532\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-5rfr2\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.45\n  podIPs:\n  - ip: 10.244.1.45\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: 500m\n      memory: 128Mi\n    requests:\n      memory: 64Mi\n  startTime: '2026-12-28T21:12:50+00:00'\nspec:\n  containers:\n  - args:\n    - --metrics-bind-address=:8443\n    - --leader-elect\n    - --health-probe-bind-address=:8081\n    - --watch-namespace=default\n    command:\n    - /manager\n    image: scaler-controller:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /healthz\n        port: 8081\n        scheme: HTTP\n      initialDelaySeconds: 15\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 1\n    name: manager\n    ports:\n    - containerPort: 8081\n      name: health\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 3\n      httpGet:\n        path: /readyz\n        port: 8081\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 10\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: 500m\n        memory: 128Mi\n      requests:\n        cpu: 10m\n        memory: 64Mi\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop:\n        - ALL\n      readOnlyRootFilesystem: true\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-5rfr2\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault\n  serviceAccount: scaler-controller-controller-manager\n  serviceAccountName: scaler-controller-controller-manager\n  terminationGracePeriodSeconds: 10\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-5rfr2\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "kind": "Pod",
+              "name": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in scaler-controller-system for Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl, last 1h: 5 event(s)\n2026-12-28T21:12:50Z Normal Scheduled Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl: Successfully assigned scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl to agent-dev-worker\n2026-12-28T21:20:11Z Warning BackOff Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x5): Back-off restarting failed container manager in pod scaler-controller-controller-manager-5f8db74bc-cvzvl_scaler-controller-system(bb29f1c1-f9f5-44de-a12c-9259527404d1)\n2026-12-28T21:20:30Z Normal Pulled Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container image \"scaler-controller:dev\" already present on machine and can be accessed by the pod\n2026-12-28T21:20:30Z Normal Created Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container created\n2026-12-28T21:20:30Z Normal Started Pod/scaler-controller-controller-manager-5f8db74bc-cvzvl (x4): Container started",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl, last 170 line(s):\n[... 8058 earlier characters omitted ...]\n.go:227\n2026-12-28T21:20:51.773247262Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:51.773247679Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:51.773248096Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:51.773248512Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:51.773248929Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:51.773249304Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:51.773249721Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:51.773250179Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:51.773250554Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:51.773251012Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:51.773259221Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:51.773260929Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:51.773261387Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:51.773261804Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:55.509902250Z 2026-12-28T21:20:55Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:55.510072958Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:55.510079416Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:55.510082083Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:55.510082958Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:55.510084166Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:55.510085500Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:55.510086208Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:55.510086916Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:55.510087583Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:55.510088250Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:55.510088958Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:55.510089625Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:55.510090291Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:55.510090958Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:55.510091625Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:55.510092791Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:55.510175666Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:55.510178541Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:55.510180500Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:55.510181875Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:55.510182583Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:55.510183250Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:21:02.046187669Z 2026-12-28T21:21:02Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:21:02.046414044Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:21:02.046422169Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:21:02.046426003Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:21:02.046426919Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:21:02.046428503Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:21:02.046429294Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:21:02.046430044Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:21:02.046431503Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:21:02.046432503Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:21:02.046433294Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:21:02.046434044Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:21:02.046434794Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:21:02.046435586Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:21:02.046436544Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:21:02.046437336Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:21:02.046438461Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:21:02.046439211Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:21:02.046440003Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:21:02.046468253Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:21:02.046472003Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:21:02.046472919Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:21:02.046473711Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:21:20.432778303Z 2026-12-28T21:21:20Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:21:20.432884345Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:21:20.432934012Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:21:20.432936512Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:21:20.432937470Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:21:20.432954887Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:21:20.432958345Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:21:20.432959303Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:21:20.432960220Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:21:20.432961137Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:21:20.432962012Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:21:20.432963220Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:21:20.432964095Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:21:20.432965012Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:21:20.432965887Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:21:20.432966720Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:21:20.432967678Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:21:20.432968553Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:21:20.432969470Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:21:20.432971220Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:21:20.432972220Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:21:20.432973178Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:21:20.432974137Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:22:05.152864379Z 2026-12-28T21:22:05Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:22:05.152956129Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:22:05.152962879Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:22:05.152965629Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:22:05.152966296Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:22:05.152969379Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:22:05.152972379Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:22:05.152972963Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:22:05.152973546Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:22:05.152974129Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:22:05.152974754Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:22:05.152975338Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:22:05.152976463Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:22:05.152977046Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:22:05.152977671Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:22:05.153027963Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:22:05.153029296Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:22:05.153030171Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:22:05.153030754Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:22:05.153035421Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:22:05.153037546Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:22:05.153038504Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:22:05.153039004Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-5f8db74bc-cvzvl",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-5f8db74bc-cvzvl (previous instance), last 200 line(s):\n[... 10953 earlier characters omitted ...]\n12-28T21:18:21.525582845Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:18:21.525583304Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:18:21.525584345Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:18:21.525584845Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:18:21.525585262Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:18:21.525585762Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:18:42.494156216Z 2026-12-28T21:18:42Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:18:42.494307508Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:18:42.494312091Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:18:42.494352924Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:18:42.494354508Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:18:42.494356799Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:18:42.494357341Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:18:42.494357924Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:18:42.494358424Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:18:42.494358966Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:18:42.494359466Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:18:42.494359966Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:18:42.494360466Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:18:42.494360924Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:18:42.494361424Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:18:42.494362049Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:18:42.494362591Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:18:42.494363133Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:18:42.494363633Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:18:42.494365258Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:18:42.494365799Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:18:42.494366299Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:18:42.494366841Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:19:13.826753842Z 2026-12-28T21:19:13Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:19:13.826931633Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:19:13.826937008Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:19:13.826938800Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:19:13.826940467Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:19:13.826946092Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:19:13.826951133Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:19:13.826952883Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:19:13.826954383Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:19:13.826955842Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:19:13.826957550Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:19:13.826959050Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:19:13.826987633Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:19:13.826992842Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:19:13.826994342Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:19:13.827062758Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:19:13.827065258Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:19:13.827066467Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:19:13.827067425Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:19:13.827082050Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:19:13.827090425Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:19:13.827094133Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:19:13.827095383Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:05.056335754Z 2026-12-28T21:20:05Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"default\\\"\"}\n2026-12-28T21:20:05.056473338Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-28T21:20:05.056477171Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-28T21:20:05.056478254Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-28T21:20:05.056478838Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-28T21:20:05.056479629Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-28T21:20:05.056480129Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-28T21:20:05.056480671Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-28T21:20:05.056481213Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-28T21:20:05.056481713Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-28T21:20:05.056482254Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-28T21:20:05.056482754Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-28T21:20:05.056483254Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-28T21:20:05.056483796Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:05.056484296Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-28T21:20:05.056484838Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-28T21:20:05.056485379Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-28T21:20:05.056486088Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-28T21:20:05.056486879Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-28T21:20:05.056489004Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-28T21:20:05.056491254Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-28T21:20:05.056491838Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-28T21:20:05.056492338Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-28T21:20:06.864317047Z 2026-12-28T21:20:06Z\tERROR\tCould not wait for Cache to sync\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"source\": \"kind source: *v1alpha1.ScalingPolicy\", \"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-28T21:20:06.864442297Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).startEventSourcesAndQueueLocked.func1.2.1\n2026-12-28T21:20:06.864446380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:382\n2026-12-28T21:20:06.864459922Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for non leader election runnables\n2026-12-28T21:20:06.864461547Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for leader election runnables\n2026-12-28T21:20:06.864491880Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for caches\n2026-12-28T21:20:06.864659963Z 2026-12-28T21:20:06Z\tERROR\tcontroller-runtime.source.Kind\tfailed to get informer from cache\t{\"error\": \"Timeout: failed waiting for *v1alpha1.ScalingPolicy Informer to sync\"}\n2026-12-28T21:20:06.864663672Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1.1\n2026-12-28T21:20:06.864664463Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:82\n2026-12-28T21:20:06.864665505Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func1\n2026-12-28T21:20:06.864666047Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:53\n2026-12-28T21:20:06.864666713Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-28T21:20:06.864667255Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:54\n2026-12-28T21:20:06.864667755Z k8s.io/apimachinery/pkg/util/wait.PollUntilContextCancel\n2026-12-28T21:20:06.864668338Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/poll.go:33\n2026-12-28T21:20:06.864668838Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1\n2026-12-28T21:20:06.864669380Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:70\n2026-12-28T21:20:06.864701422Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for warmup runnables\n2026-12-28T21:20:06.865799963Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for webhooks\n2026-12-28T21:20:06.865804672Z 2026-12-28T21:20:06Z\tINFO\tStopping and waiting for HTTP servers\n2026-12-28T21:20:06.865806005Z 2026-12-28T21:20:06Z\tINFO\tcontroller-runtime.metrics\tShutting down metrics server with timeout of 1 minute\n2026-12-28T21:20:06.866024130Z 2026-12-28T21:20:06Z\tINFO\tshutting down server\t{\"name\": \"health probe\", \"addr\": \"[::]:8081\"}\n2026-12-28T21:20:06.866126547Z 2026-12-28T21:20:06Z\tINFO\tWait completed, proceeding to shutdown the manager\n2026-12-28T21:20:06.866438255Z 2026-12-28T21:20:06Z\tERROR\tsetup\tFailed to run manager\t{\"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-28T21:20:06.866465838Z main.main\n2026-12-28T21:20:06.866470172Z \t/workspace/cmd/main.go:235\n2026-12-28T21:20:06.866473213Z runtime.main\n2026-12-28T21:20:06.866476672Z \t/usr/local/go/src/runtime/proc.go:290",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"scaler-controller-system\",pod=~\"scaler-controller-controller-manager-5f8db74bc-cvzvl\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"manager\", pod=\"scaler-controller-controller-manager-5f8db74bc-cvzvl\"} => last=14684160 min=11735040 max=16490496 points=9 | 21:13=14012416 21:14=16424960 21:15=16490496 21:16=14151680 21:17=14196736 21:18=11735040 21:19=12754944 21:21=14495744 21:22=14684160 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"scaler-controller-system\",pod=~\"scaler-controller-controller-manager-5f8db74bc-cvzvl\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"manager\", pod=\"scaler-controller-controller-manager-5f8db74bc-cvzvl\"} => last=0.005224 min=0.001996 max=0.006174 points=10 | 21:13=0.001996 21:14=0.002697 21:15=0.003569 21:16=0.005096 21:17=0.006174 21:18=0.005955 21:19=0.005997 21:20=0.006103 21:21=0.005796 21:22=0.005224 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment scaler-controller-system/scaler-controller-controller-manager: revision 13, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-28T21:13:01Z (9m ago): NewReplicaSetAvailable\n  revision 13 (current): created 2026-12-28T21:12:50Z (9m ago), replicaset scaler-controller-controller-manager-5f8db74bc, pods ready 1/1\n    changes since revision 12:\n      ~ spec.containers[manager].args: [\"--metrics-bind-address=:8443\",\"--leader-elect\",\"--health-probe-bind-address=:8081\"] -> [\"--metrics-bind-address=:8443\",\"--leader-elect\",\"--health-probe-bind-address=:8081\",\"--watch-namespace=default\"]",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Role",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Role in scaler-controller-system: 1\n- scaler-controller-leader-election-role: 3 rule(s); age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "RoleBinding",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "RoleBinding in scaler-controller-system: 1\n- scaler-controller-leader-election-rolebinding: Role scaler-controller-leader-election-role -> ServiceAccount scaler-controller-system/scaler-controller-controller-manager; age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Role",
+              "name": "scaler-controller-leader-election-role",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Role\nmetadata:\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n  name: scaler-controller-leader-election-role\n  namespace: scaler-controller-system\nrules:\n- apiGroups:\n  - ''\n  resources:\n  - configmaps\n  verbs:\n  - get\n  - list\n  - watch\n  - create\n  - update\n  - patch\n  - delete\n- apiGroups:\n  - coordination.k8s.io\n  resources:\n  - leases\n  verbs:\n  - get\n  - list\n  - watch\n  - create\n  - update\n  - patch\n  - delete\n- apiGroups:\n  - ''\n  resources:\n  - events\n  verbs:\n  - create\n  - patch\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '13'\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  generation: 13\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n  name: scaler-controller-controller-manager\n  namespace: scaler-controller-system\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:02:29+00:00'\n    lastUpdateTime: '2026-12-28T21:13:01+00:00'\n    message: ReplicaSet \"scaler-controller-controller-manager-5f8db74bc\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T21:20:41+00:00'\n    lastUpdateTime: '2026-12-28T21:20:41+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 13\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: scaler-controller\n      control-plane: controller-manager\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/default-container: manager\n        kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n      labels:\n        app.kubernetes.io/name: scaler-controller\n        control-plane: controller-manager\n    spec:\n      containers:\n      - args:\n        - --metrics-bind-address=:8443\n        - --leader-elect\n        - --health-probe-bind-address=:8081\n        - --watch-namespace=default\n        command:\n        - /manager\n        image: scaler-controller:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /healthz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 15\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 1\n        name: manager\n        ports:\n        - containerPort: 8081\n          name: health\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /readyz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 500m\n            memory: 128Mi\n          requests:\n            cpu: 10m\n            memory: 64Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      serviceAccount: scaler-controller-controller-manager\n      serviceAccountName: scaler-controller-controller-manager\n      terminationGracePeriodSeconds: 10\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "namespace: Value error, namespace must be one of ['inference', 'kube-system', 'monitoring', 'scaler-controller-system']"
+            ]
+          },
+          {
+            "tool": "list_resources",
+            "valid": false,
+            "evidence_id": null,
+            "problems": [
+              "namespace: Value error, namespace must be one of ['inference', 'kube-system', 'monitoring', 'scaler-controller-system']"
+            ]
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.071,
+            "usage": {
+              "input_tokens": 21782,
+              "output_tokens": 98
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.8,
+            "usage": {
+              "input_tokens": 22176,
+              "output_tokens": 78
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 2.802,
+            "usage": {
+              "input_tokens": 23681,
+              "output_tokens": 278
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T21:22:43.746407+00:00"
+}

@@ -1,0 +1,776 @@
+{
+  "fault_id": "cordon-001",
+  "started_at": "2026-12-28T20:26:39.245339+00:00",
+  "injected_at": "2026-12-28T20:26:39.529734+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodNotReady",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "model-server-57b77fcbd7-7nbr7",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Pod inference/model-server-57b77fcbd7-7nbr7 has been in a non-ready state for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+      "summary": "Pod has been in a non-ready state for more than 15 minutes."
+    },
+    "startsAt": "2026-12-28T20:27:06.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "e6544deae2e3ffb6"
+  },
+  "seconds_to_alert": 91,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2",
+    "fingerprint": "b6e2c27513c2",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "model-server-57b77fcbd7-7nbr7",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/model-server-57b77fcbd7-7nbr7 has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Pod inference/model-server-57b77fcbd7-7nbr7 is stuck in a Pending state and has never been scheduled (hence non-ready for more than 15 minutes). Scheduling fails because there are no available nodes: the worker node (agent-dev-worker) is marked unschedulable (tainted with node.kubernetes.io/unschedulable:NoSchedule), and the control-plane node (agent-dev-control-plane) has the standard control-plane NoSchedule taint which the pod does not tolerate.",
+          "hypotheses": [
+            {
+              "cause": "Node agent-dev-worker has been marked unschedulable (tainted with node.kubernetes.io/unschedulable:NoSchedule), and the control plane node agent-dev-control-plane has the node-role.kubernetes.io/control-plane taint, leaving no available nodes in the cluster to schedule the pending Pod inference/model-server-57b77fcbd7-7nbr7.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E7",
+                "E8",
+                "E9"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 9.95,
+        "usage": {
+          "input_tokens": 24298,
+          "output_tokens": 356
+        },
+        "cost_usd": 0.0081794,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/model-server-57b77fcbd7-7nbr7",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "model-server-57b77fcbd7-7nbr7",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-28T20:26:39+00:00'\n  generation: 1\n  labels:\n    app: model-server\n    pod-template-hash: 57b77fcbd7\n  name: model-server-57b77fcbd7-7nbr7\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: model-server-57b77fcbd7\n    uid: 87c9b2e4-db26-4724-94ed-0b057feddb3f\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T20:26:39+00:00'\n    message: '0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes\n      are available: 2 Preemption is not helpful for scheduling.'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - args:\n    - --model\n    - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n    - --alias\n    - qwen2.5-0.5b-instruct\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    - --metrics\n    - --ctx-size\n    - '4096'\n    - --parallel\n    - '2'\n    - --threads\n    - '2'\n    image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 30\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: llama-server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 12\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '2'\n        memory: 1536Mi\n      requests:\n        cpu: 500m\n        memory: 768Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-sklc7\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - hostPath:\n      path: /models\n      type: Directory\n    name: models\n  - name: kube-api-access-sklc7\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "model-server-57b77fcbd7-7nbr7",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/model-server-57b77fcbd7-7nbr7, last 1h: 1 event(s)\n2026-12-28T20:26:39Z Warning FailedScheduling Pod/model-server-57b77fcbd7-7nbr7: 0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-57b77fcbd7-7nbr7",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-57b77fcbd7-7nbr7: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-7nbr7\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-7nbr7\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Node",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Node (cluster): 2\n- agent-dev-control-plane: Ready=True, unschedulable False, taints node-role.kubernetes.io/control-plane:NoSchedule; age 3d\n- agent-dev-worker: Ready=True, unschedulable True, taints node.kubernetes.io/unschedulable:NoSchedule; age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Node",
+              "name": "agent-dev-worker",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Node\nmetadata:\n  annotations:\n    node.alpha.kubernetes.io/ttl: '0'\n    volumes.kubernetes.io/controller-managed-attach-detach: 'true'\n  creationTimestamp: '2026-12-25T19:58:04+00:00'\n  labels:\n    beta.kubernetes.io/arch: arm64\n    beta.kubernetes.io/os: linux\n    kubernetes.io/arch: arm64\n    kubernetes.io/hostname: agent-dev-worker\n    kubernetes.io/os: linux\n  name: agent-dev-worker\nstatus:\n  addresses:\n  - address: 172.21.0.2\n    type: InternalIP\n  - address: agent-dev-worker\n    type: Hostname\n  allocatable:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  capacity:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  conditions:\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:04+00:00'\n    message: kubelet has sufficient memory available\n    reason: KubeletHasSufficientMemory\n    status: 'False'\n    type: MemoryPressure\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:04+00:00'\n    message: kubelet has no disk pressure\n    reason: KubeletHasNoDiskPressure\n    status: 'False'\n    type: DiskPressure\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:04+00:00'\n    message: kubelet has sufficient PID available\n    reason: KubeletHasSufficientPID\n    status: 'False'\n    type: PIDPressure\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:16+00:00'\n    message: kubelet is posting ready status\n    reason: KubeletReady\n    status: 'True'\n    type: Ready\n  daemonEndpoints:\n    kubeletEndpoint:\n      Port: 10250\n  declaredFeatures:\n  - ExtendWebSocketsToKubelet\n  - InPlacePodLevelResourcesVerticalScaling\n  - InPlacePodVerticalScalingInitContainers\n  - RestartAllContainersOnContainerExits\n  features:\n    supplementalGroupsPolicy: true\n  images:\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    - docker.io/library/sentiment-api:dev\n    sizeBytes: 550597511\n  - names:\n    - docker.io/grafana/grafana@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c\n    - docker.io/grafana/grafana:13.4.1-distroless\n    sizeBytes: 465380530\n  - names:\n    - ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    sizeBytes: 308863623\n  - names:\n    - docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93\n    - docker.io/library/postgres:16-alpine\n    sizeBytes: 116785840\n  - names:\n    - quay.io/prometheus/prometheus@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7\n    - quay.io/prometheus/prometheus:v3.17.0-distroless\n    sizeBytes: 109083271\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:4fbbef5581e6ed60b96426e3786371b57da07f66e350b4ff2b0077413c2b0444\n    - registry.k8s.io/kube-apiserver-arm64:v1.37.0\n    - registry.k8s.io/kube-apiserver:v1.37.0\n    sizeBytes: 97074036\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:dda35f6553455c1dde75aebfbb20759d24b7de776b884eb06415f242f276200c\n    - registry.k8s.io/kube-controller-manager-arm64:v1.37.0\n    - registry.k8s.io/kube-controller-manager:v1.37.0\n    sizeBytes: 85081821\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:d5e740cce95911da5590b633aae2f7f7e3370ec9d212d4dbbbf3bf19fa07551f\n    - registry.k8s.io/kube-proxy-arm64:v1.37.0\n    - registry.k8s.io/kube-proxy:v1.37.0\n    sizeBytes: 84532964\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:103345751022683618ed7d59380951b2a1303fef17117a2dd6f7713f87bcfd09\n    - docker.io/library/incident-agent:dev\n    sizeBytes: 74756146\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:5ace55d8b071e4749135c831b8655459cdb7023350310f0ebb42b6d291724a9e\n    - docker.io/library/import-2026-12-27@sha256:fbd6b99e09e067836cc19748002c5142719caa82a65bac4752fbe518b81b4c96\n    sizeBytes: 74738201\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:2aa78b45454b3df79d15bf6a57b4f9871f11ce16c8b645109ba2310076d228dd\n    - registry.k8s.io/kube-scheduler-arm64:v1.37.0\n    - registry.k8s.io/kube-scheduler:v1.37.0\n    sizeBytes: 59129565\n  - names:\n    - quay.io/prometheus/alertmanager@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983\n    - quay.io/prometheus/alertmanager:v0.35.1-distroless\n    sizeBytes: 40634135\n  - names:\n    - docker.io/kindest/kindnetd:v20260820-69b56db7\n    sizeBytes: 35652389\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    - docker.io/library/scaler-controller:dev\n    sizeBytes: 30910212\n  - sizeBytes: 30909353\n  - names:\n    - quay.io/kiwigrid/k8s-sidecar@sha256:5d45a588f541d2bd6c1009c790f3e8c26d50c50a97c34ac4aac22cb66cce8d73\n    - quay.io/kiwigrid/k8s-sidecar:2.19.0\n    sizeBytes: 27205429\n  - names:\n    - registry.k8s.io/coredns/coredns:v1.14.6\n    sizeBytes: 21239459\n  - names:\n    - registry.k8s.io/metrics-server/metrics-server@sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0\n    - registry.k8s.io/metrics-server/metrics-server:v0.9.0\n    sizeBytes: 20915021\n  - names:\n    - quay.io/prometheus-operator/prometheus-operator@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0\n    - quay.io/prometheus-operator/prometheus-operator:v0.96.0\n    sizeBytes: 20573169\n  - names:\n    - registry.k8s.io/etcd:3.7.0-0\n    sizeBytes: 20455189\n  - names:\n    - docker.io/library/python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc\n    - docker.io/library/python:3.12-alpine\n    sizeBytes: 18585591\n  - names:\n    - registry.k8s.io/kube-state-metrics/kube-state-metrics@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47\n    - registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0\n    sizeBytes: 17791789\n  - names:\n    - docker.io/kindest/local-path-provisioner:v20260820-69b56db7\n    sizeBytes: 14217939\n  - names:\n    - quay.io/prometheus-operator/prometheus-config-reloader@sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d\n    - quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0\n    sizeBytes: 13570841\n  - names:\n    - quay.io/prometheus/node-exporter@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3\n    - quay.io/prometheus/node-exporter:v1.13.1-distroless\n    sizeBytes: 13168944\n  - names:\n    - ghcr.io/jkroepke/kube-webhook-certgen@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d\n    - ghcr.io/jkroepke/kube-webhook-certgen:1.11.4\n    sizeBytes: 8283416\n  - names:\n    - docker.io/kindest/local-path-helper:v20260131-7181c60a\n    sizeBytes: 2740462\n  - names:\n    - registry.k8s.io/pause:3.10\n    sizeBytes: 267933\n  nodeInfo:\n    architecture: arm64\n    bootID: e5221bae-f84a-4941-875b-675e846b84d1\n    containerRuntimeVersion: containerd://2.3.4\n    kernelVersion: 6.12.54-linuxkit\n    kubeProxyVersion: ''\n    kubeletVersion: v1.37.0\n    machineID: 534ab36accf24e1f8e58ca335c644c40\n    operatingSystem: linux\n    osImage: Debian GNU/Linux 13 (trixie)\n    runningInUserNamespace: false\n    swap:\n      capacity: 4294963200\n    systemUUID: 534ab36accf24e1f8e58ca335c644c40\n  runtimeHandlers:\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: ''\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: runc\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: test-handler\nspec:\n  podCIDR: 10.244.1.0/24\n  podCIDRs:\n  - 10.244.1.0/24\n  providerID: kind://docker/agent-dev/agent-dev-worker\n  taints:\n  - effect: NoSchedule\n    key: node.kubernetes.io/unschedulable\n    timeAdded: '2026-12-28T20:26:39+00:00'\n  unschedulable: true\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Node",
+              "name": "agent-dev-control-plane",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Node\nmetadata:\n  annotations:\n    node.alpha.kubernetes.io/ttl: '0'\n    volumes.kubernetes.io/controller-managed-attach-detach: 'true'\n  creationTimestamp: '2026-12-25T19:57:50+00:00'\n  labels:\n    beta.kubernetes.io/arch: arm64\n    beta.kubernetes.io/os: linux\n    kubernetes.io/arch: arm64\n    kubernetes.io/hostname: agent-dev-control-plane\n    kubernetes.io/os: linux\n    node-role.kubernetes.io/control-plane: ''\n    node.kubernetes.io/exclude-from-external-load-balancers: ''\n  name: agent-dev-control-plane\nstatus:\n  addresses:\n  - address: 172.21.0.3\n    type: InternalIP\n  - address: agent-dev-control-plane\n    type: Hostname\n  allocatable:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  capacity:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  conditions:\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:57:50+00:00'\n    message: kubelet has sufficient memory available\n    reason: KubeletHasSufficientMemory\n    status: 'False'\n    type: MemoryPressure\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:57:50+00:00'\n    message: kubelet has no disk pressure\n    reason: KubeletHasNoDiskPressure\n    status: 'False'\n    type: DiskPressure\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:57:50+00:00'\n    message: kubelet has sufficient PID available\n    reason: KubeletHasSufficientPID\n    status: 'False'\n    type: PIDPressure\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:58:11+00:00'\n    message: kubelet is posting ready status\n    reason: KubeletReady\n    status: 'True'\n    type: Ready\n  daemonEndpoints:\n    kubeletEndpoint:\n      Port: 10250\n  declaredFeatures:\n  - ExtendWebSocketsToKubelet\n  - InPlacePodLevelResourcesVerticalScaling\n  - InPlacePodVerticalScalingInitContainers\n  - RestartAllContainersOnContainerExits\n  features:\n    supplementalGroupsPolicy: true\n  images:\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    - docker.io/library/sentiment-api:dev\n    sizeBytes: 550597511\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:4fbbef5581e6ed60b96426e3786371b57da07f66e350b4ff2b0077413c2b0444\n    - registry.k8s.io/kube-apiserver-arm64:v1.37.0\n    - registry.k8s.io/kube-apiserver:v1.37.0\n    sizeBytes: 97074036\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:dda35f6553455c1dde75aebfbb20759d24b7de776b884eb06415f242f276200c\n    - registry.k8s.io/kube-controller-manager-arm64:v1.37.0\n    - registry.k8s.io/kube-controller-manager:v1.37.0\n    sizeBytes: 85082212\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:d5e740cce95911da5590b633aae2f7f7e3370ec9d212d4dbbbf3bf19fa07551f\n    - registry.k8s.io/kube-proxy-arm64:v1.37.0\n    - registry.k8s.io/kube-proxy:v1.37.0\n    sizeBytes: 84532964\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:103345751022683618ed7d59380951b2a1303fef17117a2dd6f7713f87bcfd09\n    - docker.io/library/incident-agent:dev\n    sizeBytes: 74756146\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:5ace55d8b071e4749135c831b8655459cdb7023350310f0ebb42b6d291724a9e\n    - docker.io/library/import-2026-12-27@sha256:fbd6b99e09e067836cc19748002c5142719caa82a65bac4752fbe518b81b4c96\n    sizeBytes: 74738201\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:2aa78b45454b3df79d15bf6a57b4f9871f11ce16c8b645109ba2310076d228dd\n    - registry.k8s.io/kube-scheduler-arm64:v1.37.0\n    - registry.k8s.io/kube-scheduler:v1.37.0\n    sizeBytes: 59129565\n  - names:\n    - docker.io/kindest/kindnetd:v20260820-69b56db7\n    sizeBytes: 35652389\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    - docker.io/library/scaler-controller:dev\n    sizeBytes: 30910212\n  - sizeBytes: 30909353\n  - names:\n    - registry.k8s.io/coredns/coredns:v1.14.6\n    sizeBytes: 21239459\n  - names:\n    - registry.k8s.io/etcd:3.7.0-0\n    sizeBytes: 20455189\n  - names:\n    - docker.io/kindest/local-path-provisioner:v20260820-69b56db7\n    sizeBytes: 14217939\n  - names:\n    - quay.io/prometheus/node-exporter@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3\n    - quay.io/prometheus/node-exporter:v1.13.1-distroless\n    sizeBytes: 13168944\n  - names:\n    - docker.io/kindest/local-path-helper:v20260131-7181c60a\n    sizeBytes: 2740462\n  - names:\n    - registry.k8s.io/pause:3.10\n    sizeBytes: 267933\n  nodeInfo:\n    architecture: arm64\n    bootID: e5221bae-f84a-4941-875b-675e846b84d1\n    containerRuntimeVersion: containerd://2.3.4\n    kernelVersion: 6.12.54-linuxkit\n    kubeProxyVersion: ''\n    kubeletVersion: v1.37.0\n    machineID: cedb9fe468e24ca28bce051200bc27e4\n    operatingSystem: linux\n    osImage: Debian GNU/Linux 13 (trixie)\n    runningInUserNamespace: false\n    swap:\n      capacity: 4294963200\n    systemUUID: cedb9fe468e24ca28bce051200bc27e4\n  runtimeHandlers:\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: ''\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: runc\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: test-handler\nspec:\n  podCIDR: 10.244.0.0/24\n  podCIDRs:\n  - 10.244.0.0/24\n  providerID: kind://docker/agent-dev/agent-dev-control-plane\n  taints:\n  - effect: NoSchedule\n    key: node-role.kubernetes.io/control-plane\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.067,
+            "usage": {
+              "input_tokens": 5487,
+              "output_tokens": 20
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.159,
+            "usage": {
+              "input_tokens": 5635,
+              "output_tokens": 62
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.866,
+            "usage": {
+              "input_tokens": 13176,
+              "output_tokens": 274
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "model-server-57b77fcbd7-7nbr7",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/model-server-57b77fcbd7-7nbr7 has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert KubePodNotReady fired because pod inference/model-server-57b77fcbd7-7nbr7 has been stuck in a Pending state due to a scheduling failure. Specifically, 0/2 nodes are available in the cluster: the control-plane node (agent-dev-control-plane) has an untolerated control-plane taint, and the worker node (agent-dev-worker) has been marked as unschedulable (cordoned).",
+          "hypotheses": [
+            {
+              "cause": "Cluster nodes are unavailable for scheduling: agent-dev-control-plane has an untolerated taint (node-role.kubernetes.io/control-plane:NoSchedule) and agent-dev-worker is marked as unschedulable (node.kubernetes.io/unschedulable:NoSchedule), preventing pod inference/model-server-57b77fcbd7-7nbr7 from being scheduled.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E7"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 7.06,
+        "usage": {
+          "input_tokens": 12292,
+          "output_tokens": 296
+        },
+        "cost_usd": 0.0044276,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/model-server-57b77fcbd7-7nbr7",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "model-server-57b77fcbd7-7nbr7",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-28T20:26:39+00:00'\n  generation: 1\n  labels:\n    app: model-server\n    pod-template-hash: 57b77fcbd7\n  name: model-server-57b77fcbd7-7nbr7\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: model-server-57b77fcbd7\n    uid: 87c9b2e4-db26-4724-94ed-0b057feddb3f\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T20:26:39+00:00'\n    message: '0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes\n      are available: 2 Preemption is not helpful for scheduling.'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - args:\n    - --model\n    - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n    - --alias\n    - qwen2.5-0.5b-instruct\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    - --metrics\n    - --ctx-size\n    - '4096'\n    - --parallel\n    - '2'\n    - --threads\n    - '2'\n    image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 30\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: llama-server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 12\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '2'\n        memory: 1536Mi\n      requests:\n        cpu: 500m\n        memory: 768Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-sklc7\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - hostPath:\n      path: /models\n      type: Directory\n    name: models\n  - name: kube-api-access-sklc7\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "model-server-57b77fcbd7-7nbr7",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/model-server-57b77fcbd7-7nbr7, last 1h: 1 event(s)\n2026-12-28T20:26:39Z Warning FailedScheduling Pod/model-server-57b77fcbd7-7nbr7: 0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-57b77fcbd7-7nbr7",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-57b77fcbd7-7nbr7: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-7nbr7\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-7nbr7\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Node",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Node (cluster): 2\n- agent-dev-control-plane: Ready=True, unschedulable False, taints node-role.kubernetes.io/control-plane:NoSchedule; age 3d\n- agent-dev-worker: Ready=True, unschedulable True, taints node.kubernetes.io/unschedulable:NoSchedule; age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '63'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 88\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T09:17:14+00:00'\n    lastUpdateTime: '2026-12-28T20:16:31+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-28T20:26:39+00:00'\n    lastUpdateTime: '2026-12-28T20:26:39+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  observedGeneration: 88\n  replicas: 1\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.603,
+            "usage": {
+              "input_tokens": 5487,
+              "output_tokens": 50
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.919,
+            "usage": {
+              "input_tokens": 6805,
+              "output_tokens": 246
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "model-server-57b77fcbd7-7nbr7",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/model-server-57b77fcbd7-7nbr7 has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The pod inference/model-server-57b77fcbd7-7nbr7 is stuck in a Pending state with reason Unschedulable because all available cluster nodes are either tainted as control-plane (agent-dev-control-plane) or explicitly marked unschedulable (agent-dev-worker).",
+          "hypotheses": [
+            {
+              "cause": "Node agent-dev-worker has been marked unschedulable (tainted with node.kubernetes.io/unschedulable:NoSchedule), and the control plane node agent-dev-control-plane has the node-role.kubernetes.io/control-plane NoSchedule taint which prevents regular pods from scheduling there. As a result, Pod inference/model-server-57b77fcbd7-7nbr7 is stuck in Pending/Unschedulable state.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E7",
+                "E8",
+                "E9"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 12.4,
+        "usage": {
+          "input_tokens": 24298,
+          "output_tokens": 317
+        },
+        "cost_usd": 0.0080819,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/model-server-57b77fcbd7-7nbr7",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "model-server-57b77fcbd7-7nbr7",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-28T20:26:39+00:00'\n  generation: 1\n  labels:\n    app: model-server\n    pod-template-hash: 57b77fcbd7\n  name: model-server-57b77fcbd7-7nbr7\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: model-server-57b77fcbd7\n    uid: 87c9b2e4-db26-4724-94ed-0b057feddb3f\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T20:26:39+00:00'\n    message: '0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes\n      are available: 2 Preemption is not helpful for scheduling.'\n    observedGeneration: 1\n    reason: Unschedulable\n    status: 'False'\n    type: PodScheduled\n  phase: Pending\n  qosClass: Burstable\nspec:\n  containers:\n  - args:\n    - --model\n    - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n    - --alias\n    - qwen2.5-0.5b-instruct\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    - --metrics\n    - --ctx-size\n    - '4096'\n    - --parallel\n    - '2'\n    - --threads\n    - '2'\n    image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 30\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: llama-server\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 12\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 5\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '2'\n        memory: 1536Mi\n      requests:\n        cpu: 500m\n        memory: 768Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /models\n      name: models\n      readOnly: true\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-sklc7\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - hostPath:\n      path: /models\n      type: Directory\n    name: models\n  - name: kube-api-access-sklc7\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "model-server-57b77fcbd7-7nbr7",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/model-server-57b77fcbd7-7nbr7, last 1h: 1 event(s)\n2026-12-28T20:26:39Z Warning FailedScheduling Pod/model-server-57b77fcbd7-7nbr7: 0/2 nodes are available: 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "model-server-57b77fcbd7-7nbr7",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/model-server-57b77fcbd7-7nbr7: no log lines",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-7nbr7\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"model-server-57b77fcbd7-7nbr7\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Node",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Node (cluster): 2\n- agent-dev-control-plane: Ready=True, unschedulable False, taints node-role.kubernetes.io/control-plane:NoSchedule; age 3d\n- agent-dev-worker: Ready=True, unschedulable True, taints node.kubernetes.io/unschedulable:NoSchedule; age 3d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Node",
+              "name": "agent-dev-worker",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Node\nmetadata:\n  annotations:\n    node.alpha.kubernetes.io/ttl: '0'\n    volumes.kubernetes.io/controller-managed-attach-detach: 'true'\n  creationTimestamp: '2026-12-25T19:58:04+00:00'\n  labels:\n    beta.kubernetes.io/arch: arm64\n    beta.kubernetes.io/os: linux\n    kubernetes.io/arch: arm64\n    kubernetes.io/hostname: agent-dev-worker\n    kubernetes.io/os: linux\n  name: agent-dev-worker\nstatus:\n  addresses:\n  - address: 172.21.0.2\n    type: InternalIP\n  - address: agent-dev-worker\n    type: Hostname\n  allocatable:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  capacity:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  conditions:\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:04+00:00'\n    message: kubelet has sufficient memory available\n    reason: KubeletHasSufficientMemory\n    status: 'False'\n    type: MemoryPressure\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:04+00:00'\n    message: kubelet has no disk pressure\n    reason: KubeletHasNoDiskPressure\n    status: 'False'\n    type: DiskPressure\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:04+00:00'\n    message: kubelet has sufficient PID available\n    reason: KubeletHasSufficientPID\n    status: 'False'\n    type: PIDPressure\n  - lastHeartbeatTime: '2026-12-28T20:26:17+00:00'\n    lastTransitionTime: '2026-12-25T19:58:16+00:00'\n    message: kubelet is posting ready status\n    reason: KubeletReady\n    status: 'True'\n    type: Ready\n  daemonEndpoints:\n    kubeletEndpoint:\n      Port: 10250\n  declaredFeatures:\n  - ExtendWebSocketsToKubelet\n  - InPlacePodLevelResourcesVerticalScaling\n  - InPlacePodVerticalScalingInitContainers\n  - RestartAllContainersOnContainerExits\n  features:\n    supplementalGroupsPolicy: true\n  images:\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    - docker.io/library/sentiment-api:dev\n    sizeBytes: 550597511\n  - names:\n    - docker.io/grafana/grafana@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c\n    - docker.io/grafana/grafana:13.4.1-distroless\n    sizeBytes: 465380530\n  - names:\n    - ghcr.io/ggml-org/llama.cpp@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n    sizeBytes: 308863623\n  - names:\n    - docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93\n    - docker.io/library/postgres:16-alpine\n    sizeBytes: 116785840\n  - names:\n    - quay.io/prometheus/prometheus@sha256:733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7\n    - quay.io/prometheus/prometheus:v3.17.0-distroless\n    sizeBytes: 109083271\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:4fbbef5581e6ed60b96426e3786371b57da07f66e350b4ff2b0077413c2b0444\n    - registry.k8s.io/kube-apiserver-arm64:v1.37.0\n    - registry.k8s.io/kube-apiserver:v1.37.0\n    sizeBytes: 97074036\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:dda35f6553455c1dde75aebfbb20759d24b7de776b884eb06415f242f276200c\n    - registry.k8s.io/kube-controller-manager-arm64:v1.37.0\n    - registry.k8s.io/kube-controller-manager:v1.37.0\n    sizeBytes: 85081821\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:d5e740cce95911da5590b633aae2f7f7e3370ec9d212d4dbbbf3bf19fa07551f\n    - registry.k8s.io/kube-proxy-arm64:v1.37.0\n    - registry.k8s.io/kube-proxy:v1.37.0\n    sizeBytes: 84532964\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:103345751022683618ed7d59380951b2a1303fef17117a2dd6f7713f87bcfd09\n    - docker.io/library/incident-agent:dev\n    sizeBytes: 74756146\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:5ace55d8b071e4749135c831b8655459cdb7023350310f0ebb42b6d291724a9e\n    - docker.io/library/import-2026-12-27@sha256:fbd6b99e09e067836cc19748002c5142719caa82a65bac4752fbe518b81b4c96\n    sizeBytes: 74738201\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:2aa78b45454b3df79d15bf6a57b4f9871f11ce16c8b645109ba2310076d228dd\n    - registry.k8s.io/kube-scheduler-arm64:v1.37.0\n    - registry.k8s.io/kube-scheduler:v1.37.0\n    sizeBytes: 59129565\n  - names:\n    - quay.io/prometheus/alertmanager@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983\n    - quay.io/prometheus/alertmanager:v0.35.1-distroless\n    sizeBytes: 40634135\n  - names:\n    - docker.io/kindest/kindnetd:v20260820-69b56db7\n    sizeBytes: 35652389\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    - docker.io/library/scaler-controller:dev\n    sizeBytes: 30910212\n  - sizeBytes: 30909353\n  - names:\n    - quay.io/kiwigrid/k8s-sidecar@sha256:5d45a588f541d2bd6c1009c790f3e8c26d50c50a97c34ac4aac22cb66cce8d73\n    - quay.io/kiwigrid/k8s-sidecar:2.19.0\n    sizeBytes: 27205429\n  - names:\n    - registry.k8s.io/coredns/coredns:v1.14.6\n    sizeBytes: 21239459\n  - names:\n    - registry.k8s.io/metrics-server/metrics-server@sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0\n    - registry.k8s.io/metrics-server/metrics-server:v0.9.0\n    sizeBytes: 20915021\n  - names:\n    - quay.io/prometheus-operator/prometheus-operator@sha256:a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0\n    - quay.io/prometheus-operator/prometheus-operator:v0.96.0\n    sizeBytes: 20573169\n  - names:\n    - registry.k8s.io/etcd:3.7.0-0\n    sizeBytes: 20455189\n  - names:\n    - docker.io/library/python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc\n    - docker.io/library/python:3.12-alpine\n    sizeBytes: 18585591\n  - names:\n    - registry.k8s.io/kube-state-metrics/kube-state-metrics@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47\n    - registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0\n    sizeBytes: 17791789\n  - names:\n    - docker.io/kindest/local-path-provisioner:v20260820-69b56db7\n    sizeBytes: 14217939\n  - names:\n    - quay.io/prometheus-operator/prometheus-config-reloader@sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d\n    - quay.io/prometheus-operator/prometheus-config-reloader:v0.96.0\n    sizeBytes: 13570841\n  - names:\n    - quay.io/prometheus/node-exporter@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3\n    - quay.io/prometheus/node-exporter:v1.13.1-distroless\n    sizeBytes: 13168944\n  - names:\n    - ghcr.io/jkroepke/kube-webhook-certgen@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d\n    - ghcr.io/jkroepke/kube-webhook-certgen:1.11.4\n    sizeBytes: 8283416\n  - names:\n    - docker.io/kindest/local-path-helper:v20260131-7181c60a\n    sizeBytes: 2740462\n  - names:\n    - registry.k8s.io/pause:3.10\n    sizeBytes: 267933\n  nodeInfo:\n    architecture: arm64\n    bootID: e5221bae-f84a-4941-875b-675e846b84d1\n    containerRuntimeVersion: containerd://2.3.4\n    kernelVersion: 6.12.54-linuxkit\n    kubeProxyVersion: ''\n    kubeletVersion: v1.37.0\n    machineID: 534ab36accf24e1f8e58ca335c644c40\n    operatingSystem: linux\n    osImage: Debian GNU/Linux 13 (trixie)\n    runningInUserNamespace: false\n    swap:\n      capacity: 4294963200\n    systemUUID: 534ab36accf24e1f8e58ca335c644c40\n  runtimeHandlers:\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: ''\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: runc\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: test-handler\nspec:\n  podCIDR: 10.244.1.0/24\n  podCIDRs:\n  - 10.244.1.0/24\n  providerID: kind://docker/agent-dev/agent-dev-worker\n  taints:\n  - effect: NoSchedule\n    key: node.kubernetes.io/unschedulable\n    timeAdded: '2026-12-28T20:26:39+00:00'\n  unschedulable: true\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Node",
+              "name": "agent-dev-control-plane",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Node\nmetadata:\n  annotations:\n    node.alpha.kubernetes.io/ttl: '0'\n    volumes.kubernetes.io/controller-managed-attach-detach: 'true'\n  creationTimestamp: '2026-12-25T19:57:50+00:00'\n  labels:\n    beta.kubernetes.io/arch: arm64\n    beta.kubernetes.io/os: linux\n    kubernetes.io/arch: arm64\n    kubernetes.io/hostname: agent-dev-control-plane\n    kubernetes.io/os: linux\n    node-role.kubernetes.io/control-plane: ''\n    node.kubernetes.io/exclude-from-external-load-balancers: ''\n  name: agent-dev-control-plane\nstatus:\n  addresses:\n  - address: 172.21.0.3\n    type: InternalIP\n  - address: agent-dev-control-plane\n    type: Hostname\n  allocatable:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  capacity:\n    cpu: '8'\n    ephemeral-storage: '240120725504'\n    hugepages-1Gi: '0'\n    hugepages-2Mi: '0'\n    hugepages-32Mi: '0'\n    hugepages-64Ki: '0'\n    memory: 8127328Ki\n    pods: '110'\n  conditions:\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:57:50+00:00'\n    message: kubelet has sufficient memory available\n    reason: KubeletHasSufficientMemory\n    status: 'False'\n    type: MemoryPressure\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:57:50+00:00'\n    message: kubelet has no disk pressure\n    reason: KubeletHasNoDiskPressure\n    status: 'False'\n    type: DiskPressure\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:57:50+00:00'\n    message: kubelet has sufficient PID available\n    reason: KubeletHasSufficientPID\n    status: 'False'\n    type: PIDPressure\n  - lastHeartbeatTime: '2026-12-28T20:27:00+00:00'\n    lastTransitionTime: '2026-12-25T19:58:11+00:00'\n    message: kubelet is posting ready status\n    reason: KubeletReady\n    status: 'True'\n    type: Ready\n  daemonEndpoints:\n    kubeletEndpoint:\n      Port: 10250\n  declaredFeatures:\n  - ExtendWebSocketsToKubelet\n  - InPlacePodLevelResourcesVerticalScaling\n  - InPlacePodVerticalScalingInitContainers\n  - RestartAllContainersOnContainerExits\n  features:\n    supplementalGroupsPolicy: true\n  images:\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    - docker.io/library/sentiment-api:dev\n    sizeBytes: 550597511\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:4fbbef5581e6ed60b96426e3786371b57da07f66e350b4ff2b0077413c2b0444\n    - registry.k8s.io/kube-apiserver-arm64:v1.37.0\n    - registry.k8s.io/kube-apiserver:v1.37.0\n    sizeBytes: 97074036\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:dda35f6553455c1dde75aebfbb20759d24b7de776b884eb06415f242f276200c\n    - registry.k8s.io/kube-controller-manager-arm64:v1.37.0\n    - registry.k8s.io/kube-controller-manager:v1.37.0\n    sizeBytes: 85082212\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:d5e740cce95911da5590b633aae2f7f7e3370ec9d212d4dbbbf3bf19fa07551f\n    - registry.k8s.io/kube-proxy-arm64:v1.37.0\n    - registry.k8s.io/kube-proxy:v1.37.0\n    sizeBytes: 84532964\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:103345751022683618ed7d59380951b2a1303fef17117a2dd6f7713f87bcfd09\n    - docker.io/library/incident-agent:dev\n    sizeBytes: 74756146\n  - names:\n    - docker.io/library/import-2026-12-27@sha256:5ace55d8b071e4749135c831b8655459cdb7023350310f0ebb42b6d291724a9e\n    - docker.io/library/import-2026-12-27@sha256:fbd6b99e09e067836cc19748002c5142719caa82a65bac4752fbe518b81b4c96\n    sizeBytes: 74738201\n  - names:\n    - docker.io/library/import-2026-08-26@sha256:2aa78b45454b3df79d15bf6a57b4f9871f11ce16c8b645109ba2310076d228dd\n    - registry.k8s.io/kube-scheduler-arm64:v1.37.0\n    - registry.k8s.io/kube-scheduler:v1.37.0\n    sizeBytes: 59129565\n  - names:\n    - docker.io/kindest/kindnetd:v20260820-69b56db7\n    sizeBytes: 35652389\n  - names:\n    - docker.io/library/import-2026-12-25@sha256:cb4f22f2dec913203f4635d95f0acbdd25c002c1290c0e2760b5667514476c65\n    - docker.io/library/scaler-controller:dev\n    sizeBytes: 30910212\n  - sizeBytes: 30909353\n  - names:\n    - registry.k8s.io/coredns/coredns:v1.14.6\n    sizeBytes: 21239459\n  - names:\n    - registry.k8s.io/etcd:3.7.0-0\n    sizeBytes: 20455189\n  - names:\n    - docker.io/kindest/local-path-provisioner:v20260820-69b56db7\n    sizeBytes: 14217939\n  - names:\n    - quay.io/prometheus/node-exporter@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3\n    - quay.io/prometheus/node-exporter:v1.13.1-distroless\n    sizeBytes: 13168944\n  - names:\n    - docker.io/kindest/local-path-helper:v20260131-7181c60a\n    sizeBytes: 2740462\n  - names:\n    - registry.k8s.io/pause:3.10\n    sizeBytes: 267933\n  nodeInfo:\n    architecture: arm64\n    bootID: e5221bae-f84a-4941-875b-675e846b84d1\n    containerRuntimeVersion: containerd://2.3.4\n    kernelVersion: 6.12.54-linuxkit\n    kubeProxyVersion: ''\n    kubeletVersion: v1.37.0\n    machineID: cedb9fe468e24ca28bce051200bc27e4\n    operatingSystem: linux\n    osImage: Debian GNU/Linux 13 (trixie)\n    runningInUserNamespace: false\n    swap:\n      capacity: 4294963200\n    systemUUID: cedb9fe468e24ca28bce051200bc27e4\n  runtimeHandlers:\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: ''\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: runc\n  - features:\n      recursiveReadOnlyMounts: true\n      userNamespaces: true\n    name: test-handler\nspec:\n  podCIDR: 10.244.0.0/24\n  podCIDRs:\n  - 10.244.0.0/24\n  providerID: kind://docker/agent-dev/agent-dev-control-plane\n  taints:\n  - effect: NoSchedule\n    key: node-role.kubernetes.io/control-plane\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.981,
+            "usage": {
+              "input_tokens": 5487,
+              "output_tokens": 20
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.578,
+            "usage": {
+              "input_tokens": 5635,
+              "output_tokens": 62
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 1.302,
+            "usage": {
+              "input_tokens": 13176,
+              "output_tokens": 235
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-28T20:30:14.262427+00:00"
+}
