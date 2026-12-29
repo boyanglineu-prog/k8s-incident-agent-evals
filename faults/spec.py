@@ -1,6 +1,6 @@
 """The fault library format: library.yaml (ground truth) and manifests/ (how to inject).
 
-library.yaml holds one entry per fault (README §5): its class, tier, the alert
+library.yaml holds one entry per fault (docs/design.md §5): its class, tier, the alert
 it must produce, and the ground truth the judge grades against. The injection
 itself lives in manifests/<id>.yaml, applied on top of the healthy baseline
 and fully undone by cleanup.
@@ -19,7 +19,7 @@ from agent.tools.fields import Duration, K8sName
 FAULTS_DIR = Path(__file__).resolve().parent
 LIBRARY = FAULTS_DIR / "library.yaml"
 
-# README §5 "Starting fault classes", plus negatives (benign cases).
+# docs/design.md §5 "Starting fault classes", plus negatives (benign cases).
 FaultClass = Literal[
     "resource_exhaustion",
     "scheduling",

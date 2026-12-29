@@ -68,7 +68,7 @@ class Evidence:
 
         Output is put in a field named as untrusted data, never mixed into
         instruction text: logs and events can contain text written by
-        whoever uses the patient app (README §7).
+        whoever uses the patient app (docs/design.md §7).
         """
         if self.ok:
             return {

@@ -22,7 +22,7 @@ Stage 4 is measured against the baseline, so the baseline must stay runnable.
 
 Spine results are given to the model as tool calls and tool results, the
 same channel as its own calls: cluster output never appears inside
-instruction text (README §7).
+instruction text (docs/design.md §7).
 """
 
 from __future__ import annotations

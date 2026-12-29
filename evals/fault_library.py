@@ -1,4 +1,4 @@
-"""Stage 2 numbers: the fault library's size and coverage (README §8).
+"""Stage 2 numbers: the fault library's size and coverage (docs/design.md §8).
 
 Counts come from faults/library.yaml. "Verified" counts come from the run
 records `python -m faults run` writes to faults/recorded/: a fault is verified
@@ -16,7 +16,7 @@ from typing import get_args
 from faults.runner import RECORDED_DIR
 from faults.spec import FaultClass, Library, load_library
 
-# README §5 classes; "benign" (negatives) is counted separately.
+# docs/design.md §5 classes; "benign" (negatives) is counted separately.
 FAULT_CLASSES = [c for c in get_args(FaultClass) if c != "benign"]
 
 

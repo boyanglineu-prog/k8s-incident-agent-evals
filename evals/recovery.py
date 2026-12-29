@@ -11,9 +11,9 @@ the same first attempts. Measured per policy:
   PERMANENT/REQUIRES_HUMAN answer), the share the faulty run got identically;
 - runs fully recovered: faults where every such result was recovered;
 - PERMANENT errors retried: recorded non-TRANSIENT errors that were asked
-  for more than once (must be 0: README §4).
+  for more than once (must be 0: docs/design.md §4).
 
-This is the mechanism half of the README's recovery rate. The other half,
+This is the mechanism half of the recovery rate (docs/design.md §6). The other half,
 task success under injected failure, needs a model and the judge.
 """
 

@@ -32,6 +32,7 @@ class AgentStats:
     walls: list[float] = field(default_factory=list)
     models: set[str] = field(default_factory=set)
     by_fault: dict[str, list[str]] = field(default_factory=dict)
+    by_tier: dict[str, list[str]] = field(default_factory=dict)  # easy/medium/hard -> graded verdicts
 
     @property
     def success_rate(self) -> float | None:
@@ -73,6 +74,7 @@ def agent_stats(faults: list[Fault], version: str = BASELINE_VERSION,
             st.faults_fully_graded += 1
             st.pass_all += all(v == "pass" for v in verdicts)
         st.by_fault[fault_id] = verdicts
+        st.by_tier.setdefault(cases[0].fault.difficulty, []).extend(v for v in verdicts if v != "ungraded")
     return st
 
 

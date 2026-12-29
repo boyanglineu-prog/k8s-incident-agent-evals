@@ -2,7 +2,7 @@
 
 - Retrier (one per investigation): retries TRANSIENT errors with exponential
   backoff and jitter, within a per-run retry budget and the run's deadline.
-  PERMANENT and REQUIRES_HUMAN are never retried (README §4: retrying a
+  PERMANENT and REQUIRES_HUMAN are never retried (docs/design.md §4: retrying a
   PERMANENT error is the most common agent failure mode). A server-requested
   wait (Retry-After) longer than the backoff cap is not waited out: the error
   goes back to the caller instead of stalling the run.

@@ -1,4 +1,4 @@
-"""Typed tool errors (README §4, "Error contract").
+"""Typed tool errors (docs/design.md §4, "Error contract").
 
 Every failure a tool can have is one of three kinds, and the kind alone decides
 what happens next:

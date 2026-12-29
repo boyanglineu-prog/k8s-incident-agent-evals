@@ -1,6 +1,6 @@
 """Stage 1 numbers: tool-call validity and the schema guard.
 
-- Tool-call validity rate (README §6): the share of the *model's* tool calls
+- Tool-call validity rate (docs/design.md §6): the share of the *model's* tool calls
   that pass schema validation. Computed from recorded call outcomes; it has
   real input once there is a model (Stage 3). Calls made by the fixed spine
   are excluded: they are written in code and valid by construction.

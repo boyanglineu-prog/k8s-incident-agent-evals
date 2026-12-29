@@ -2,7 +2,7 @@
 
 kappa = (p_observed - p_expected) / (1 - p_expected), where p_expected is the
 agreement two raters with these label frequencies would reach by chance.
-1 = perfect, 0 = chance, < 0 = worse than chance. README §6 target: >= 0.6.
+1 = perfect, 0 = chance, < 0 = worse than chance. docs/design.md §6 target: >= 0.6.
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
     .venv/bin/python -m evals.run                     # print every number, check, gate
     .venv/bin/python -m evals.run --update-baseline   # accept this run's numbers as the new baseline
 
-Every number in the README results table must come from this output, never
+Every number in the README must come from this output, never
 typed in by hand. Each build stage adds its section and its gated metrics.
 Exit status is non-zero when a check that must hold does not, or when a gated
 metric is worse than evals/baseline.json (the CI gate, evals/gate.py).
@@ -119,6 +119,9 @@ def _print_stats(st: AgentStats) -> None:
           f"(pass {st.passed}, fail {st.failed}, unknown {st.unknown})")
     if st.success_rate is not None:
         print(f"  task success (judge)                   : {st.passed}/{st.graded} ({st.success_rate:.1%})")
+    tiers = [f"{t} {v.count('pass')}/{len(v)}" for t in ("easy", "medium", "hard") if (v := st.by_tier.get(t))]
+    if tiers:
+        print(f"  task success by tier                   : {', '.join(tiers)}")
     print(f"  pass^3 (every run of a fault passed)   : {st.pass_all}/{st.faults_fully_graded} faults fully graded")
     if st.benign_runs:
         print(f"  false positives (cause on benign)      : {st.benign_false_positive}/{st.benign_runs} benign runs")

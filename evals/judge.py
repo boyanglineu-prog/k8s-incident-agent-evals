@@ -1,5 +1,5 @@
 """The trajectory judge (Stage 5): grades each recorded agent run against the
-fault's ground truth, with the README §6 rubric.
+fault's ground truth, with the docs/design.md §6 rubric.
 
     JUDGE_LLM_BASE_URL=... JUDGE_LLM_MODEL=... JUDGE_LLM_API_KEY="$(sed -n 2p APIKey)" \\
         .venv/bin/python -m evals.judge [--fault ID]... [--max-calls N] [--bias-sample N] [--dry-run]
@@ -11,7 +11,7 @@ Per run the judge answers four questions, each yes / no / unknown:
   4. no_unchecked_claims     does the report avoid claims no evidence checked?
 The verdict is computed in code: fail if any answer is no, pass if all are
 yes, otherwise unknown. A judge that may say unknown produces less noise on
-ambiguous cases than one forced to choose (README §6).
+ambiguous cases than one forced to choose (docs/design.md §6).
 
 Budget: one model call per run. Runs that gave no answer (halted,
 budget_exhausted, model error, or no hypothesis and no "no fault" claim) fail
@@ -22,7 +22,7 @@ reads verdicts from disk without calling any API. Calls are paced and capped
 per day (agent/resilience.py PacedLLM).
 
 Position bias: --bias-sample N re-grades N runs with the hypotheses in
-reverse order; the verdicts must agree (README §6).
+reverse order; the verdicts must agree (docs/design.md §6).
 """
 
 from __future__ import annotations
@@ -254,7 +254,7 @@ def build_judge_llm(min_interval_s: float, daily_cap: int) -> LLMClient:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Grade recorded agent runs (README §6 rubric).")
+    ap = argparse.ArgumentParser(description="Grade recorded agent runs (docs/design.md §6 rubric).")
     ap.add_argument("--fault", action="append", default=[], help="only this fault (repeatable)")
     ap.add_argument("--max-calls", type=int, default=100, help="stop after this many judge calls")
     ap.add_argument("--bias-sample", type=int, default=0, help="also re-grade N runs with hypotheses reversed")
