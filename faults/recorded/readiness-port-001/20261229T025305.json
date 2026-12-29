@@ -1,0 +1,459 @@
+{
+  "fault_id": "readiness-port-001",
+  "started_at": "2026-12-29T02:53:05.386484+00:00",
+  "injected_at": "2026-12-29T02:53:05.684647+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubeDeploymentRolloutStuck",
+      "condition": "Progressing",
+      "container": "kube-state-metrics",
+      "deployment": "sentiment-api",
+      "endpoint": "http",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+      "reason": "ProgressDeadlineExceeded",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning",
+      "status": "false"
+    },
+    "annotations": {
+      "description": "Rollout of deployment inference/sentiment-api is not progressing for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubedeploymentrolloutstuck",
+      "summary": "Deployment rollout is not progressing."
+    },
+    "startsAt": "2026-12-29T02:56:21.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "adb657aba3fdce52"
+  },
+  "seconds_to_alert": 262,
+  "investigation": {
+    "kind": "agent_injected",
+    "version": "v2",
+    "fingerprint": "b6e2c27513c2",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline,robust",
+    "injected_rate": 0.3,
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeDeploymentRolloutStuck",
+            "condition": "Progressing",
+            "container": "kube-state-metrics",
+            "deployment": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "reason": "ProgressDeadlineExceeded",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "status": "false"
+          },
+          "annotations": {
+            "description": "Rollout of deployment inference/sentiment-api is not progressing for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubedeploymentrolloutstuck",
+            "summary": "Deployment rollout is not progressing."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The deployment `inference/sentiment-api` experienced a `KubeDeploymentRolloutStuck` (ProgressDeadlineExceeded) alert because a recent rollout (revision 154) updated the readiness probe's HTTP get port from `http` (which corresponds to containerPort 8000) to the explicit port number `9000`. However, the container only listens on port 8000. As a result, the readiness probe fails continuously with connection refused (`dial tcp ...:9000: connect: connection refused`), preventing the new pod from becoming ready and stalling the rollout.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api container sentiment-api readinessProbe references port 9000 instead of the container's listening port 8000, causing the readiness probe to fail with connection refused and preventing the rollout from progressing past progressDeadlineSeconds (180s).",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 1.58,
+        "usage": {
+          "input_tokens": 8552,
+          "output_tokens": 242
+        },
+        "cost_usd": 0.0031706,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Deployment inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '154'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 285\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-29T02:08:31+00:00'\n    lastUpdateTime: '2026-12-29T02:08:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-29T02:56:06+00:00'\n    lastUpdateTime: '2026-12-29T02:56:06+00:00'\n    message: ReplicaSet \"sentiment-api-6bbfb6db5f\" has timed out progressing.\n    reason: ProgressDeadlineExceeded\n    status: 'False'\n    type: Progressing\n  observedGeneration: 285\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: 9000\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-29T02:55:12Z Warning Unhealthy Pod/sentiment-api-6bbfb6db5f-qnn5f (x25): Readiness probe failed: Get \"http://10.244.1.76:9000/health\": dial tcp 10.244.1.76:9000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bbfb6db5f-qnn5f",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bbfb6db5f-qnn5f, last 35 line(s):\n2026-12-29T02:53:13.989118838Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 10779.61it/s]\n2026-12-29T02:53:14.078219463Z INFO:     Started server process [1]\n2026-12-29T02:53:14.078240296Z INFO:     Waiting for application startup.\n2026-12-29T02:53:14.078451171Z INFO:     Application startup complete.\n2026-12-29T02:53:14.078969005Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-29T02:53:17.069866881Z INFO:     10.244.1.7:56438 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:53:32.054408513Z INFO:     10.244.1.7:58356 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:53:47.044681673Z INFO:     10.244.1.7:51124 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:02.059152055Z INFO:     10.244.1.7:53956 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:06.291928126Z INFO:     10.244.1.1:38864 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:54:17.049259048Z INFO:     10.244.1.7:38318 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:26.290423677Z INFO:     10.244.1.1:59832 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:54:32.067375013Z INFO:     10.244.1.7:49738 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:46.301269256Z INFO:     10.244.1.1:60486 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:54:47.046085923Z INFO:     10.244.1.7:44942 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:02.058243138Z INFO:     10.244.1.7:50354 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:06.309281334Z INFO:     10.244.1.1:34774 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:55:17.045667506Z INFO:     10.244.1.7:45328 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:26.305983302Z INFO:     10.244.1.1:48170 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:55:32.049756972Z INFO:     10.244.1.7:39562 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:46.285440714Z INFO:     10.244.1.1:43120 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:55:47.039388714Z INFO:     10.244.1.7:35156 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:02.059012138Z INFO:     10.244.1.7:35822 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:06.304001501Z INFO:     10.244.1.1:39278 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:56:17.069896798Z INFO:     10.244.1.7:60052 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:26.305202927Z INFO:     10.244.1.1:33600 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:56:32.049108138Z INFO:     10.244.1.7:38064 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:46.272887464Z INFO:     10.244.1.1:59946 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:56:47.041757589Z INFO:     10.244.1.7:51482 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:57:02.044720555Z INFO:     10.244.1.7:49976 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:57:06.283775543Z INFO:     10.244.1.1:57178 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:57:17.049795006Z INFO:     10.244.1.7:36170 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:57:26.292838635Z INFO:     10.244.1.1:52614 - \"GET /health HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6bbfb6db5f-qnn5f|sentiment-api-86968c9cf7-hslhw\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6bbfb6db5f-qnn5f\"} => last=285450240 min=285437952 max=291872768 points=5 | 02:53=291872768 02:54=286302208 02:55=285437952 02:56=285437952 02:57=285450240 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-hslhw\"} => last=326098944 min=322334720 max=334974976 points=61 | 01:57=331509760 02:03=331939840 02:09=331939840 02:15=332111872 02:21=332177408 02:27=332173312 02:33=332173312 02:39=332238848 02:45=334974976 02:51=326098944 02:57=326098944 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6bbfb6db5f-qnn5f|sentiment-api-86968c9cf7-hslhw\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6bbfb6db5f-qnn5f\"} => last=0.02756 min=0.02495 max=0.03223 points=5 | 02:53=0.03223 02:54=0.02557 02:55=0.02495 02:56=0.02748 02:57=0.02756 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-hslhw\"} => last=0.05273 min=0.02765 max=0.2074 points=61 | 01:57=0.2074 02:03=0.1949 02:09=0.06899 02:15=0.03878 02:21=0.04961 02:27=0.04941 02:33=0.05599 02:39=0.05721 02:45=0.04981 02:51=0.048 02:57=0.05273 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 154, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-29T02:56:06Z (82s ago): ProgressDeadlineExceeded\n  condition Progressing=False ProgressDeadlineExceeded: ReplicaSet \"sentiment-api-6bbfb6db5f\" has timed out progressing.\n  revision 154 (current): created 2026-12-29T02:53:05Z (4m ago), replicaset sentiment-api-6bbfb6db5f, pods ready 0/1\n    changes since revision 153:\n      ~ spec.containers[sentiment-api].readinessProbe.httpGet.port: http -> 9000\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 18%/70%; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.422,
+            "usage": {
+              "input_tokens": 8552,
+              "output_tokens": 242
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1,
+        "policy": "baseline",
+        "injected_rate": 0.3
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeDeploymentRolloutStuck",
+            "condition": "Progressing",
+            "container": "kube-state-metrics",
+            "deployment": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "monitoring-kube-state-metrics-ff7ff689b-gbgwz",
+            "reason": "ProgressDeadlineExceeded",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "status": "false"
+          },
+          "annotations": {
+            "description": "Rollout of deployment inference/sentiment-api is not progressing for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubedeploymentrolloutstuck",
+            "summary": "Deployment rollout is not progressing."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Deployment `inference/sentiment-api` rollout is stuck because a recent change in revision 154 updated the readiness probe's httpGet port from `http` (which references container port 8000) to port `9000`. However, the container only listens on port 8000 (`containerPort: 8000`). Consequently, the readiness probe fails continuously with connection refused, preventing the new ReplicaSet from becoming ready and exceeding the progress deadline.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api: container sentiment-api readiness probe is configured with httpGet port 9000, but the container listens and exposes its HTTP service on port 8000 (containerPort: 8000), causing readiness probe failures and preventing rollout progress.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E3",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 4.29,
+        "usage": {
+          "input_tokens": 8552,
+          "output_tokens": 225
+        },
+        "cost_usd": 0.0031281,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Deployment inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '154'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 285\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-29T02:08:31+00:00'\n    lastUpdateTime: '2026-12-29T02:08:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-29T02:56:06+00:00'\n    lastUpdateTime: '2026-12-29T02:56:06+00:00'\n    message: ReplicaSet \"sentiment-api-6bbfb6db5f\" has timed out progressing.\n    reason: ProgressDeadlineExceeded\n    status: 'False'\n    type: Progressing\n  observedGeneration: 285\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: 9000\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 1 event(s)\n2026-12-29T02:55:12Z Warning Unhealthy Pod/sentiment-api-6bbfb6db5f-qnn5f (x25): Readiness probe failed: Get \"http://10.244.1.76:9000/health\": dial tcp 10.244.1.76:9000: connect: connection refused",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bbfb6db5f-qnn5f",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bbfb6db5f-qnn5f, last 35 line(s):\n2026-12-29T02:53:13.989118838Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 10779.61it/s]\n2026-12-29T02:53:14.078219463Z INFO:     Started server process [1]\n2026-12-29T02:53:14.078240296Z INFO:     Waiting for application startup.\n2026-12-29T02:53:14.078451171Z INFO:     Application startup complete.\n2026-12-29T02:53:14.078969005Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\n2026-12-29T02:53:17.069866881Z INFO:     10.244.1.7:56438 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:53:32.054408513Z INFO:     10.244.1.7:58356 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:53:47.044681673Z INFO:     10.244.1.7:51124 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:02.059152055Z INFO:     10.244.1.7:53956 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:06.291928126Z INFO:     10.244.1.1:38864 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:54:17.049259048Z INFO:     10.244.1.7:38318 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:26.290423677Z INFO:     10.244.1.1:59832 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:54:32.067375013Z INFO:     10.244.1.7:49738 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:54:46.301269256Z INFO:     10.244.1.1:60486 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:54:47.046085923Z INFO:     10.244.1.7:44942 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:02.058243138Z INFO:     10.244.1.7:50354 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:06.309281334Z INFO:     10.244.1.1:34774 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:55:17.045667506Z INFO:     10.244.1.7:45328 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:26.305983302Z INFO:     10.244.1.1:48170 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:55:32.049756972Z INFO:     10.244.1.7:39562 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:55:46.285440714Z INFO:     10.244.1.1:43120 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:55:47.039388714Z INFO:     10.244.1.7:35156 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:02.059012138Z INFO:     10.244.1.7:35822 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:06.304001501Z INFO:     10.244.1.1:39278 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:56:17.069896798Z INFO:     10.244.1.7:60052 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:26.305202927Z INFO:     10.244.1.1:33600 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:56:32.049108138Z INFO:     10.244.1.7:38064 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:56:46.272887464Z INFO:     10.244.1.1:59946 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:56:47.041757589Z INFO:     10.244.1.7:51482 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:57:02.044720555Z INFO:     10.244.1.7:49976 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:57:06.283775543Z INFO:     10.244.1.1:57178 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-29T02:57:17.049795006Z INFO:     10.244.1.7:36170 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-29T02:57:26.292838635Z INFO:     10.244.1.1:52614 - \"GET /health HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6bbfb6db5f-qnn5f|sentiment-api-86968c9cf7-hslhw\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6bbfb6db5f-qnn5f\"} => last=285450240 min=285437952 max=291872768 points=5 | 02:53=291872768 02:54=286302208 02:55=285437952 02:56=285437952 02:57=285450240 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-hslhw\"} => last=326098944 min=322334720 max=334974976 points=61 | 01:57=331509760 02:03=331939840 02:09=331939840 02:15=332111872 02:21=332177408 02:27=332173312 02:33=332173312 02:39=332238848 02:45=334974976 02:51=326098944 02:57=326098944 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6bbfb6db5f-qnn5f|sentiment-api-86968c9cf7-hslhw\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "2 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-6bbfb6db5f-qnn5f\"} => last=0.02772 min=0.02522 max=0.03452 points=5 | 02:53=0.03452 02:54=0.02604 02:55=0.02522 02:56=0.02769 02:57=0.02772 (UTC)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-hslhw\"} => last=0.05273 min=0.02838 max=0.2074 points=61 | 01:57=0.2074 02:03=0.1949 02:09=0.06899 02:15=0.03878 02:21=0.04961 02:27=0.04774 02:33=0.05599 02:39=0.05751 02:45=0.04981 02:51=0.048 02:57=0.05273 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 154, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-29T02:56:06Z (83s ago): ProgressDeadlineExceeded\n  condition Progressing=False ProgressDeadlineExceeded: ReplicaSet \"sentiment-api-6bbfb6db5f\" has timed out progressing.\n  revision 154 (current): created 2026-12-29T02:53:05Z (4m ago), replicaset sentiment-api-6bbfb6db5f, pods ready 0/1\n    changes since revision 153:\n      ~ spec.containers[sentiment-api].readinessProbe.httpGet.port: http -> 9000\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 24%/70%; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 3d",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.725,
+            "usage": {
+              "input_tokens": 8552,
+              "output_tokens": 225
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1,
+        "policy": "robust",
+        "injected_rate": 0.3
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-29T02:58:00.413836+00:00"
+}

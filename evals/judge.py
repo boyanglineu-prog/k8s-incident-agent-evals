@@ -204,16 +204,18 @@ class Case:
         return JUDGMENTS / self.fault.id / f"{self.record}-run{self.index}{'-reversed' if reverse else ''}.json"
 
 
-def agent_cases(faults: list[Fault], recorded: Path = RECORDED, *, version: str | None = None) -> list[Case]:
+def agent_cases(faults: list[Fault], recorded: Path = RECORDED, *, version: str | None = None,
+                kind: str = "agent") -> list[Case]:
     """Every run of each fault's latest --agent record, per agent version
-    (agent/version.py); with `version`, that version's only."""
+    (agent/version.py); with `version`, that version's only. kind "agent_injected":
+    the Stage 4 runs with injected tool failures instead (faults/agent_hook.py)."""
     out = []
     for fault in faults:
         seen: set[str] = set()
         for path in sorted((recorded / fault.id).glob("*.json"), reverse=True):
             inv = json.loads(path.read_text()).get("investigation") or {}
             v = record_version(inv)
-            if inv.get("kind") != "agent" or v in seen or (version is not None and v != version):
+            if inv.get("kind") != kind or v in seen or (version is not None and v != version):
                 continue
             seen.add(v)
             out += [Case(fault, path.stem, i, run, v) for i, run in enumerate(inv["runs"], 1)]
@@ -265,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
 
     lib = load_library()
     faults = [lib.get(f) for f in args.fault] if args.fault else lib.faults
-    cases = agent_cases(faults)
+    cases = agent_cases(faults) + agent_cases(faults, kind="agent_injected")
     model = os.environ.get("JUDGE_LLM_MODEL", "")
     todo = [c for c in cases if needs_call(c, model)]
     in_code = [c for c in cases if no_answer(c.run) and stored(c) is None]

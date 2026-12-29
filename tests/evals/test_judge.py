@@ -113,3 +113,20 @@ def test_cases_are_grouped_by_agent_version(tmp_path):
     assert {c.record for c in v0} == {"20261202T000000"} and len(v0) == 2
     assert {c.version for c in agent_cases([FAULT], tmp_path)} == {"v0", "v1"}
     assert agent_stats([FAULT], "v1", only={"other-fault"}).runs == 0
+
+
+def test_injected_failure_runs_are_a_separate_kind(tmp_path):
+    """Stage 4 runs with injected tool failures never count as the version's normal runs."""
+    from evals.judge import agent_cases
+
+    d = tmp_path / FAULT.id
+    d.mkdir()
+    (d / "20261201T000000.json").write_text(json.dumps({"investigation": {"kind": "agent", "version": "v2",
+                                                                          "runs": [run()]}}))
+    (d / "20261202T000000.json").write_text(json.dumps({"investigation": {
+        "kind": "agent_injected", "version": "v2", "injected_rate": 0.3,
+        "runs": [{**run(), "policy": "baseline"}, {**run(), "policy": "robust"}]}}))
+    normal = agent_cases([FAULT], tmp_path, version="v2")
+    injected = agent_cases([FAULT], tmp_path, version="v2", kind="agent_injected")
+    assert [c.record for c in normal] == ["20261201T000000"]
+    assert [c.run["policy"] for c in injected] == ["baseline", "robust"]

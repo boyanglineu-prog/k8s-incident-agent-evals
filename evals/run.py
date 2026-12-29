@@ -185,13 +185,40 @@ def stage4(m: dict[str, Metric]) -> bool:
               f"({r.evidence_rate:.1%}); runs fully recovered {r.runs_full}/{r.runs}; retries {r.retries}")
     robust = results["robust"]
     print(f"  PERMANENT errors retried (must be 0)        : {robust.permanent_retried} of {robust.permanent_seen}")
-    print("  recovery rate (task success, model runs)    : n/a until there is a model")
+    _recovery_with_model()
     m["stage4.replay_fidelity"] = Metric((len(recordings) - len(bad)) / max(1, len(recordings)), "higher")
     m["stage4.robust.evidence_recovered"] = Metric(robust.evidence_rate, "higher")
     m["stage4.robust.runs_fully_recovered"] = Metric(robust.runs_full, "higher")
     m["stage4.permanent_retried"] = Metric(robust.permanent_retried, "lower")
     return (pinned and not bad and robust.permanent_retried == 0
             and robust.evidence_rate >= results["baseline"].evidence_rate)
+
+
+def _recovery_with_model() -> None:
+    """Task success of the current version's runs with injected TRANSIENT tool failures
+    (faults/agent_hook.py, AGENT_INJECT_RATE), per policy, next to its clean runs on the same faults."""
+    faults = [f for f in load_library().faults if not f.held_out]
+    cases = agent_cases(faults, version=AGENT_VERSION, kind="agent_injected")
+    label = "  recovery rate (task success, model runs)    :"
+    if not cases:
+        print(f"{label} n/a (no injected runs: AGENT_INJECT_RATE=0.3 python -m faults run --agent 1 ...)")
+        return
+    ids = {c.fault.id for c in cases}
+    rate = cases[0].run.get("injected_rate")
+    print(f"{label} {AGENT_VERSION}, {len(ids)} faults, {rate:.0%} of tool-call attempts fail (TRANSIENT)")
+    for policy in ("baseline", "robust"):
+        mine = [c for c in cases if c.run.get("policy") == policy]
+        vs = [v.verdict for c in mine if (v := stored(c)) and not v.error]
+        if vs:
+            ts = [trace(c.run) for c in mine]
+            costs = [x.cost_usd for x in ts if x.cost_usd is not None]
+            print(f"    {policy:<8} under injected failures : {vs.count('pass')}/{len(vs)} ({vs.count('pass') / len(vs):.0%}); "
+                  f"model calls/run {statistics.mean(x.model_calls for x in ts):.1f}, "
+                  f"$/run {statistics.mean(costs) if costs else 0:.4f}, "
+                  f"budget_exhausted {sum(x.stop == 'budget_exhausted' for x in ts)}")
+    clean = agent_stats(faults, version=AGENT_VERSION, only=ids)
+    if clean.graded:
+        print(f"    clean runs, same faults           : {clean.passed}/{clean.graded} ({clean.success_rate:.0%})")
 
 
 def stage7() -> None:

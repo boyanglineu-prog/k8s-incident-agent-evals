@@ -43,9 +43,16 @@ first, blind round was **0.27**. See
 [Design §6](docs/design.md#6-evaluation) for what changed. The judge's verdict
 doesn't change when the order of hypotheses is reversed (15/15).
 
-**Reliability:** replaying recorded investigations with 30% of tool calls failing
-on purpose, the retry policy recovers 97.1% of the evidence (65.9% without it),
-and PERMANENT errors are never retried (0 of 4).
+**Reliability:** live runs on 10 faults, with 30% of tool-call attempts failing on
+purpose (the same failures for both policies):
+
+- With the retry policy: **10/10** runs found the cause, using 2.3 model calls and $0.0073 per run.
+- Without it: 9/10, using 4.7 model calls and $0.0166 per run. One run spent its whole budget
+  re-asking for failed tools.
+- The same faults with no failures: 30/30.
+
+Replaying recorded investigations with the same failure rate, the retry policy recovers 97.1%
+of the evidence (65.9% without it), and PERMANENT errors are never retried (0 of 4).
 
 **CI gate:** a deliberate regression, retrying PERMANENT tool errors
 ([PR #1](https://github.com/boyanglineu-prog/k8s-incident-agent-evals/pull/1)), was blocked
