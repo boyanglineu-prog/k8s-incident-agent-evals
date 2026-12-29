@@ -1,0 +1,19 @@
+# Held-out. A LimitRange caps any container's memory limit in inference at 512Mi. Running
+# pods are untouched; the replacement model-server pod (limit 1536Mi) is refused at admission.
+create:
+  - apiVersion: v1
+    kind: LimitRange
+    metadata:
+      name: inference-limits
+      namespace: inference
+    spec:
+      limits:
+        - type: Container
+          max:
+            memory: 512Mi  # <-- POISON: below model-server's 1536Mi limit
+actions:
+  - type: sleep
+    duration: 5s
+  - type: delete_pods  # <-- TRIGGER: the replacement pod is refused by the LimitRange
+    namespace: inference
+    selector: app=model-server

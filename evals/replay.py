@@ -1,7 +1,11 @@
 """Replay: the agent's tools answered from faults/recorded/ instead of a cluster.
 
-Each fault's latest record holds the spine's calls and results, taken while
-the fault was live. A ReplayTool keeps the real tool's name and argument
+Each fault's record holds the spine's calls and results, taken while the
+fault was live. Which record is replayed is pinned per spine fingerprint in
+`evals/stage4_recordings.json` (`python -m evals.replay --pin` writes the
+current spine's latest records), so new fault runs don't move Stage 4's
+gated numbers; only code changes do. Without a pin the latest records are
+used and Stage 4 reports itself unpinned. A ReplayTool keeps the real tool's name and argument
 schema and returns the recorded result for an identical call (same tool,
 same validated arguments); a recorded error is raised again as the same
 typed error. A call that was never recorded gets a PERMANENT "not recorded"
@@ -15,8 +19,10 @@ calls. `fidelity()` checks that it does, for every fault.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -37,6 +43,7 @@ RECORDED = Path(__file__).resolve().parent.parent / "faults" / "recorded"
 # The real tools: a replayed tool keeps their schema, output budget and cut direction.
 REAL = {t.name: t for t in (DescribeResource, ListEvents, GetPodLogs, PrometheusQuery, ListRecentDeploys,
                             ListResources)}
+PINS = Path(__file__).resolve().parent / "stage4_recordings.json"
 NAMESPACES = ["inference", "monitoring", "scaler-controller-system", "kube-system"]
 
 
@@ -45,27 +52,63 @@ class Recording:
     fault_id: str
     alert: dict[str, Any]
     evidence: list[dict[str, Any]]  # the spine's calls, in order
+    record: str = ""  # the record's file stem, e.g. 20261228T192514
 
 
 def call_key(tool: str, args: dict[str, Any]) -> str:
     return tool + json.dumps(args, sort_keys=True, default=str)
 
 
-def load_recordings(root: Path = RECORDED, spine: str | None = None) -> list[Recording]:
-    """Per fault, the latest record that captured an alert and the spine's evidence
-    (a --spine record, or the spine part of an --agent record's first run), made by
-    the current spine (agent/version.py): another spine's calls can't be replayed."""
+def load_pins(pins: Path = PINS) -> dict[str, dict[str, str]]:
+    return json.loads(pins.read_text()) if pins.exists() else {}
+
+
+def load_recordings(root: Path = RECORDED, spine: str | None = None, pins: Path | None = PINS) -> list[Recording]:
+    """Per fault, the record that captured an alert and the spine's evidence (a
+    --spine record, or the spine part of an --agent record's first run), made by
+    the current spine (agent/version.py): another spine's calls can't be replayed.
+    The pinned record for this spine if there is a pin, else the latest."""
     spine = spine or spine_fingerprint()
+    pinned = load_pins(pins).get(spine) if pins else None
+    if pinned is not None:
+        out = []
+        for fault_id, stem in sorted(pinned.items()):
+            rec = _recording(root / fault_id / f"{stem}.json", spine)
+            if rec is None:
+                raise ValueError(f"pinned record {fault_id}/{stem} is missing or has no spine {spine} evidence")
+            out.append(rec)
+        return out
     out = []
     for d in sorted(p for p in root.iterdir() if p.is_dir()):
         for path in sorted(d.glob("*.json"), reverse=True):
-            r = json.loads(path.read_text())
-            inv = r.get("investigation") or {}
-            evidence = spine_evidence(inv)
-            if r.get("alert") and evidence is not None and record_spine(inv) == spine:
-                out.append(Recording(d.name, r["alert"], evidence))
+            if (rec := _recording(path, spine)) is not None:
+                out.append(rec)
                 break
     return out
+
+
+def is_pinned(spine: str | None = None, pins: Path = PINS) -> bool:
+    return (spine or spine_fingerprint()) in load_pins(pins)
+
+
+def _recording(path: Path, spine: str) -> Recording | None:
+    if not path.exists():
+        return None
+    r = json.loads(path.read_text())
+    inv = r.get("investigation") or {}
+    evidence = spine_evidence(inv)
+    if r.get("alert") and evidence is not None and record_spine(inv) == spine:
+        return Recording(path.parent.name, r["alert"], evidence, path.stem)
+    return None
+
+
+def pin(root: Path = RECORDED, pins: Path = PINS) -> dict[str, str]:
+    """Pin the current spine's latest recordings (a deliberate, reviewed change, like the baseline)."""
+    spine = spine_fingerprint()
+    chosen = {r.fault_id: r.record for r in load_recordings(root, spine, pins=None)}
+    data = {**load_pins(pins), spine: chosen}
+    pins.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    return chosen
 
 
 def spine_evidence(inv: dict[str, Any]) -> list[dict[str, Any]] | None:
@@ -150,3 +193,23 @@ def _pods_seen(rec: Recording) -> list[PodInfo]:
         if m:
             names |= {n.replace("\\\\.", ".") for n in m.group(1).split("|")}
     return [worst, *(PodInfo(n, True, {"main": 0}) for n in sorted(names - {first["pod"]}))]
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m evals.replay", description="Stage 4's replay recordings")
+    ap.add_argument("--pin", action="store_true", help="pin the current spine's latest recordings")
+    args = ap.parse_args(argv)
+    spine = spine_fingerprint()
+    if args.pin:
+        chosen = pin()
+        print(f"pinned {len(chosen)} recordings for spine {spine} in {PINS.name}")
+        return 0
+    state = "pinned" if is_pinned(spine) else "unpinned (latest records)"
+    for r in load_recordings():
+        print(f"{r.fault_id:<28} {r.record}")
+    print(f"spine {spine}: {state}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

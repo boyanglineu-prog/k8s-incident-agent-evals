@@ -56,6 +56,10 @@ def test_model_tool_calls_get_next_evidence_ids_and_count_validity():
     assert result.model_calls[0].evidence.id == "E8"
     tool_msgs = [m for m in llm.received[1] if m.role == "tool"][-2:]
     assert json.loads(tool_msgs[1].content)["status"] == "invalid_arguments"
+    # the record keeps a rejected call's arguments (what the model asked for), a valid one's are in its evidence
+    calls = result.to_dict()["model_calls"]
+    assert "args" not in calls[0]
+    assert calls[1]["args"] == {"namespace": "kube-system", "pod": "x"} and calls[1]["problems"]
 
 
 def test_report_citing_unknown_evidence_is_rejected_then_corrected():

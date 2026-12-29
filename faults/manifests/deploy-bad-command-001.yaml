@@ -1,0 +1,14 @@
+# Held-out. A sentiment-api rollout adds an env var and overrides the command; the command
+# names app.main:application, but the module defines `app`, so uvicorn exits at startup.
+patches:
+  - target: {kind: Deployment, namespace: inference, name: sentiment-api}
+    patch:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: sentiment-api
+                env:
+                  - {name: OMP_NUM_THREADS, value: "1"}
+                  - {name: UVICORN_TIMEOUT_KEEP_ALIVE, value: "10"}
+                command: [uvicorn, "app.main:application", --host, 0.0.0.0, --port, "8000"]  # <-- POISON: no `application` in app.main

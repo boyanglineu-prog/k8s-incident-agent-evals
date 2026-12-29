@@ -1,0 +1,541 @@
+{
+  "fault_id": "runasnonroot-001",
+  "started_at": "2026-12-29T01:15:05.114214+00:00",
+  "injected_at": "2026-12-29T01:15:05.455756+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodNotReady",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "sentiment-api-75799685fb-s5drq",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "Pod inference/sentiment-api-75799685fb-s5drq has been in a non-ready state for longer than 15 minutes on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+      "summary": "Pod has been in a non-ready state for more than 15 minutes."
+    },
+    "startsAt": "2026-12-29T01:15:21.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "8579ec374a0738f6"
+  },
+  "seconds_to_alert": 81,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2",
+    "fingerprint": "b6e2c27513c2",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-75799685fb-s5drq",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-75799685fb-s5drq has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Pod sentiment-api-75799685fb-s5drq is failing to start with a CreateContainerConfigError because the pod/container securityContext has runAsNonRoot: true configured, while the container image sentiment-api:dev is configured to run as root. A recent deployment revision (revision 136) introduced this change (+ spec.securityContext.runAsNonRoot: true).",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api has spec.securityContext.runAsNonRoot set to true, but the container image sentiment-api:dev is built to run as root, causing CreateContainerConfigError.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 5.56,
+        "usage": {
+          "input_tokens": 6260,
+          "output_tokens": 188
+        },
+        "cost_usd": 0.002348,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-75799685fb-s5drq",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-75799685fb-s5drq",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-29T01:15:06+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 75799685fb\n  name: sentiment-api-75799685fb-s5drq\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-75799685fb\n    uid: e075ba4b-6cec-4e96-b852-a5d1f79612e9\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - image: sentiment-api:dev\n    imageID: ''\n    lastState: {}\n    name: sentiment-api\n    ready: false\n    restartCount: 0\n    started: false\n    state:\n      waiting:\n        message: 'container has runAsNonRoot and image will run as root (pod: \"sentiment-api-75799685fb-s5drq_inference(f8ca9245-389b-4510-a522-6c8b70c15963)\",\n          container: sentiment-api)'\n        reason: CreateContainerConfigError\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-r6c6d\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Pending\n  podIP: 10.244.1.56\n  podIPs:\n  - ip: 10.244.1.56\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 250m\n      memory: 512Mi\n  startTime: '2026-12-29T01:15:06+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-r6c6d\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsNonRoot: true\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-r6c6d\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-75799685fb-s5drq",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-75799685fb-s5drq, last 1h: 3 event(s)\n2026-12-29T01:15:06Z Normal Scheduled Pod/sentiment-api-75799685fb-s5drq: Successfully assigned inference/sentiment-api-75799685fb-s5drq to agent-dev-worker\n2026-12-29T01:16:22Z Normal Pulled Pod/sentiment-api-75799685fb-s5drq (x8): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-29T01:16:22Z Warning Failed Pod/sentiment-api-75799685fb-s5drq (x8): Error: container has runAsNonRoot and image will run as root (pod: \"sentiment-api-75799685fb-s5drq_inference(f8ca9245-389b-4510-a522-6c8b70c15963)\", container: sentiment-api)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-75799685fb-s5drq",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: container \"sentiment-api\" in pod \"sentiment-api-75799685fb-s5drq\" is waiting to start: CreateContainerConfigError",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-75799685fb-s5drq\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-75799685fb-s5drq\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 136, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-29T01:15:06Z (80s ago): ReplicaSetUpdated\n  revision 136 (current): created 2026-12-29T01:15:06Z (80s ago), replicaset sentiment-api-75799685fb, pods ready 0/1\n    changes since revision 135:\n      + spec.securityContext.runAsNonRoot: true\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 5.453,
+            "usage": {
+              "input_tokens": 6260,
+              "output_tokens": 188
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-75799685fb-s5drq",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-75799685fb-s5drq has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Pod sentiment-api-75799685fb-s5drq is stuck in a non-ready state due to a CreateContainerConfigError. Specifically, a recent deployment rollout (revision 136) set `spec.securityContext.runAsNonRoot: true`, but the container image `sentiment-api:dev` runs as the root user. This prevents the container from starting.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api added spec.securityContext.runAsNonRoot: true in revision 136, but the container image sentiment-api:dev is configured to run as root, causing a CreateContainerConfigError with reason 'container has runAsNonRoot and image will run as root'",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 4.91,
+        "usage": {
+          "input_tokens": 6260,
+          "output_tokens": 207
+        },
+        "cost_usd": 0.0023955,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-75799685fb-s5drq",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-75799685fb-s5drq",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-29T01:15:06+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 75799685fb\n  name: sentiment-api-75799685fb-s5drq\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-75799685fb\n    uid: e075ba4b-6cec-4e96-b852-a5d1f79612e9\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - image: sentiment-api:dev\n    imageID: ''\n    lastState: {}\n    name: sentiment-api\n    ready: false\n    restartCount: 0\n    started: false\n    state:\n      waiting:\n        message: 'container has runAsNonRoot and image will run as root (pod: \"sentiment-api-75799685fb-s5drq_inference(f8ca9245-389b-4510-a522-6c8b70c15963)\",\n          container: sentiment-api)'\n        reason: CreateContainerConfigError\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-r6c6d\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Pending\n  podIP: 10.244.1.56\n  podIPs:\n  - ip: 10.244.1.56\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 250m\n      memory: 512Mi\n  startTime: '2026-12-29T01:15:06+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-r6c6d\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsNonRoot: true\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-r6c6d\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-75799685fb-s5drq",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-75799685fb-s5drq, last 1h: 3 event(s)\n2026-12-29T01:15:06Z Normal Scheduled Pod/sentiment-api-75799685fb-s5drq: Successfully assigned inference/sentiment-api-75799685fb-s5drq to agent-dev-worker\n2026-12-29T01:16:22Z Normal Pulled Pod/sentiment-api-75799685fb-s5drq (x8): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-29T01:16:22Z Warning Failed Pod/sentiment-api-75799685fb-s5drq (x8): Error: container has runAsNonRoot and image will run as root (pod: \"sentiment-api-75799685fb-s5drq_inference(f8ca9245-389b-4510-a522-6c8b70c15963)\", container: sentiment-api)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-75799685fb-s5drq",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: container \"sentiment-api\" in pod \"sentiment-api-75799685fb-s5drq\" is waiting to start: CreateContainerConfigError",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-75799685fb-s5drq\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-75799685fb-s5drq\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 136, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-29T01:15:06Z (86s ago): ReplicaSetUpdated\n  revision 136 (current): created 2026-12-29T01:15:06Z (86s ago), replicaset sentiment-api-75799685fb, pods ready 0/1\n    changes since revision 135:\n      + spec.securityContext.runAsNonRoot: true\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 4.829,
+            "usage": {
+              "input_tokens": 6260,
+              "output_tokens": 207
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodNotReady",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-75799685fb-s5drq",
+            "severity": "warning"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-75799685fb-s5drq has been in a non-ready state for longer than 15 minutes on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodnotready",
+            "summary": "Pod has been in a non-ready state for more than 15 minutes."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Pod inference/sentiment-api-75799685fb-s5drq is in a non-ready (Pending) state due to a CreateContainerConfigError. Specifically, the Pod/Deployment specifies securityContext.runAsNonRoot: true, but the container image sentiment-api:dev is configured to run as root (as introduced in revision 136 of the sentiment-api deployment).",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api has spec.securityContext.runAsNonRoot set to true, but the container image sentiment-api:dev is built to run as root, causing a CreateContainerConfigError and preventing the container from starting.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E2",
+                "E6"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2",
+          "fingerprint": "b6e2c27513c2"
+        },
+        "wall_s": 4.89,
+        "usage": {
+          "input_tokens": 6260,
+          "output_tokens": 194
+        },
+        "cost_usd": 0.002363,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-75799685fb-s5drq",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-75799685fb-s5drq",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-29T01:15:06+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 75799685fb\n  name: sentiment-api-75799685fb-s5drq\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-75799685fb\n    uid: e075ba4b-6cec-4e96-b852-a5d1f79612e9\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-29T01:15:06+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - image: sentiment-api:dev\n    imageID: ''\n    lastState: {}\n    name: sentiment-api\n    ready: false\n    restartCount: 0\n    started: false\n    state:\n      waiting:\n        message: 'container has runAsNonRoot and image will run as root (pod: \"sentiment-api-75799685fb-s5drq_inference(f8ca9245-389b-4510-a522-6c8b70c15963)\",\n          container: sentiment-api)'\n        reason: CreateContainerConfigError\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-r6c6d\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Pending\n  podIP: 10.244.1.56\n  podIPs:\n  - ip: 10.244.1.56\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 250m\n      memory: 512Mi\n  startTime: '2026-12-29T01:15:06+00:00'\nspec:\n  containers:\n  - env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-r6c6d\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext:\n    runAsNonRoot: true\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-r6c6d\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-75799685fb-s5drq",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-75799685fb-s5drq, last 1h: 3 event(s)\n2026-12-29T01:15:06Z Normal Scheduled Pod/sentiment-api-75799685fb-s5drq: Successfully assigned inference/sentiment-api-75799685fb-s5drq to agent-dev-worker\n2026-12-29T01:16:34Z Normal Pulled Pod/sentiment-api-75799685fb-s5drq (x9): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-29T01:16:34Z Warning Failed Pod/sentiment-api-75799685fb-s5drq (x9): Error: container has runAsNonRoot and image will run as root (pod: \"sentiment-api-75799685fb-s5drq_inference(f8ca9245-389b-4510-a522-6c8b70c15963)\", container: sentiment-api)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-75799685fb-s5drq",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "HTTP 400: container \"sentiment-api\" in pod \"sentiment-api-75799685fb-s5drq\" is waiting to start: CreateContainerConfigError",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-75799685fb-s5drq\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-75799685fb-s5drq\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 136, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-29T01:15:06Z (91s ago): ReplicaSetUpdated\n  revision 136 (current): created 2026-12-29T01:15:06Z (91s ago), replicaset sentiment-api-75799685fb, pods ready 0/1\n    changes since revision 135:\n      + spec.securityContext.runAsNonRoot: true\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          }
+        ],
+        "model_calls": [],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 4.785,
+            "usage": {
+              "input_tokens": 6260,
+              "output_tokens": 194
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-29T01:17:29.576310+00:00"
+}

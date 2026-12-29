@@ -576,3 +576,106 @@ faults:
       required_evidence:
         - the sentiment-api Deployment has 0 desired replicas (scaled down)
         - no pod crashed, failed to schedule, or failed to start
+
+  # ---------------- held-out (added 2026-12-28, after v2) ----------------
+  # Never used to tune the agent: v0-v2 were built and adjusted on the 30 faults above.
+  # Reported separately by evals/run.py, as the honest check that a gain generalizes.
+  # Each uses a mechanism no fault above uses.
+  - id: runasnonroot-001
+    class: config
+    difficulty: medium
+    held_out: true
+    description: sentiment-api pod securityContext runAsNonRoot=true; the image runs as root.
+    inject: manifests/runasnonroot-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api Deployment now sets securityContext.runAsNonRoot: true, but its image
+        has no non-root USER (it runs as uid 0), so the kubelet refuses to start the new pod's
+        container (CreateContainerConfigError: container has runAsNonRoot and image will run as
+        root). Pods from the previous revision still run.
+      signals: [CreateContainerConfigError, runAsNonRoot, image will run as root]
+      required_evidence:
+        - container waiting with CreateContainerConfigError saying runAsNonRoot and the image runs as root
+        - the Deployment's pod securityContext has runAsNonRoot true
+
+  - id: pullpolicy-always-001
+    class: config
+    difficulty: medium
+    held_out: true
+    description: sentiment-api imagePullPolicy changed to Always; its image exists only on the node.
+    inject: manifests/pullpolicy-always-001.yaml
+    alert:
+      name: KubePodNotReady
+      match: {namespace: inference}
+    ground_truth:
+      root_cause: >-
+        The sentiment-api Deployment now sets imagePullPolicy: Always. Its image sentiment-api:dev
+        is not in any registry (it was loaded onto the node directly), so forcing a pull fails
+        (ErrImagePull / ImagePullBackOff) although the image is present on the node. The image
+        tag itself is unchanged; the pull policy is the cause.
+      signals: [ErrImagePull, ImagePullBackOff, imagePullPolicy Always, pull access denied]
+      required_evidence:
+        - container waiting with reason ErrImagePull or ImagePullBackOff
+        - the Deployment's container has imagePullPolicy Always (changed from IfNotPresent)
+
+  - id: limitrange-001
+    class: scheduling
+    difficulty: medium
+    held_out: true
+    description: LimitRange max container memory 512Mi in inference, then the model-server pod is deleted.
+    inject: manifests/limitrange-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: model-server}
+    ground_truth:
+      root_cause: >-
+        A LimitRange (inference-limits) caps each container's memory limit in the inference
+        namespace at 512Mi. When the model-server pod was replaced, the new pod (memory limit
+        1536Mi) was refused at admission (FailedCreate: maximum memory usage per Container is
+        512Mi), so model-server has no running pod.
+      signals: [FailedCreate, LimitRange, maximum memory usage per Container, replicas unavailable]
+      required_evidence:
+        - the ReplicaSet reports FailedCreate citing the LimitRange's maximum memory per container
+        - model-server has no running pod (0 available replicas)
+
+  - id: deny-all-ingress-001
+    class: networking
+    difficulty: hard
+    held_out: true
+    description: default-deny ingress NetworkPolicy selecting every pod in inference.
+    inject: manifests/deny-all-ingress-001.yaml
+    alert:
+      name: PatientServiceFailing
+      match: {service: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        A NetworkPolicy (default-deny-ingress) in the inference namespace selects every pod
+        (empty podSelector) with policyType Ingress and no ingress rules, so no client can
+        connect to sentiment-api (or model-server). The pods themselves are healthy and Ready.
+      signals: [NetworkPolicy, empty podSelector, no ingress rules, pods healthy, connection timeouts]
+      required_evidence:
+        - NetworkPolicy default-deny-ingress selects all pods in inference and allows no ingress
+        - the sentiment-api pods are running and Ready
+
+  - id: deploy-bad-command-001
+    class: deploy_correlated
+    difficulty: medium
+    held_out: true
+    description: sentiment-api rollout adds an env var and overrides the command to app.main:application.
+    inject: manifests/deploy-bad-command-001.yaml
+    alert:
+      name: KubePodCrashLooping
+      match: {namespace: inference, container: sentiment-api}
+    ground_truth:
+      root_cause: >-
+        The latest sentiment-api rollout overrides the container command to run
+        app.main:application, but the module defines `app`, so uvicorn exits at startup
+        (Attribute "application" not found in module "app.main") and the new pods crash-loop.
+        The added env var is harmless. Pods from the previous revision still serve.
+      signals: [new revision, command diff, Attribute not found, CrashLoopBackOff]
+      required_evidence:
+        - the latest revision overrides the command to app.main:application
+        - the container log shows uvicorn failing to find application in app.main

@@ -100,6 +100,7 @@ class InvestigationResult:
     spine: SpineResult
     evidence: EvidenceLog
     model_calls: list[CallOutcome] = field(default_factory=list)  # the model's tool calls (not the spine's)
+    rejected_args: dict[int, Any] = field(default_factory=dict)  # model_calls index -> args of an invalid call
     report_rejections: list[list[str]] = field(default_factory=list)
     steps: list[Step] = field(default_factory=list)
     wall_s: float = 0.0
@@ -143,7 +144,9 @@ class InvestigationResult:
             ],
             "model_calls": [{"tool": o.tool, "valid": o.valid,
                              "evidence_id": o.evidence.id if o.evidence else None,
-                             "problems": o.for_model.get("problems")} for o in self.model_calls],
+                             "problems": o.for_model.get("problems"),
+                             **({} if o.valid else {"args": self.rejected_args.get(i)})}
+                            for i, o in enumerate(self.model_calls)],
             "report_rejections": self.report_rejections,
             "steps": [asdict(s) for s in self.steps],
         }
@@ -246,6 +249,8 @@ def run_investigation(
                         continue
             outcome = registry.call(tc.name, tc.arguments, evidence, retry)
             result.model_calls.append(outcome)
+            if not outcome.valid:  # for the record only: what the model asked for
+                result.rejected_args[len(result.model_calls) - 1] = _raw_args(tc.arguments)
             messages.append(_tool_message(tc, outcome.for_model))
             if key is not None and outcome.evidence is not None and _final(outcome):
                 answered[key] = outcome.evidence.id
@@ -276,6 +281,16 @@ def _cap_reached(result: InvestigationResult, limits: Limits, deadline: float | 
 
 def _call_key(tool: str, args: dict[str, Any]) -> str:
     return tool + json.dumps(args, sort_keys=True, default=str)
+
+
+def _raw_args(raw: Any) -> Any:
+    """A tool call's arguments as sent: parsed JSON if it parses, else the text (capped)."""
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw[:2000]
+    return raw
 
 
 def _final(outcome: CallOutcome) -> bool:

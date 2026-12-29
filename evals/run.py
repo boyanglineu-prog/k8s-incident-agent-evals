@@ -16,7 +16,8 @@ import statistics
 import sys
 
 from agent.loop import Limits
-from agent.version import BASELINE_VERSION, spine_fingerprint
+from agent.trace import trace
+from agent.version import AGENT_VERSION, BASELINE_VERSION, spine_fingerprint
 from evals import gate
 from evals.baseline_run import AgentStats, agent_stats, p95
 from evals.fault_library import FAULT_CLASSES, library_stats
@@ -25,7 +26,7 @@ from evals.judge import agent_cases, agent_versions, stored
 from evals.kappa import cohen_kappa
 from evals.label import case_id, load_labels
 from evals.recovery import FAILURE_RATE, measure
-from evals.replay import fidelity, load_recordings
+from evals.replay import fidelity, is_pinned, load_recordings
 from evals.tool_validity import schema_guard
 from faults.spec import load_library
 
@@ -63,6 +64,9 @@ def stage2(m: dict[str, Metric]) -> bool:
     for cls, n in st.by_class.items():
         print(f"    {cls:<20} {n}")
     print("  tiers                                  : " + ", ".join(f"{t} {n}" for t, n in st.by_tier.items()))
+    held = [f.id for f in load_library().faults if f.held_out]
+    if held:
+        print(f"  held-out (never used to tune the agent) : {len(held)}, reported apart in Stage 3")
     print(f"  verified live (alert fired, restored)  : {len(st.verified)}/{st.size}")
     if st.failed:
         print("    latest run failed: " + ", ".join(st.failed))
@@ -77,7 +81,9 @@ def stage2(m: dict[str, Metric]) -> bool:
 
 def stage3(m: dict[str, Metric]) -> bool:
     print(f"Stage 3: baseline agent {BASELINE_VERSION} (recorded runs, stored verdicts; no API calls)")
-    faults = load_library().faults
+    library = load_library().faults
+    faults = [f for f in library if not f.held_out]  # the faults the agent was tuned on
+    held_out = [f for f in library if f.held_out]
     st = agent_stats(faults)
     if not st.runs:
         print("  no agent runs recorded yet: python -m faults run --all --agent 3")
@@ -94,6 +100,15 @@ def stage3(m: dict[str, Metric]) -> bool:
         for name, s_ in ((BASELINE_VERSION, agent_stats(faults, only=ids)), (v, new)):
             print(f"  -- {name}")
             _print_stats(s_)
+    held_versions = [v for v in agent_versions(held_out) if agent_stats(held_out, version=v).runs]
+    if held_out:
+        print(f"Stage 3 held-out: {len(held_out)} fault(s) added after v2, never used to tune the agent")
+        print("  " + ", ".join(f.id for f in held_out))
+        if not held_versions:
+            print("  no agent runs on them yet")
+    for v in held_versions:
+        print(f"  -- {v}")
+        _print_stats(agent_stats(held_out, version=v))
     return True
 
 
@@ -151,6 +166,10 @@ def stage4(m: dict[str, Metric]) -> bool:
         print(f"  no recordings made by the current spine ({spine_fingerprint()}): record them with")
         print("  python -m faults run --all --spine (or an --agent run); the gated Stage 4 metrics are missing")
         return False
+    pinned = is_pinned()
+    print(f"  recordings (spine {spine_fingerprint()})         : {len(recordings)}, "
+          + ("pinned in evals/stage4_recordings.json" if pinned
+             else "UNPINNED (latest records; pin with python -m evals.replay --pin)"))
     bad = fidelity(recordings)
     print(f"  replay fidelity (recorded calls reproduced) : {len(recordings) - len(bad)}/{len(recordings)}")
     for fault in bad:
@@ -168,8 +187,36 @@ def stage4(m: dict[str, Metric]) -> bool:
     m["stage4.robust.evidence_recovered"] = Metric(robust.evidence_rate, "higher")
     m["stage4.robust.runs_fully_recovered"] = Metric(robust.runs_full, "higher")
     m["stage4.permanent_retried"] = Metric(robust.permanent_retried, "lower")
-    return (not bad and robust.permanent_retried == 0
+    return (pinned and not bad and robust.permanent_retried == 0
             and robust.evidence_rate >= results["baseline"].evidence_rate)
+
+
+def stage7() -> None:
+    """Cost and latency per run, from the recorded runs (agent/trace.py; the worker
+    exports the same numbers to Prometheus for the Grafana dashboard)."""
+    print("Stage 7: cost and latency (recorded runs, tuning faults; no API calls)")
+    faults = [f for f in load_library().faults if not f.held_out]
+    versions = [v for v in agent_versions(faults) if v in (BASELINE_VERSION, AGENT_VERSION)]
+    if not versions:
+        print("  no agent runs recorded yet")
+        return
+    for v in versions:
+        ts = [trace(c.run) for c in agent_cases(faults, version=v)]
+        walls = [t.wall_s for t in ts]
+        costs = [t.cost_usd for t in ts if t.cost_usd is not None]
+        model, other = sum(t.model_s for t in ts), sum(t.other_s for t in ts)
+        spine = statistics.mean(sum(n for (_, by, _), n in t.tool_calls.items() if by == "spine") for t in ts)
+        mine = statistics.mean(sum(n for (_, by, _), n in t.tool_calls.items() if by == "model") for t in ts)
+        print(f"  -- {v}{' (baseline)' if v == BASELINE_VERSION else ' (current)'}: {len(ts)} runs")
+        print(f"  wall time per run, p50 / p95           : {statistics.median(walls):.1f}s / {p95(walls):.1f}s")
+        print(f"  time waiting for the model             : {model / max(1e-9, model + other):.0%} "
+              f"(the rest: tools, retries, pacing)")
+        if costs:
+            print(f"  $/run at list price, mean / p95        : ${statistics.mean(costs):.4f} / ${p95(costs):.4f}")
+        print(f"  tokens per run, mean (in / out)        : {statistics.mean(t.input_tokens for t in ts):,.0f}"
+              f" / {statistics.mean(t.output_tokens for t in ts):,.0f}")
+        print(f"  model calls per run, mean              : {statistics.mean(t.model_calls for t in ts):.1f}")
+        print(f"  tool calls per run, spine / model      : {spine:.1f} / {mine:.1f}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -188,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
     ok = stage5(metrics) and ok
     print()
     ok = stage4(metrics) and ok
+    print()
+    stage7()
     print()
     ok = check_gate(metrics, update=args.update_baseline) and ok
     return 0 if ok else 1

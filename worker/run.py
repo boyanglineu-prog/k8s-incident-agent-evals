@@ -23,6 +23,7 @@ from typing import Any
 from prometheus_client import Counter, Histogram
 
 from ingest.store import StoreUnavailable
+from worker import trace_metrics
 from worker.queue import ClaimedJob, JobQueue, Outcome
 
 log = logging.getLogger("worker")
@@ -65,6 +66,10 @@ class Worker:
             log.exception("job %s attempt %s raised", job.id, job.attempt)
             outcome = self._failure(job, f"{type(e).__name__}: {e}", None)
         else:
+            try:
+                trace_metrics.observe(result)
+            except Exception:  # metrics must never lose a job
+                log.exception("job %s: trace metrics failed", job.id)
             if result["stop"] == "llm_error":
                 outcome = self._failure(job, result["report"]["summary"], result)
             else:

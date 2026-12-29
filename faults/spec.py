@@ -164,6 +164,8 @@ class Fault(Strict):
     inject: str
     alert: AlertSpec
     ground_truth: GroundTruth
+    # Added after the agent was tuned and never used to tune it: reported apart from the rest.
+    held_out: bool = False
 
     @property
     def negative(self) -> bool:
