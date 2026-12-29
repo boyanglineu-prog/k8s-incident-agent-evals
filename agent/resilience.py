@@ -72,7 +72,7 @@ class Retrier:
                 self._sleep(delay)
 
     def _delay(self, e: ToolError, tries: int, retries: int) -> float | None:
-        if e.kind is not ErrorKind.TRANSIENT or isinstance(e, CircuitOpen) or tries > retries:
+        if e.kind is ErrorKind.REQUIRES_HUMAN or isinstance(e, CircuitOpen) or tries > retries:
             return None
         if e.retry_after is not None:
             if e.retry_after > self.max_s:
