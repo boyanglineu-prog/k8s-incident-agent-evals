@@ -6,6 +6,12 @@ apparatus that shows how well it works: a library of injected faults with known
 causes, an LLM judge calibrated against human labels, `pass^3`, a CI regression
 gate, and cost and latency tracing.
 
+![Demo: the agent investigates a NetworkPolicy fault](docs/demo.gif)
+
+*A replay of a recorded v2 run (`scripts/demo.py`, no API calls): the alert, the
+fixed spine (E1-E9), the tools the model chose (E10-E16), the report citing its
+evidence, and the judge's verdict.*
+
 **The measurement is the point.** Every number below is printed by one command,
 `python -m evals.run`, from recorded runs. Nothing is typed in by hand.
 
