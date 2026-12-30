@@ -22,7 +22,7 @@ independent runs per fault, and a strict standard: a run passes only if it finds
 every root cause, cites the evidence for it, and retrieved each required
 evidence item.
 
-**On the 30-fault library** (v0 = the naive baseline, v2 = the current agent):
+**On the 30-fault library** (v0 = the naive baseline, v2 = the best version measured):
 
 - Task success: **62/90 (68.9%) → 81/90 (90.0%)**
   - easy: 24/24 → 24/24
@@ -42,6 +42,12 @@ each with a mechanism no other fault uses:
 The gain is all in the hard tier and it holds on unseen faults, so it's not an
 artefact of tuning on the test set. One held-out v2 pass is a known judge error
 (the report blames the image, not the pull policy), so strictly it's 12/15.
+
+**v2.1** (the code on `main`) adds the Kubernetes kinds v2's model kept asking for
+(LimitRange, ClusterRole, ClusterRoleBinding) and lets `list_resources` span all
+namespaces. It raised tool-call validity from **88.0% to 95.5%** without changing
+task success (80/90 vs 81/90, `pass^3` 26/30 for both), at $0.0098/run and 28.5s
+→ 34.2s p95. On the 4 held-out faults it wasn't tuned on: 11/12.
 
 **Judge calibration:** Cohen's kappa between the judge and human labels on all 90
 baseline runs is **0.97**, after the grading standard was made explicit. The
@@ -66,8 +72,8 @@ of the evidence (65.9% without it), and PERMANENT errors are never retried (0 of
 It was caught twice. The unit tests for the retry rule failed in CI, and the eval gate flagged
 `stage4.permanent_retried: 0 -> 4` and lower evidence recovery against `evals/baseline.json`.
 
-**Tool calls:** 88.0% of v2's tool calls pass schema validation (v0: 94.9%). The
-invalid ones are rejected before they run, and the model is told why.
+**Tool calls:** 95.5% of v2.1's tool calls pass schema validation (v2: 88.0%, v0: 94.9%).
+The invalid ones are rejected before they run, and the model is told why.
 
 ## What a run looks like
 
