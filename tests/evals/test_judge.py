@@ -130,3 +130,16 @@ def test_injected_failure_runs_are_a_separate_kind(tmp_path):
     injected = agent_cases([FAULT], tmp_path, version="v2", kind="agent_injected")
     assert [c.record for c in normal] == ["20261201T000000"]
     assert [c.run["policy"] for c in injected] == ["baseline", "robust"]
+
+
+def test_benign_fault_reported_as_a_cause_fails_in_code():
+    from evals.judge import decided_in_code
+
+    benign = next(f for f in load_library().faults if f.fault_class == "benign")
+    real = next(f for f in load_library().faults if f.fault_class != "benign")
+    cause = {"stop": "report", "report": {"status": "root_cause_found", "summary": "s",
+                                          "hypotheses": [{"cause": "c", "confidence": 0.9, "evidence": ["E1"]}]}}
+    clear = {"stop": "report", "report": {"status": "no_fault_found", "summary": "s", "hypotheses": []}}
+    assert "benign" in decided_in_code(benign, cause)
+    assert decided_in_code(benign, clear) is None  # still graded by the judge
+    assert decided_in_code(real, cause) is None

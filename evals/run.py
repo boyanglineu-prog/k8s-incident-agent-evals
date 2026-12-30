@@ -22,7 +22,7 @@ from evals import gate
 from evals.baseline_run import AgentStats, agent_stats, p95
 from evals.fault_library import FAULT_CLASSES, library_stats
 from evals.gate import Metric
-from evals.judge import agent_cases, agent_versions, stored
+from evals.judge import agent_cases, agent_versions, graded, stored
 from evals.kappa import cohen_kappa
 from evals.label import case_id, load_labels
 from evals.recovery import FAILURE_RATE, measure
@@ -153,6 +153,11 @@ def stage5(m: dict[str, Metric]) -> bool:
         kappa = cohen_kappa(pairs)
         print(f"  judge-human Cohen's kappa              : {kappa:.2f} on {len(pairs)} runs "
               f"({'meets' if kappa >= 0.6 else 'below'} the 0.6 bar)")
+        # What the numbers use: the judge plus the rules decided in code (benign = no_fault_found).
+        gpairs = [(v.verdict, labels[case_id(c)]) for c in cases
+                  if case_id(c) in labels and (v := graded(c)) and not v.error]
+        print(f"  kappa, judge + rules in code           : {cohen_kappa(gpairs):.2f} on {len(gpairs)} runs "
+              "(the verdicts the Stage 3 numbers use)")
     else:
         print("  judge-human Cohen's kappa              : n/a (label runs: python -m evals.label)")
     blind = load_labels(first=True)
@@ -205,20 +210,25 @@ def stage4(m: dict[str, Metric]) -> bool:
 
 
 def _recovery_with_model() -> None:
-    """Task success of the current version's runs with injected TRANSIENT tool failures
-    (faults/agent_hook.py, AGENT_INJECT_RATE), per policy, next to its clean runs on the same faults."""
+    """Task success of the newest version with runs under injected TRANSIENT tool failures
+    (faults/agent_hook.py, AGENT_INJECT_RATE), per policy, next to its clean runs on the same faults.
+    Not only the current version: a version bump must not hide the last measurement."""
     faults = [f for f in load_library().faults if not f.held_out]
-    cases = agent_cases(faults, version=AGENT_VERSION, kind="agent_injected")
+    injected = agent_cases(faults, kind="agent_injected")
     label = "  recovery rate (task success, model runs)    :"
-    if not cases:
+    if not injected:
         print(f"{label} n/a (no injected runs: AGENT_INJECT_RATE=0.3 python -m faults run --agent 1 ...)")
         return
+    order = list(KNOWN)
+    version = max({c.version for c in injected}, key=lambda v: order.index(v) if v in order else -1)
+    cases = [c for c in injected if c.version == version]
     ids = {c.fault.id for c in cases}
     rate = cases[0].run.get("injected_rate")
-    print(f"{label} {AGENT_VERSION}, {len(ids)} faults, {rate:.0%} of tool-call attempts fail (TRANSIENT)")
+    note = "" if version == AGENT_VERSION else f" (current is {AGENT_VERSION}, not measured this way)"
+    print(f"{label} {version}{note}, {len(ids)} faults, {rate:.0%} of tool-call attempts fail (TRANSIENT)")
     for policy in ("baseline", "robust"):
         mine = [c for c in cases if c.run.get("policy") == policy]
-        vs = [v.verdict for c in mine if (v := stored(c)) and not v.error]
+        vs = [v.verdict for c in mine if (v := graded(c)) and not v.error]
         if vs:
             ts = [trace(c.run) for c in mine]
             costs = [x.cost_usd for x in ts if x.cost_usd is not None]
@@ -226,7 +236,7 @@ def _recovery_with_model() -> None:
                   f"model calls/run {statistics.mean(x.model_calls for x in ts):.1f}, "
                   f"$/run {statistics.mean(costs) if costs else 0:.4f}, "
                   f"budget_exhausted {sum(x.stop == 'budget_exhausted' for x in ts)}")
-    clean = agent_stats(faults, version=AGENT_VERSION, only=ids)
+    clean = agent_stats(faults, version=version, only=ids)
     if clean.graded:
         print(f"    clean runs, same faults           : {clean.passed}/{clean.graded} ({clean.success_rate:.0%})")
 

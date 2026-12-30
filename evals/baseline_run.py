@@ -11,7 +11,7 @@ import statistics
 from dataclasses import dataclass, field
 
 from agent.version import BASELINE_VERSION
-from evals.judge import Case, agent_cases, stored
+from evals.judge import Case, agent_cases, graded
 from faults.spec import Fault
 
 
@@ -62,7 +62,7 @@ def agent_stats(faults: list[Fault], version: str = BASELINE_VERSION,
                 st.benign_runs += 1
                 if c.run["report"]["status"] == "root_cause_found":
                     st.benign_false_positive += 1
-            v = stored(c)
+            v = graded(c)
             verdicts.append(v.verdict if v and not v.error else "ungraded")
         for v in verdicts:
             if v != "ungraded":

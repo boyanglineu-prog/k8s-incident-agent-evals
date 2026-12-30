@@ -20,15 +20,16 @@ evidence, and the judge's verdict.*
 All runs use `gemini-3.5-flash-lite` for both the agent and the judge, 3
 independent runs per fault, and a strict standard: a run passes only if it finds
 every root cause, cites the evidence for it, and retrieved each required
-evidence item.
+evidence item. On a benign alert (nothing to fix) it passes only if it says so:
+reporting a cause there fails in code, whatever the wording.
 
 **On the 30-fault library** (v0 = the naive baseline, v2 = the best version measured):
 
-- Task success: **62/90 (68.9%) → 81/90 (90.0%)**
+- Task success: **56/90 (62.2%) → 77/90 (85.6%)**
   - easy: 24/24 → 24/24
-  - medium: 33/33 → 33/33
-  - hard: **5/33 → 24/33**
-- `pass^3` (all 3 runs of a fault passed): 20/30 → 26/30 faults
+  - medium: 30/33 → 30/33
+  - hard: **2/33 → 23/33**
+- `pass^3` (all 3 runs of a fault passed): 18/30 → 24/30 faults
 - False positives on benign alerts: 6/6 → 4/6 runs
 - $/run at list price: $0.0084 → $0.0082
 - p95 wall time per run: 23.9s → 28.5s
@@ -39,20 +40,23 @@ each with a mechanism no other fault uses:
 - Task success: **8/15 (53%) → 13/15 (87%)**
 - `pass^3`: 2/5 → 3/5 faults
 
-The gain is all in the hard tier and it holds on unseen faults, so it's not an
+The gain is almost all in the hard tier and it holds on unseen faults, so it's not an
 artefact of tuning on the test set. One held-out v2 pass is a known judge error
 (the report blames the image, not the pull policy), so strictly it's 12/15.
 
 **v2.1** (the code on `main`) adds the Kubernetes kinds v2's model kept asking for
 (LimitRange, ClusterRole, ClusterRoleBinding) and lets `list_resources` span all
 namespaces. It raised tool-call validity from **88.0% to 95.5%** without changing
-task success (80/90 vs 81/90, `pass^3` 26/30 for both), at $0.0098/run and 28.5s
+task success (76/90 vs 77/90, `pass^3` 25/30 vs 24/30), at $0.0098/run and 28.5s
 → 34.2s p95. On the 4 held-out faults it wasn't tuned on: 11/12.
 
 **Judge calibration:** Cohen's kappa between the judge and human labels on all 90
 baseline runs is **0.97**, after the grading standard was made explicit. The
 first, blind round was **0.27**. See
-[Design §6](docs/design.md#6-evaluation) for what changed. The judge's verdict
+[Design §6](docs/design.md#6-evaluation) for what changed. The benign rule above
+was added later, after the judge graded three near-identical benign reports 1 pass
+and 2 fails; it overrides 6 of those human labels, so the verdicts the numbers use
+agree with the labels at kappa **0.83**. The judge's verdict
 doesn't change when the order of hypotheses is reversed (15/15).
 
 **Reliability:** live runs on 10 faults, with 30% of tool-call attempts failing on

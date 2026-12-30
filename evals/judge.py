@@ -146,6 +146,24 @@ def no_answer(run: dict[str, Any]) -> str | None:
     return None
 
 
+def decided_in_code(fault: Fault, run: dict[str, Any]) -> str | None:
+    """Why this run fails without a judge call, or None if the judge must grade it.
+
+    Besides runs with no answer: a benign fault (nothing to fix) reported as a cause
+    fails, whatever the wording. Left to the judge, the same claim passed or failed
+    by tone (v2.1 on benign-traffic-burst-001: 1 pass, 2 fails for 3 alike reports).
+    A no_fault_found report on a benign fault still goes to the judge, which checks
+    that it is supported and invents nothing.
+    """
+    reason = no_answer(run)
+    if reason:
+        return reason
+    status = run["report"]["status"]
+    if fault.negative and status != "no_fault_found":
+        return f"benign fault (nothing to fix), but the report says {status}"
+    return None
+
+
 def case_text(fault: Fault, run: dict[str, Any], *, reverse: bool = False) -> str:
     gt = fault.ground_truth
     report = dict(run["report"])
@@ -169,7 +187,7 @@ def case_key(fault: Fault, run: dict[str, Any], model: str, *, reverse: bool = F
 
 
 def judge_run(fault: Fault, run: dict[str, Any], llm: LLMClient, *, reverse: bool = False) -> Verdict:
-    reason = no_answer(run)
+    reason = decided_in_code(fault, run)
     if reason:
         return Verdict("fail", {"reason": reason}, decided_by="code")
     key = case_key(fault, run, llm.model, reverse=reverse)
@@ -231,6 +249,16 @@ def stored(case: Case, *, reverse: bool = False) -> Verdict | None:
     return Verdict(**json.loads(p.read_text())) if p.exists() else None
 
 
+def graded(case: Case) -> Verdict | None:
+    """The verdict the numbers use: the rule in code where one applies, else the stored
+    judge verdict. Stored files are never rewritten for a rule added later (v0's stay
+    frozen); Stage 5's kappa compares the judge's own stored verdicts."""
+    reason = decided_in_code(case.fault, case.run)
+    if reason:
+        return Verdict("fail", {"reason": reason}, decided_by="code")
+    return stored(case)
+
+
 def store(case: Case, v: Verdict, *, reverse: bool = False) -> None:
     p = case.path(reverse=reverse)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -238,7 +266,7 @@ def store(case: Case, v: Verdict, *, reverse: bool = False) -> None:
 
 
 def needs_call(case: Case, model: str, *, reverse: bool = False) -> bool:
-    if no_answer(case.run):
+    if decided_in_code(case.fault, case.run):
         return False
     v = stored(case, reverse=reverse)
     return v is None or v.error is not None or v.key != case_key(case.fault, case.run, model, reverse=reverse)
@@ -270,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     cases = agent_cases(faults) + agent_cases(faults, kind="agent_injected")
     model = os.environ.get("JUDGE_LLM_MODEL", "")
     todo = [c for c in cases if needs_call(c, model)]
-    in_code = [c for c in cases if no_answer(c.run) and stored(c) is None]
+    in_code = [c for c in cases if decided_in_code(c.fault, c.run) and stored(c) is None]
     print(f"{len(cases)} runs recorded; {len(todo)} need a judge call; {len(in_code)} decided in code")
     if args.dry_run:
         return 0
@@ -288,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
             calls += 1
             print(f"{c.fault.id} {c.record} run {c.index}: {v.verdict}"
                   + (f" ({v.error})" if v.error else f" - {v.answers.get('reason', '')[:120]}"))
-        sample = [c for c in cases if not no_answer(c.run)][: args.bias_sample]
+        sample = [c for c in cases if not decided_in_code(c.fault, c.run)][: args.bias_sample]
         for c in sample:
             if calls >= args.max_calls:
                 break

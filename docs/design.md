@@ -189,6 +189,14 @@ the symptom instead of the cause. The grading standard was then made explicit
 Both numbers are always reported. The judge is also checked for position bias:
 re-graded with the hypotheses reversed, verdicts must not change (15/15).
 
+One rule is decided in code, not by the judge: on a benign fault, a report that
+names a cause (anything but `no_fault_found`) fails. Added after the judge graded
+three near-identical v2.1 reports on `benign-traffic-burst-001` 1 pass, 2 fails:
+the outcome depended on tone. Stored verdicts are not rewritten; the rule applies
+when the numbers are computed (`graded()` in `evals/judge.py`). It overrides 6
+human labels (the v0 benign runs, labelled pass), so kappa is reported twice: the
+judge alone (0.97) and the verdicts the numbers use (0.83).
+
 ## 7. Prompt injection
 
 Pod logs are attacker-controlled input: an application that logs user input can
