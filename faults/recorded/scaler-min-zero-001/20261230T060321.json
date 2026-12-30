@@ -1,0 +1,1669 @@
+{
+  "fault_id": "scaler-min-zero-001",
+  "started_at": "2026-12-30T06:03:21.176762+00:00",
+  "injected_at": "2026-12-30T06:03:21.491497+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-30T06:04:32.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 131,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2.1",
+    "fingerprint": "cd3111caa089",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert 'PatientServiceFailing' fired because synthetic requests to Service inference/model-server failed. Investigation revealed that the Deployment `inference/model-server` has its replica count set to 0, resulting in zero ready pods and no endpoints for the service. Furthermore, the custom autoscaling controller (scaler-controller) responsible for scaling `model-server` based on queue depth fails to retrieve metrics from Prometheus (getting 'no data returned for query sum(llamacpp:requests_deferred{service=\"model-server\"})'), preventing the controller from scaling the deployment up from 0 replicas.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server has replicas set to 0, causing the model-server service to have no endpoints and 100% of requests to fail.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E7",
+                "E11"
+              ]
+            },
+            {
+              "cause": "The custom scaler controller manager pod in scaler-controller-system fails to sync ScalingPolicy and query Prometheus (no data for sum(llamacpp:requests_deferred{service=\"model-server\"})), leaving the model-server deployment at 0 replicas and unable to scale up.",
+              "confidence": 0.9,
+              "evidence": [
+                "E11",
+                "E12",
+                "E16",
+                "E17"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 54.58,
+        "usage": {
+          "input_tokens": 97109,
+          "output_tokens": 852
+        },
+        "cost_usd": 0.0312627,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 17%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 0, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/0; age 4d\n- sentiment-api: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "StatefulSet",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "StatefulSet in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ReplicaSet",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ReplicaSet in inference: 6\n- model-server-57b77fcbd7: ready 0/0; age 3d\n- model-server-67c745c5bc: ready 0/0; age 4d\n- model-server-7fccbbd576: ready 0/0; age 4d\n- sentiment-api-764b58f4b8: ready 0/0; age 4d\n- sentiment-api-86968c9cf7: ready 1/1; age 3d\n- sentiment-api-99649d596: ready 0/0; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-rfx97: Running, ready 1/1, restarts 0; age 33m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '73'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 101\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T09:17:14+00:00'\n    lastUpdateTime: '2026-12-30T04:45:17+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T04:57:13+00:00'\n    lastUpdateTime: '2026-12-30T04:57:13+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 101\n  terminatingReplicas: 0\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 0\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ScalingPolicy",
+              "name": "model-server-scaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ScalingPolicy\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:02:41Z'\n  generation: 19\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: model-server-scaler\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:14:37Z'\n    message: target deployment \"model-server\" at 0 replicas (desired 0)\n    reason: ReconcileSuccess\n    status: 'True'\n    type: Available\nspec:\n  maxReplicas: 2\n  minReplicas: 0\n  queueDepthThreshold: 2\n  targetDeployment: model-server\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "scaler_controller_queue_depth{namespace=\"inference\",deployment=\"model-server\"}",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "scaler_controller_desired_replicas{namespace=\"inference\",deployment=\"model-server\"}",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in scaler-controller-system: 1\n- scaler-controller-controller-manager-c46fdd49d-prx4l: Running, ready 1/1, restarts 4, last exit Error; age 18m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E16",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-c46fdd49d-prx4l",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-c46fdd49d-prx4l, last 122 line(s):\n[... 7276 earlier characters omitted ...]\n/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:04:36.891286841Z 2026-12-30T06:04:36Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"e88faa57-4875-4a45-8d92-3073550cf755\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:04:36.891829883Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:04:36.891848341Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:04:36.891853091Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:04:36.891854383Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:04:36.891855883Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:04:36.891857091Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:04:36.891858258Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:04:36.891859383Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:04:36.891860550Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:04:36.891861800Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:04:51.911987501Z 2026-12-30T06:04:51Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"76e481a4-8bac-43ec-aa02-197f4b09ab53\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:04:51.912114626Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:04:51.912123501Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:04:51.912127751Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:04:51.912128918Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:04:51.912129834Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:04:51.912130668Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:04:51.912131459Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:04:51.912132251Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:04:51.912133084Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:04:51.912133918Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:06.922903550Z 2026-12-30T06:05:06Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"f4ea0cd7-dbd3-48a6-a507-a20ef451e96c\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:06.923220883Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:06.923228425Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:06.923238800Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:06.923242592Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:06.923441758Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:06.923447092Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:06.923451717Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:06.923455217Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:06.923458758Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:06.923460300Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:21.940067584Z 2026-12-30T06:05:21Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"bca8239d-6adc-4eaa-8220-27e5c2c48087\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:21.940252918Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:21.940257543Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:21.940265876Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:21.940271959Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:21.940273376Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:21.940274668Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:21.940283043Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:21.940288793Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:21.940290084Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:21.940291418Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:36.949372633Z 2026-12-30T06:05:36Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"60ad01a3-a474-4b9f-ae68-c84a2e6d0e2f\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:36.949512300Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:36.949517258Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:36.949519592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:36.949521550Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:36.949523425Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:36.949524967Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:36.949526633Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:36.949528133Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:36.949529592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:36.949621842Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:51.973991418Z 2026-12-30T06:05:51Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"6d60c08e-93bd-4083-ad0b-91e315db10ba\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:51.974147709Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:51.974163584Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:51.974172209Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:51.974176376Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:51.974177251Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:51.974178126Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:51.974178959Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:51.974179751Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:51.974180584Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:51.974181459Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:06.990560050Z 2026-12-30T06:06:06Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"3b76c456-3417-45d2-a966-4fc818c11f42\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:06.990799717Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:06.990805425Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:06.990807800Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:06.990809258Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:06.990810592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:06.990811967Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:06.990814175Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:06.990815508Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:06.990817967Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:06.990819217Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E17",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-c46fdd49d-prx4l",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-c46fdd49d-prx4l (previous instance), last 200 line(s):\n[... 10967 earlier characters omitted ...]\n05:55:38.440353884Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-30T05:55:38.440354342Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-30T05:55:38.440355092Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-30T05:55:38.440355551Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-30T05:55:38.440355967Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-30T05:55:38.440356467Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-30T05:55:52.624908876Z 2026-12-30T05:55:52Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"inference\\\"\"}\n2026-12-30T05:55:52.624940293Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-30T05:55:52.624978376Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-30T05:55:52.624979793Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-30T05:55:52.624982085Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-30T05:55:52.624984501Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-30T05:55:52.624984960Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-30T05:55:52.624985918Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-30T05:55:52.624986376Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-30T05:55:52.624987001Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-30T05:55:52.624987418Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-30T05:55:52.624987876Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-30T05:55:52.624988293Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-30T05:55:52.624988710Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-30T05:55:52.624989626Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-30T05:55:52.624990043Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-30T05:55:52.624990501Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-30T05:55:52.624990960Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-30T05:55:52.624991418Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-30T05:55:52.624992210Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-30T05:55:52.624993126Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-30T05:55:52.624993543Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-30T05:55:52.624994001Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-30T05:56:23.990259502Z 2026-12-30T05:56:23Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"inference\\\"\"}\n2026-12-30T05:56:23.990469252Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-30T05:56:23.990471627Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-30T05:56:23.990472252Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-30T05:56:23.990472752Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-30T05:56:23.990480877Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-30T05:56:23.990482794Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-30T05:56:23.990483335Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-30T05:56:23.990483835Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-30T05:56:23.990484294Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-30T05:56:23.990484794Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-30T05:56:23.990485252Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-30T05:56:23.990485752Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-30T05:56:23.990486169Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-30T05:56:23.990653419Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-30T05:56:23.990656294Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-30T05:56:23.990656877Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-30T05:56:23.990657377Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-30T05:56:23.990657877Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-30T05:56:23.990681044Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-30T05:56:23.990683044Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-30T05:56:23.990683544Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-30T05:56:23.990684044Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-30T05:56:54.121549752Z 2026-12-30T05:56:54Z\tERROR\tcontroller-runtime.cache.UnhandledError\tFailed to watch\t{\"reflector\": \"pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:343\", \"type\": \"*v1alpha1.ScalingPolicy\", \"error\": \"failed to list *v1alpha1.ScalingPolicy: scalingpolicies.autoscaling.example.com is forbidden: User \\\"system:serviceaccount:scaler-controller-system:scaler-controller-controller-manager\\\" cannot list resource \\\"scalingpolicies\\\" in API group \\\"autoscaling.example.com\\\" in the namespace \\\"inference\\\"\"}\n2026-12-30T05:56:54.121764585Z k8s.io/apimachinery/pkg/util/runtime.logError\n2026-12-30T05:56:54.121792877Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:252\n2026-12-30T05:56:54.121798502Z k8s.io/apimachinery/pkg/util/runtime.handleError\n2026-12-30T05:56:54.121800460Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:243\n2026-12-30T05:56:54.121803544Z k8s.io/apimachinery/pkg/util/runtime.HandleErrorWithContext\n2026-12-30T05:56:54.121805044Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/runtime/runtime.go:229\n2026-12-30T05:56:54.121806544Z k8s.io/client-go/tools/cache.DefaultWatchErrorHandler\n2026-12-30T05:56:54.121808044Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:227\n2026-12-30T05:56:54.121809544Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext.func1\n2026-12-30T05:56:54.121811085Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:430\n2026-12-30T05:56:54.121812585Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func2\n2026-12-30T05:56:54.121814127Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:87\n2026-12-30T05:56:54.121815585Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-30T05:56:54.121817085Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:88\n2026-12-30T05:56:54.121818585Z k8s.io/apimachinery/pkg/util/wait.DelayFunc.Until\n2026-12-30T05:56:54.121820085Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/delay.go:39\n2026-12-30T05:56:54.121821627Z k8s.io/client-go/tools/cache.(*Reflector).RunWithContext\n2026-12-30T05:56:54.121823127Z \t/go/pkg/mod/k8s.io/client-go@v0.36.0/tools/cache/reflector.go:428\n2026-12-30T05:56:54.121832377Z k8s.io/client-go/tools/cache.(*controller).RunWithContext.(*Group).StartWithContext.func3\n2026-12-30T05:56:54.121837127Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:63\n2026-12-30T05:56:54.121838710Z k8s.io/apimachinery/pkg/util/wait.(*Group).Start.func1\n2026-12-30T05:56:54.121840169Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/wait.go:72\n2026-12-30T05:57:20.665906125Z 2026-12-30T05:57:20Z\tERROR\tCould not wait for Cache to sync\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"source\": \"kind source: *v1alpha1.ScalingPolicy\", \"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-30T05:57:20.666317084Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).startEventSourcesAndQueueLocked.func1.2.1\n2026-12-30T05:57:20.666348000Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:382\n2026-12-30T05:57:20.666354209Z 2026-12-30T05:57:20Z\tERROR\tcontroller-runtime.source.Kind\tfailed to get informer from cache\t{\"error\": \"Timeout: failed waiting for *v1alpha1.ScalingPolicy Informer to sync\"}\n2026-12-30T05:57:20.666357500Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1.1\n2026-12-30T05:57:20.666358750Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:82\n2026-12-30T05:57:20.666359792Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext.func1\n2026-12-30T05:57:20.666364334Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:53\n2026-12-30T05:57:20.666366667Z k8s.io/apimachinery/pkg/util/wait.loopConditionUntilContext\n2026-12-30T05:57:20.666371625Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/loop.go:54\n2026-12-30T05:57:20.666373084Z k8s.io/apimachinery/pkg/util/wait.PollUntilContextCancel\n2026-12-30T05:57:20.666374125Z \t/go/pkg/mod/k8s.io/apimachinery@v0.36.0/pkg/util/wait/poll.go:33\n2026-12-30T05:57:20.666375167Z sigs.k8s.io/controller-runtime/pkg/internal/source.(*Kind[...]).Start.func1\n2026-12-30T05:57:20.666377334Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/source/kind.go:70\n2026-12-30T05:57:20.666379042Z 2026-12-30T05:57:20Z\tINFO\tStopping and waiting for non leader election runnables\n2026-12-30T05:57:20.666424084Z 2026-12-30T05:57:20Z\tINFO\tStopping and waiting for leader election runnables\n2026-12-30T05:57:20.666432667Z 2026-12-30T05:57:20Z\tINFO\tStopping and waiting for caches\n2026-12-30T05:57:20.666436542Z 2026-12-30T05:57:20Z\tINFO\tStopping and waiting for warmup runnables\n2026-12-30T05:57:20.666735042Z 2026-12-30T05:57:20Z\tINFO\tStopping and waiting for webhooks\n2026-12-30T05:57:20.666745375Z 2026-12-30T05:57:20Z\tINFO\tStopping and waiting for HTTP servers\n2026-12-30T05:57:20.666748042Z 2026-12-30T05:57:20Z\tINFO\tcontroller-runtime.metrics\tShutting down metrics server with timeout of 1 minute\n2026-12-30T05:57:20.667429584Z 2026-12-30T05:57:20Z\tINFO\tshutting down server\t{\"name\": \"health probe\", \"addr\": \"[::]:8081\"}\n2026-12-30T05:57:20.667582500Z 2026-12-30T05:57:20Z\tINFO\tWait completed, proceeding to shutdown the manager\n2026-12-30T05:57:20.668340542Z 2026-12-30T05:57:20Z\tERROR\tsetup\tFailed to run manager\t{\"error\": \"failed to wait for scalingpolicy caches to sync kind source: *v1alpha1.ScalingPolicy: timed out waiting for cache to be synced for kind source: *v1alpha1.ScalingPolicy\"}\n2026-12-30T05:57:20.668356209Z main.main\n2026-12-30T05:57:20.668359667Z \t/workspace/cmd/main.go:235\n2026-12-30T05:57:20.668362959Z runtime.main\n2026-12-30T05:57:20.668366459Z \t/usr/local/go/src/runtime/proc.go:290",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E18",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ClusterRole",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ClusterRole (cluster): 89\n- admin: 30 rule(s); age 4d\n- cluster-admin: 2 rule(s); age 4d\n- edit: 28 rule(s); age 4d\n- incident-agent-read: 14 rule(s); age 4d\n- kindnet: 3 rule(s); age 4d\n- kubeadm:get-nodes: 1 rule(s); age 4d\n- local-path-provisioner-role: 4 rule(s); age 4d\n- monitoring-grafana-clusterrole: 1 rule(s); age 4d\n- monitoring-kube-prometheus-operator: 14 rule(s); age 4d\n- monitoring-kube-prometheus-prometheus: 4 rule(s); age 4d\n- monitoring-kube-state-metrics: 28 rule(s); age 4d\n- scaler-controller-metrics-auth-role: 2 rule(s); age 4d\n- scaler-controller-metrics-reader: 1 rule(s); age 4d\n- scaler-controller-scalingpolicy-admin-role: 2 rule(s); age 4d\n- scaler-controller-scalingpolicy-editor-role: 2 rule(s); age 4d\n- scaler-controller-scalingpolicy-viewer-role: 2 rule(s); age 4d\n- system:aggregate-to-admin: 2 rule(s); age 4d\n- system:aggregate-to-edit: 15 rule(s); age 4d\n- system:aggregate-to-view: 12 rule(s); age 4d\n- system:auth-delegator: 2 rule(s); age 4d\n- system:basic-user: 2 rule(s); age 4d\n- system:certificates.k8s.io:certificatesigningrequests:nodeclient: 1 rule(s); age 4d\n- system:certificates.k8s.io:certificatesigningrequests:selfnodeclient: 1 rule(s); age 4d\n- system:certificates.k8s.io:kube-apiserver-client-approver: 1 rule(s); age 4d\n- system:certificates.k8s.io:kube-apiserver-client-kubelet-approver: 1 rule(s); age 4d\n- system:certificates.k8s.io:kubelet-serving-approver: 1 rule(s); age 4d\n- system:certificates.k8s.io:legacy-unknown-approver: 1 rule(s); age 4d\n- system:cluster-trust-bundle-discovery: 1 rule(s); age 4d\n- system:controller:attachdetach-controller: 8 rule(s); age 4d\n- system:controller:certificate-controller: 6 rule(s); age 4d\n- system:controller:clusterrole-aggregation-controller: 1 rule(s); age 4d\n- system:controller:cronjob-controller: 6 rule(s); age 4d\n- system:controller:daemon-set-controller: 8 rule(s); age 4d\n- system:controller:deployment-controller: 6 rule(s); age 4d\n- system:controller:device-taint-eviction-controller: 8 rule(s); age 4d\n- system:controller:disruption-controller: 9 rule(s); age 4d\n- system:controller:endpoint-controller: 4 rule(s); age 4d\n- system:controller:endpointslice-controller: 4 rule(s); age 4d\n- system:controller:endpointslicemirroring-controller: 5 rule(s); age 4d\n- system:controller:ephemeral-volume-controller: 4 rule(s); age 4d\n- system:controller:expand-controller: 4 rule(s); age 4d\n- system:controller:generic-garbage-collector: 2 rule(s); age 4d\n- system:controller:horizontal-pod-autoscaler: 8 rule(s); age 4d\n- system:controller:job-controller: 5 rule(s); age 4d\n- system:controller:kube-apiserver-serving-clustertrustbundle-publisher: 3 rule(s); age 4d\n- system:controller:legacy-service-account-token-cleaner: 2 rule(s); age 4d\n- system:controller:namespace-controller: 3 rule(s); age 4d\n- system:controller:node-controller: 6 rule(s); age 4d\n- system:controller:persistent-volume-binder: 9 rule(s); age 4d\n- system:controller:pod-garbage-collector: 3 rule(s); age 4d\n- system:controller:podcertificaterequestcleaner: 1 rule(s); age 4d\n- system:controller:pv-protection-controller: 2 rule(s); age 4d\n- system:controller:pvc-protection-controller: 4 rule(s); age 4d\n- system:controller:replicaset-controller: 5 rule(s); age 4d\n- system:controller:replication-controller: 5 rule(s); age 4d\n- system:controller:resource-claim-controller: 7 rule(s); age 4d\n- system:controller:resourcequota-controller: 3 rule(s); age 4d\n- system:controller:root-ca-cert-publisher: 2 rule(s); age 4d\n- system:controller:route-controller: 3 rule(s); age 4d\n- system:controller:selinux-warning-controller: 5 rule(s); age 4d\n- system:controller:service-account-controller: 2 rule(s); age 4d\n- system:controller:service-cidrs-controller: 5 rule(s); age 4d\n- system:controller:service-controller: 4 rule(s); age 4d\n- system:controller:statefulset-controller: 10 rule(s); age 4d\n- system:controller:storage-version-migrator-controller: 4 rule(s); age 4d\n- system:controller:ttl-after-finished-controller: 2 rule(s); age 4d\n- system:controller:ttl-controller: 2 rule(s); age 4d\n- system:controller:validatingadmissionpolicy-status-controller: 3 rule(s); age 4d\n- system:controller:volumeattributesclass-protection-controller: 4 rule(s); age 4d\n- system:coredns: 2 rule(s); age 4d\n- system:discovery: 1 rule(s); age 4d\n- system:heapster: 2 rule(s); age 4d\n- system:kube-aggregator: 1 rule(s); age 4d\n- system:kube-controller-manager: 11 rule(s); age 4d\n- system:kube-dns: 1 rule(s); age 4d\n- system:kube-scheduler: 28 rule(s); age 4d\n- system:kubelet-api-admin: 4 rule(s); age 4d\n- system:metrics-server: 2 rule(s); age 4d\n- system:metrics-server-aggregated-reader: 1 rule(s); age 4d\n- system:monitoring: 2 rule(s); age 4d\n- system:node: 27 rule(s); age 4d\n- system:node-bootstrapper: 1 rule(s); age 4d\n- system:node-problem-detector: 3 rule(s); age 4d\n- system:node-proxier: 5 rule(s); age 4d\n- system:persistent-volume-provisioner: 5 rule(s); age 4d\n- system:public-info-viewer: 1 rule(s); age 4d\n- system:service-account-issuer-discovery: 1 rule(s); age 4d\n- system:volume-scheduler: 3 rule(s); age 4d\n- view: 13 rule(s); age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E19",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ClusterRoleBinding",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "ClusterRoleBinding (cluster): 72\n- cluster-admin: ClusterRole cluster-admin -> Group system:masters; age 4d\n- incident-agent-read: ClusterRole incident-agent-read -> ServiceAccount incident-agent/incident-agent; age 4d\n- kindnet: ClusterRole kindnet -> ServiceAccount kube-system/kindnet; age 4d\n- kubeadm:apiserver-kubelet-client: ClusterRole system:kubelet-api-admin -> User kube-apiserver-kubelet-client; age 4d\n- kubeadm:cluster-admins: ClusterRole cluster-admin -> Group kubeadm:cluster-admins; age 4d\n- kubeadm:get-nodes: ClusterRole kubeadm:get-nodes -> Group system:bootstrappers:kubeadm:default-node-token; age 4d\n- kubeadm:kubelet-bootstrap: ClusterRole system:node-bootstrapper -> Group system:bootstrappers:kubeadm:default-node-token; age 4d\n- kubeadm:node-autoapprove-bootstrap: ClusterRole system:certificates.k8s.io:certificatesigningrequests:nodeclient -> Group system:bootstrappers:kubeadm:default-node-token; age 4d\n- kubeadm:node-autoapprove-certificate-rotation: ClusterRole system:certificates.k8s.io:certificatesigningrequests:selfnodeclient -> Group system:nodes; age 4d\n- kubeadm:node-proxier: ClusterRole system:node-proxier -> ServiceAccount kube-system/kube-proxy; age 4d\n- local-path-provisioner-bind: ClusterRole local-path-provisioner-role -> ServiceAccount local-path-storage/local-path-provisioner-service-account; age 4d\n- metrics-server:system:auth-delegator: ClusterRole system:auth-delegator -> ServiceAccount kube-system/metrics-server; age 4d\n- monitoring-grafana-clusterrolebinding: ClusterRole monitoring-grafana-clusterrole -> ServiceAccount monitoring/monitoring-grafana; age 4d\n- monitoring-kube-prometheus-operator: ClusterRole monitoring-kube-prometheus-operator -> ServiceAccount monitoring/monitoring-kube-prometheus-operator; age 4d\n- monitoring-kube-prometheus-prometheus: ClusterRole monitoring-kube-prometheus-prometheus -> ServiceAccount monitoring/monitoring-kube-prometheus-prometheus; age 4d\n- monitoring-kube-state-metrics: ClusterRole monitoring-kube-state-metrics -> ServiceAccount monitoring/monitoring-kube-state-metrics; age 4d\n- scaler-controller-metrics-auth-rolebinding: ClusterRole scaler-controller-metrics-auth-role -> ServiceAccount scaler-controller-system/scaler-controller-controller-manager; age 4d\n- system:basic-user: ClusterRole system:basic-user -> Group system:authenticated; age 4d\n- system:cluster-trust-bundle-discovery: ClusterRole system:cluster-trust-bundle-discovery -> Group system:serviceaccounts; age 4d\n- system:controller:attachdetach-controller: ClusterRole system:controller:attachdetach-controller -> ServiceAccount kube-system/attachdetach-controller; age 4d\n- system:controller:certificate-controller: ClusterRole system:controller:certificate-controller -> ServiceAccount kube-system/certificate-controller; age 4d\n- system:controller:clusterrole-aggregation-controller: ClusterRole system:controller:clusterrole-aggregation-controller -> ServiceAccount kube-system/clusterrole-aggregation-controller; age 4d\n- system:controller:cronjob-controller: ClusterRole system:controller:cronjob-controller -> ServiceAccount kube-system/cronjob-controller; age 4d\n- system:controller:daemon-set-controller: ClusterRole system:controller:daemon-set-controller -> ServiceAccount kube-system/daemon-set-controller; age 4d\n- system:controller:deployment-controller: ClusterRole system:controller:deployment-controller -> ServiceAccount kube-system/deployment-controller; age 4d\n- system:controller:device-taint-eviction-controller: ClusterRole system:controller:device-taint-eviction-controller -> ServiceAccount kube-system/device-taint-eviction-controller; age 4d\n- system:controller:disruption-controller: ClusterRole system:controller:disruption-controller -> ServiceAccount kube-system/disruption-controller; age 4d\n- system:controller:endpoint-controller: ClusterRole system:controller:endpoint-controller -> ServiceAccount kube-system/endpoint-controller; age 4d\n- system:controller:endpointslice-controller: ClusterRole system:controller:endpointslice-controller -> ServiceAccount kube-system/endpointslice-controller; age 4d\n- system:controller:endpointslicemirroring-controller: ClusterRole system:controller:endpointslicemirroring-controller -> ServiceAccount kube-system/endpointslicemirroring-controller; age 4d\n- system:controller:ephemeral-volume-controller: ClusterRole system:controller:ephemeral-volume-controller -> ServiceAccount kube-system/ephemeral-volume-controller; age 4d\n- system:controller:expand-controller: ClusterRole system:controller:expand-controller -> ServiceAccount kube-system/expand-controller; age 4d\n- system:controller:generic-garbage-collector: ClusterRole system:controller:generic-garbage-collector -> ServiceAccount kube-system/generic-garbage-collector; age 4d\n- system:controller:horizontal-pod-autoscaler: ClusterRole system:controller:horizontal-pod-autoscaler -> ServiceAccount kube-system/horizontal-pod-autoscaler; age 4d\n- system:controller:job-controller: ClusterRole system:controller:job-controller -> ServiceAccount kube-system/job-controller; age 4d\n- system:controller:kube-apiserver-serving-clustertrustbundle-publisher: ClusterRole system:controller:kube-apiserver-serving-clustertrustbundle-publisher -> ServiceAccount kube-system/kube-apiserver-serving-clustertrustbundle-publisher; age 4d\n- system:controller:legacy-service-account-token-cleaner: ClusterRole system:controller:legacy-service-account-token-cleaner -> ServiceAccount kube-system/legacy-service-account-token-cleaner; age 4d\n- system:controller:namespace-controller: ClusterRole system:controller:namespace-controller -> ServiceAccount kube-system/namespace-controller; age 4d\n- system:controller:node-controller: ClusterRole system:controller:node-controller -> ServiceAccount kube-system/node-controller; age 4d\n- system:controller:persistent-volume-binder: ClusterRole system:controller:persistent-volume-binder -> ServiceAccount kube-system/persistent-volume-binder; age 4d\n- system:controller:pod-garbage-collector: ClusterRole system:controller:pod-garbage-collector -> ServiceAccount kube-system/pod-garbage-collector; age 4d\n- system:controller:podcertificaterequestcleaner: ClusterRole system:controller:podcertificaterequestcleaner -> ServiceAccount kube-system/podcertificaterequestcleaner; age 4d\n- system:controller:pv-protection-controller: ClusterRole system:controller:pv-protection-controller -> ServiceAccount kube-system/pv-protection-controller; age 4d\n- system:controller:pvc-protection-controller: ClusterRole system:controller:pvc-protection-controller -> ServiceAccount kube-system/pvc-protection-controller; age 4d\n- system:controller:replicaset-controller: ClusterRole system:controller:replicaset-controller -> ServiceAccount kube-system/replicaset-controller; age 4d\n- system:controller:replication-controller: ClusterRole system:controller:replication-controller -> ServiceAccount kube-system/replication-controller; age 4d\n- system:controller:resource-claim-controller: ClusterRole system:controller:resource-claim-controller -> ServiceAccount kube-system/resource-claim-controller; age 4d\n- system:controller:resourcequota-controller: ClusterRole system:controller:resourcequota-controller -> ServiceAccount kube-system/resourcequota-controller; age 4d\n- system:controller:root-ca-cert-publisher: ClusterRole system:controller:root-ca-cert-publisher -> ServiceAccount kube-system/root-ca-cert-publisher; age 4d\n- system:controller:route-controller: ClusterRole system:controller:route-controller -> ServiceAccount kube-system/route-controller; age 4d\n- system:controller:selinux-warning-controller: ClusterRole system:controller:selinux-warning-controller -> ServiceAccount kube-system/selinux-warning-controller; age 4d\n- system:controller:service-account-controller: ClusterRole system:controller:service-account-controller -> ServiceAccount kube-system/service-account-controller; age 4d\n- s\n[... 2629 more characters omitted ...]",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E20",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Role",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Role in inference: 1\n- scaler-controller-manager-role: 4 rule(s); age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E21",
+            "tool": "list_resources",
+            "args": {
+              "kind": "RoleBinding",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "RoleBinding in inference: 1\n- scaler-controller-manager-rolebinding: Role scaler-controller-manager-role -> ServiceAccount scaler-controller-system/scaler-controller-controller-manager; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E22",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Role",
+              "name": "scaler-controller-manager-role",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Role\nmetadata:\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  name: scaler-controller-manager-role\n  namespace: inference\nrules:\n- apiGroups:\n  - apps\n  resources:\n  - deployments\n  verbs:\n  - get\n  - list\n  - watch\n  - patch\n  - update\n- apiGroups:\n  - autoscaling.example.com\n  resources:\n  - scalingpolicies\n  verbs:\n  - create\n  - delete\n  - get\n  - list\n  - patch\n  - update\n  - watch\n- apiGroups:\n  - autoscaling.example.com\n  resources:\n  - scalingpolicies/finalizers\n  verbs:\n  - update\n- apiGroups:\n  - autoscaling.example.com\n  resources:\n  - scalingpolicies/status\n  verbs:\n  - get\n  - patch\n  - update\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E23",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ClusterRole",
+              "name": "scaler-controller-scalingpolicy-admin-role",
+              "namespace": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ClusterRole\nmetadata:\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n  name: scaler-controller-scalingpolicy-admin-role\nrules:\n- apiGroups:\n  - autoscaling.example.com\n  resources:\n  - scalingpolicies\n  verbs:\n  - '*'\n- apiGroups:\n  - autoscaling.example.com\n  resources:\n  - scalingpolicies/status\n  verbs:\n  - get\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E16",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E17",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E18",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E19",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E20",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E21",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E22",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E23",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 6.09,
+            "usage": {
+              "input_tokens": 4283,
+              "output_tokens": 92
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 6.582,
+            "usage": {
+              "input_tokens": 4798,
+              "output_tokens": 63
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 11.23,
+            "usage": {
+              "input_tokens": 6247,
+              "output_tokens": 68
+            },
+            "text": "",
+            "tool_calls": [
+              "prometheus_query",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 7.954,
+            "usage": {
+              "input_tokens": 6431,
+              "output_tokens": 26
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 3.958,
+            "usage": {
+              "input_tokens": 6555,
+              "output_tokens": 136
+            },
+            "text": "",
+            "tool_calls": [
+              "get_pod_logs",
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 5,
+            "latency_s": 8.852,
+            "usage": {
+              "input_tokens": 19789,
+              "output_tokens": 88
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 6,
+            "latency_s": 4.667,
+            "usage": {
+              "input_tokens": 24217,
+              "output_tokens": 70
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 7,
+            "latency_s": 4.877,
+            "usage": {
+              "input_tokens": 24789,
+              "output_tokens": 309
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The model-server deployment in namespace inference has 0 ready replicas because the custom ScalingPolicy (model-server-scaler) has minReplicas set to 0. When incoming synthetic requests or queue depth metrics (such as sum(llamacpp:requests_deferred{service=\\\"model-server\\\"})) fail to return data or indicate no active requests, the scaler-controller scales the deployment down to 0 replicas. Consequently, the Service model-server has no endpoints, causing 100% of synthetic requests to fail.",
+          "hypotheses": [
+            {
+              "cause": "ScalingPolicy inference/model-server-scaler has minReplicas set to 0, which scaled deployment inference/model-server to 0 replicas when there were no requests or when queue depth metric sum(llamacpp:requests_deferred{service=\\\"model-server\\\"}) returned no data.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E5",
+                "E7",
+                "E10",
+                "E18"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 28.17,
+        "usage": {
+          "input_tokens": 27592,
+          "output_tokens": 704
+        },
+        "cost_usd": 0.0100376,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 19%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 0, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/0; age 4d\n- sentiment-api: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "StatefulSet",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "StatefulSet in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 1\n- sentiment-api-86968c9cf7-rfx97: Running, ready 1/1, restarts 0; age 34m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ScalingPolicy",
+              "name": "model-server-scaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ScalingPolicy\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:02:41Z'\n  generation: 19\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: model-server-scaler\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:14:37Z'\n    message: target deployment \"model-server\" at 0 replicas (desired 0)\n    reason: ReconcileSuccess\n    status: 'True'\n    type: Available\nspec:\n  maxReplicas: 2\n  minReplicas: 0\n  queueDepthThreshold: 2\n  targetDeployment: model-server\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "scaler_controller_recommendations{namespace=\"inference\"}",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Job",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Job in scaler-controller-system: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in scaler-controller-system: 1\n- scaler-controller-controller-manager: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in scaler-controller-system: 1\n- scaler-controller-controller-manager-c46fdd49d-prx4l: Running, ready 1/1, restarts 4, last exit Error; age 19m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "Deployment scaler-controller-system/scaler-controller not found",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E16",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-77894d8b88-6z8vj",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "pod scaler-controller-system/scaler-controller-77894d8b88-6z8vj not found",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E17",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '16'\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  generation: 16\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n  name: scaler-controller-controller-manager\n  namespace: scaler-controller-system\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:02:29+00:00'\n    lastUpdateTime: '2026-12-30T05:47:09+00:00'\n    message: ReplicaSet \"scaler-controller-controller-manager-c46fdd49d\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T05:58:13+00:00'\n    lastUpdateTime: '2026-12-30T05:58:13+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 16\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: scaler-controller\n      control-plane: controller-manager\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/default-container: manager\n        kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n      labels:\n        app.kubernetes.io/name: scaler-controller\n        control-plane: controller-manager\n    spec:\n      containers:\n      - args:\n        - --metrics-bind-address=:8443\n        - --leader-elect\n        - --health-probe-bind-address=:8081\n        command:\n        - /manager\n        image: scaler-controller:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /healthz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 15\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 1\n        name: manager\n        ports:\n        - containerPort: 8081\n          name: health\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /readyz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 500m\n            memory: 128Mi\n          requests:\n            cpu: 10m\n            memory: 64Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      serviceAccount: scaler-controller-controller-manager\n      serviceAccountName: scaler-controller-controller-manager\n      terminationGracePeriodSeconds: 10\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E18",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-c46fdd49d-prx4l",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-c46fdd49d-prx4l, last 144 line(s):\n[... 10630 earlier characters omitted ...]\n/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:06.922903550Z 2026-12-30T06:05:06Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"f4ea0cd7-dbd3-48a6-a507-a20ef451e96c\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:06.923220883Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:06.923228425Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:06.923238800Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:06.923242592Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:06.923441758Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:06.923447092Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:06.923451717Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:06.923455217Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:06.923458758Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:06.923460300Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:21.940067584Z 2026-12-30T06:05:21Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"bca8239d-6adc-4eaa-8220-27e5c2c48087\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:21.940252918Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:21.940257543Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:21.940265876Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:21.940271959Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:21.940273376Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:21.940274668Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:21.940283043Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:21.940288793Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:21.940290084Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:21.940291418Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:36.949372633Z 2026-12-30T06:05:36Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"60ad01a3-a474-4b9f-ae68-c84a2e6d0e2f\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:36.949512300Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:36.949517258Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:36.949519592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:36.949521550Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:36.949523425Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:36.949524967Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:36.949526633Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:36.949528133Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:36.949529592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:36.949621842Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:51.973991418Z 2026-12-30T06:05:51Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"6d60c08e-93bd-4083-ad0b-91e315db10ba\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:51.974147709Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:51.974163584Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:51.974172209Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:51.974176376Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:51.974177251Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:51.974178126Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:51.974178959Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:51.974179751Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:51.974180584Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:51.974181459Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:06.990560050Z 2026-12-30T06:06:06Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"3b76c456-3417-45d2-a966-4fc818c11f42\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:06.990799717Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:06.990805425Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:06.990807800Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:06.990809258Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:06.990810592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:06.990811967Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:06.990814175Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:06.990815508Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:06.990817967Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:06.990819217Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:22.026412834Z 2026-12-30T06:06:22Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"c94284ac-ce2f-45dd-bc64-f858402ae3ac\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:22.026620918Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:22.026624793Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:22.026628959Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:22.026632959Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:22.026639209Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:22.026643043Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:22.026643876Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:22.026644709Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:22.026645584Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:22.026646459Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:37.062305967Z 2026-12-30T06:06:37Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"07c54459-34ae-4455-905b-c84eda453576\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:37.062664467Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:37.062671133Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:37.062672633Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:37.062673592Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:37.062674383Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:37.062675800Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:37.062679842Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:37.062683133Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:37.062683883Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:37.062684633Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E19",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "http_requests_total{service=\"model-server\"}",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E20",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "rate(http_requests_total{service=\"model-server\"}[5m])",
+              "lookback": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E16",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E17",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E18",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E19",
+            "problems": null
+          },
+          {
+            "tool": "prometheus_query",
+            "valid": true,
+            "evidence_id": "E20",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 8.509,
+            "usage": {
+              "input_tokens": 4283,
+              "output_tokens": 127
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "describe_resource",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 5.364,
+            "usage": {
+              "input_tokens": 4953,
+              "output_tokens": 175
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "describe_resource",
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 8.204,
+            "usage": {
+              "input_tokens": 5483,
+              "output_tokens": 162
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "get_pod_logs",
+              "prometheus_query",
+              "prometheus_query"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 5.801,
+            "usage": {
+              "input_tokens": 12873,
+              "output_tokens": 240
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Service inference/model-server has no endpoints because its target Deployment model-server has 0 replicas. The Deployment is controlled by a custom ScalingPolicy inference/model-server-scaler with minReplicas set to 0. The ScalingPolicy relies on a Prometheus queue depth metric ('llamacpp:requests_deferred') to scale up from zero, but since there are no running pods, the metric is absent ('no data returned'), causing the scaler controller to constantly fail to read the metric and keep the deployment at 0 replicas, leaving the service completely unavailable.",
+          "hypotheses": [
+            {
+              "cause": "ScalingPolicy inference/model-server-scaler specifies minReplicas: 0 and uses queueDepthThreshold based on the metric 'llamacpp:requests_deferred' which returns no data because the model-server deployment has 0 replicas running, causing the controller to keep the deployment scaled to 0 replicas with no way to scale up on incoming requests.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E5",
+                "E7",
+                "E12",
+                "E17",
+                "E18"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 49.04,
+        "usage": {
+          "input_tokens": 60976,
+          "output_tokens": 624
+        },
+        "cost_usd": 0.0198528,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 14%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 0, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/0; age 4d\n- sentiment-api: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "StatefulSet",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "StatefulSet in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "DaemonSet",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "DaemonSet in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Job",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Job in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "list_resources",
+            "args": {
+              "kind": "CronJob",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "CronJob in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '73'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 101\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T09:17:14+00:00'\n    lastUpdateTime: '2026-12-30T04:45:17+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T04:57:13+00:00'\n    lastUpdateTime: '2026-12-30T04:57:13+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 101\n  terminatingReplicas: 0\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 0\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E13",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in scaler-controller-system: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E14",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in scaler-controller-system: 1\n- scaler-controller-controller-manager: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E15",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in scaler-controller-system: 1\n- scaler-controller-controller-manager-c46fdd49d-prx4l: Running, ready 1/1, restarts 4, last exit Error; age 19m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E16",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "scaler-controller-controller-manager",
+              "namespace": "scaler-controller-system"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '16'\n  creationTimestamp: '2026-12-25T20:02:29+00:00'\n  generation: 16\n  labels:\n    app.kubernetes.io/managed-by: kustomize\n    app.kubernetes.io/name: scaler-controller\n    control-plane: controller-manager\n  name: scaler-controller-controller-manager\n  namespace: scaler-controller-system\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:02:29+00:00'\n    lastUpdateTime: '2026-12-30T05:47:09+00:00'\n    message: ReplicaSet \"scaler-controller-controller-manager-c46fdd49d\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T05:58:13+00:00'\n    lastUpdateTime: '2026-12-30T05:58:13+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  observedGeneration: 16\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 600\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app.kubernetes.io/name: scaler-controller\n      control-plane: controller-manager\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      annotations:\n        kubectl.kubernetes.io/default-container: manager\n        kubectl.kubernetes.io/restartedAt: '2026-12-25T12:14:08-08:00'\n      labels:\n        app.kubernetes.io/name: scaler-controller\n        control-plane: controller-manager\n    spec:\n      containers:\n      - args:\n        - --metrics-bind-address=:8443\n        - --leader-elect\n        - --health-probe-bind-address=:8081\n        command:\n        - /manager\n        image: scaler-controller:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /healthz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 15\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 1\n        name: manager\n        ports:\n        - containerPort: 8081\n          name: health\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 3\n          httpGet:\n            path: /readyz\n            port: 8081\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 10\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: 500m\n            memory: 128Mi\n          requests:\n            cpu: 10m\n            memory: 64Mi\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop:\n            - ALL\n          readOnlyRootFilesystem: true\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext:\n        runAsNonRoot: true\n        seccompProfile:\n          type: RuntimeDefault\n      serviceAccount: scaler-controller-controller-manager\n      serviceAccountName: scaler-controller-controller-manager\n      terminationGracePeriodSeconds: 10\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E17",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "scaler-controller-system",
+              "pod": "scaler-controller-controller-manager-c46fdd49d-prx4l",
+              "container": "manager",
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of scaler-controller-system/scaler-controller-controller-manager-c46fdd49d-prx4l/manager, last 177 line(s):\n[... 15669 earlier characters omitted ...]\nmod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:05:51.973991418Z 2026-12-30T06:05:51Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"6d60c08e-93bd-4083-ad0b-91e315db10ba\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:05:51.974147709Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:05:51.974163584Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:05:51.974172209Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:05:51.974176376Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:05:51.974177251Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:05:51.974178126Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:05:51.974178959Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:05:51.974179751Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:05:51.974180584Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:05:51.974181459Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:06.990560050Z 2026-12-30T06:06:06Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"3b76c456-3417-45d2-a966-4fc818c11f42\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:06.990799717Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:06.990805425Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:06.990807800Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:06.990809258Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:06.990810592Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:06.990811967Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:06.990814175Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:06.990815508Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:06.990817967Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:06.990819217Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:22.026412834Z 2026-12-30T06:06:22Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"c94284ac-ce2f-45dd-bc64-f858402ae3ac\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:22.026620918Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:22.026624793Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:22.026628959Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:22.026632959Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:22.026639209Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:22.026643043Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:22.026643876Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:22.026644709Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:22.026645584Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:22.026646459Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:37.062305967Z 2026-12-30T06:06:37Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"07c54459-34ae-4455-905b-c84eda453576\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:37.062664467Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:37.062671133Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:37.062672633Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:37.062673592Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:37.062674383Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:37.062675800Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:37.062679842Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:37.062683133Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:37.062683883Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:37.062684633Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:06:52.071782876Z 2026-12-30T06:06:52Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"77dc79c4-8233-4f09-9025-8fba59cd0c1a\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:06:52.071895209Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:06:52.071904709Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:06:52.071912876Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:06:52.071998418Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:06:52.072000918Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:06:52.072001918Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:06:52.072003084Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:06:52.072004001Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:06:52.072004918Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:06:52.072005834Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:07:07.086488550Z 2026-12-30T06:07:07Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"71c0fa5a-52e2-4252-b4ef-c773be64ba99\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:07:07.086642717Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:07:07.086649050Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:07:07.086662258Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:07:07.086701592Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:07:07.086705175Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:07:07.086706175Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:07:07.086707092Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:07:07.086708008Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:07:07.086709175Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:07:07.086710133Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312\n2026-12-30T06:07:22.115469126Z 2026-12-30T06:07:22Z\tERROR\tfailed to read queue depth metric\t{\"controller\": \"scalingpolicy\", \"controllerGroup\": \"autoscaling.example.com\", \"controllerKind\": \"ScalingPolicy\", \"ScalingPolicy\": {\"name\":\"model-server-scaler\",\"namespace\":\"inference\"}, \"namespace\": \"inference\", \"name\": \"model-server-scaler\", \"reconcileID\": \"22276cc9-9046-467d-967f-b6888c97547e\", \"error\": \"no data returned for query \\\"sum(llamacpp:requests_deferred{service=\\\\\\\"model-server\\\\\\\"})\\\"\"}\n2026-12-30T06:07:22.115593668Z scaler-controller/internal/controller.(*ScalingPolicyReconciler).Reconcile\n2026-12-30T06:07:22.115597418Z \t/workspace/internal/controller/scalingpolicy_controller.go:116\n2026-12-30T06:07:22.115601334Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\n2026-12-30T06:07:22.115604251Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:221\n2026-12-30T06:07:22.115604876Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).reconcileHandler\n2026-12-30T06:07:22.115605459Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:478\n2026-12-30T06:07:22.115606043Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).processNextWorkItem\n2026-12-30T06:07:22.115606584Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:437\n2026-12-30T06:07:22.115692001Z sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Start.func1.1\n2026-12-30T06:07:22.115693834Z \t/go/pkg/mod/sigs.k8s.io/controller-runtime@v0.24.1/pkg/internal/controller/controller.go:312",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E18",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "ScalingPolicy",
+              "name": "model-server-scaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: ScalingPolicy\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:02:41Z'\n  generation: 19\n  labels:\n    app.kubernetes.io/managed-by: Helm\n  name: model-server-scaler\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-25T20:14:37Z'\n    message: target deployment \"model-server\" at 0 replicas (desired 0)\n    reason: ReconcileSuccess\n    status: 'True'\n    type: Available\nspec:\n  maxReplicas: 2\n  minReplicas: 0\n  queueDepthThreshold: 2\n  targetDeployment: model-server\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E13",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E14",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E15",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E16",
+            "problems": null
+          },
+          {
+            "tool": "get_pod_logs",
+            "valid": true,
+            "evidence_id": "E17",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E18",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 6.477,
+            "usage": {
+              "input_tokens": 4283,
+              "output_tokens": 114
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 6.544,
+            "usage": {
+              "input_tokens": 4664,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 5.434,
+            "usage": {
+              "input_tokens": 5808,
+              "output_tokens": 27
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 7.564,
+            "usage": {
+              "input_tokens": 5887,
+              "output_tokens": 52
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 4,
+            "latency_s": 6.74,
+            "usage": {
+              "input_tokens": 6109,
+              "output_tokens": 38
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 5,
+            "latency_s": 5.294,
+            "usage": {
+              "input_tokens": 7267,
+              "output_tokens": 66
+            },
+            "text": "",
+            "tool_calls": [
+              "get_pod_logs"
+            ]
+          },
+          {
+            "index": 6,
+            "latency_s": 6.826,
+            "usage": {
+              "input_tokens": 13326,
+              "output_tokens": 33
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 7,
+            "latency_s": 3.859,
+            "usage": {
+              "input_tokens": 13632,
+              "output_tokens": 264
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-30T06:09:13.477703+00:00"
+}

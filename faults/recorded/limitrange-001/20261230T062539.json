@@ -1,0 +1,934 @@
+{
+  "fault_id": "limitrange-001",
+  "started_at": "2026-12-30T06:25:39.981402+00:00",
+  "injected_at": "2026-12-30T06:25:40.274646+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "model-server",
+      "severity": "critical",
+      "target": "model-server"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+      "summary": "Requests to model-server are failing"
+    },
+    "startsAt": "2026-12-30T06:27:02.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "75ad5b3b7cc54e12"
+  },
+  "seconds_to_alert": 146,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2.1",
+    "fingerprint": "cd3111caa089",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The Service inference/model-server had no endpoints and synthetic requests failed because the Deployment inference/model-server failed to create new pods. The ReplicaSet creation events and Deployment ReplicaFailure status showed that pod creation was forbidden due to the LimitRange inference/inference-limits, which enforces a maximum container memory limit of 512Mi, whereas the model-server container requested a memory limit of 1536Mi.",
+          "hypotheses": [
+            {
+              "cause": "LimitRange inference/inference-limits sets a maximum memory limit of 512Mi per Container, while Deployment inference/model-server specifies a container memory limit of 1536Mi, causing pod creation to be forbidden and preventing the model-server pods from starting.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E7",
+                "E11"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 13.14,
+        "usage": {
+          "input_tokens": 25418,
+          "output_tokens": 343
+        },
+        "cost_usd": 0.0084829,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 10 event(s)\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-6xh62\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-nmjgb\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-pb5hk\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-j9t5k\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-fs5qj\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-n6bhz\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-vzf5d\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-ppbj5\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-hgm8z\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:26:50Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7 (x52): (combined from similar events): Error creating: pods \"model-server-57b77fcbd7-hbr6b\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 20%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '75'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 104\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T09:17:14+00:00'\n    lastUpdateTime: '2026-12-30T06:12:10+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T06:25:45+00:00'\n    lastUpdateTime: '2026-12-30T06:25:45+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-30T06:25:45+00:00'\n    lastUpdateTime: '2026-12-30T06:25:45+00:00'\n    message: 'pods \"model-server-57b77fcbd7-6xh62\" is forbidden: maximum memory usage per Container is 512Mi, but limit is\n      1536Mi'\n    reason: FailedCreate\n    status: 'True'\n    type: ReplicaFailure\n  observedGeneration: 104\n  terminatingReplicas: 0\n  unavailableReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "LimitRange",
+              "name": "model-server-limits",
+              "namespace": "inference"
+            },
+            "ok": false,
+            "truncated": false,
+            "error_kind": "PERMANENT",
+            "content": "LimitRange inference/model-server-limits not found",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ResourceQuota",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ResourceQuota in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "list_resources",
+            "args": {
+              "kind": "LimitRange",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "LimitRange in inference: 1\n- inference-limits: Container: default memory=512Mi, defaultRequest memory=512Mi, max memory=512Mi; age 2m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "LimitRange",
+              "name": "inference-limits",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: LimitRange\nmetadata:\n  creationTimestamp: '2026-12-30T06:25:40+00:00'\n  labels:\n    faults.agent-eval/id: limitrange-001\n  name: inference-limits\n  namespace: inference\nspec:\n  limits:\n  - default:\n      memory: 512Mi\n    defaultRequest:\n      memory: 512Mi\n    max:\n      memory: 512Mi\n    type: Container\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.89,
+            "usage": {
+              "input_tokens": 5176,
+              "output_tokens": 64
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 0.652,
+            "usage": {
+              "input_tokens": 6559,
+              "output_tokens": 46
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 0.956,
+            "usage": {
+              "input_tokens": 6738,
+              "output_tokens": 31
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 3,
+            "latency_s": 1.051,
+            "usage": {
+              "input_tokens": 6945,
+              "output_tokens": 202
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "Synthetic requests to Service inference/model-server failed because there are no running pods for the model-server deployment. The deployment cannot create new pods because the container's memory limit (1536Mi) exceeds the maximum memory limit (512Mi) enforced by the LimitRange 'inference-limits' in the inference namespace.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/model-server requests a container memory limit of 1536Mi, which violates the LimitRange inference/inference-limits setting max memory: 512Mi, preventing any pods from being created.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 13.93,
+        "usage": {
+          "input_tokens": 17624,
+          "output_tokens": 304
+        },
+        "cost_usd": 0.0060472,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 10 event(s)\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-6xh62\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-nmjgb\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-pb5hk\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-j9t5k\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-fs5qj\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-n6bhz\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-vzf5d\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-ppbj5\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-hgm8z\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:28:12Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7 (x53): (combined from similar events): Error creating: pods \"model-server-57b77fcbd7-hmfd7\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 20%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/1; PROBLEM Available=False(MinimumReplicasUnavailable), ReplicaFailure=True(FailedCreate); age 4d\n- sentiment-api: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "LimitRange",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "LimitRange in inference: 1\n- inference-limits: Container: default memory=512Mi, defaultRequest memory=512Mi, max memory=512Mi; age 2m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ResourceQuota",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ResourceQuota in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '75'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 104\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T09:17:14+00:00'\n    lastUpdateTime: '2026-12-30T06:12:10+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T06:25:45+00:00'\n    lastUpdateTime: '2026-12-30T06:25:45+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-30T06:25:45+00:00'\n    lastUpdateTime: '2026-12-30T06:25:45+00:00'\n    message: 'pods \"model-server-57b77fcbd7-6xh62\" is forbidden: maximum memory usage per Container is 512Mi, but limit is\n      1536Mi'\n    reason: FailedCreate\n    status: 'True'\n    type: ReplicaFailure\n  observedGeneration: 104\n  terminatingReplicas: 0\n  unavailableReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "LimitRange",
+              "name": "inference-limits",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: LimitRange\nmetadata:\n  creationTimestamp: '2026-12-30T06:25:40+00:00'\n  labels:\n    faults.agent-eval/id: limitrange-001\n  name: inference-limits\n  namespace: inference\nspec:\n  limits:\n  - default:\n      memory: 512Mi\n    defaultRequest:\n      memory: 512Mi\n    max:\n      memory: 512Mi\n    type: Container\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 2.047,
+            "usage": {
+              "input_tokens": 5175,
+              "output_tokens": 68
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.006,
+            "usage": {
+              "input_tokens": 5474,
+              "output_tokens": 61
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 2.96,
+            "usage": {
+              "input_tokens": 6975,
+              "output_tokens": 175
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "model-server",
+            "severity": "critical",
+            "target": "model-server"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/model-server failed over the last 2 minutes.",
+            "summary": "Requests to model-server are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The PatientServiceFailing alert for service inference/model-server fired because there are no running pods for the model-server deployment. The deployment's pods cannot be created because the LimitRange `inference-limits` in the `inference` namespace enforces a maximum memory usage per container of 512Mi, whereas the `model-server` deployment's container specifies a memory limit of 1536Mi (and request of 768Mi). As a result, Kubernetes rejects pod creation with a forbidden error, leaving the service with 0 endpoints and failing synthetic requests.",
+          "hypotheses": [
+            {
+              "cause": "LimitRange inference/inference-limits sets a maximum container memory limit of 512Mi in the inference namespace, but Deployment inference/model-server requests a container memory limit of 1536Mi, causing pod creation to fail with a forbidden error.",
+              "confidence": 1.0,
+              "evidence": [
+                "E2",
+                "E8",
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 11.78,
+        "usage": {
+          "input_tokens": 17624,
+          "output_tokens": 368
+        },
+        "cost_usd": 0.0062071999999999995,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/model-server",
+          "notes": [
+            "no pods found for Service inference/model-server: no logs or pod metrics"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.184.70\n  clusterIPs:\n  - 10.96.184.70\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: model-server\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready: []\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: 10 event(s)\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-6xh62\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-nmjgb\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-pb5hk\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-j9t5k\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-fs5qj\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-n6bhz\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-vzf5d\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-ppbj5\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:25:45Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7: Error creating: pods \"model-server-57b77fcbd7-hgm8z\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi\n2026-12-30T06:28:12Z Warning FailedCreate ReplicaSet/model-server-57b77fcbd7 (x53): (combined from similar events): Error creating: pods \"model-server-57b77fcbd7-hmfd7\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1536Mi",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 18%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Deployment",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment in inference: 2\n- model-server: ready 0/1; PROBLEM Available=False(MinimumReplicasUnavailable), ReplicaFailure=True(FailedCreate); age 4d\n- sentiment-api: ready 1/1; age 4d",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "LimitRange",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "LimitRange in inference: 1\n- inference-limits: Container: default memory=512Mi, defaultRequest memory=512Mi, max memory=512Mi; age 2m",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ResourceQuota",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ResourceQuota in inference: none",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "model-server",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '75'\n    meta.helm.sh/release-name: model-server\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:20+00:00'\n  generation: 104\n  labels:\n    app: model-server\n    app.kubernetes.io/managed-by: Helm\n  name: model-server\n  namespace: inference\nstatus:\n  conditions:\n  - lastTransitionTime: '2026-12-28T09:17:14+00:00'\n    lastUpdateTime: '2026-12-30T06:12:10+00:00'\n    message: ReplicaSet \"model-server-57b77fcbd7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  - lastTransitionTime: '2026-12-30T06:25:45+00:00'\n    lastUpdateTime: '2026-12-30T06:25:45+00:00'\n    message: Deployment does not have minimum availability.\n    reason: MinimumReplicasUnavailable\n    status: 'False'\n    type: Available\n  - lastTransitionTime: '2026-12-30T06:25:45+00:00'\n    lastUpdateTime: '2026-12-30T06:25:45+00:00'\n    message: 'pods \"model-server-57b77fcbd7-6xh62\" is forbidden: maximum memory usage per Container is 512Mi, but limit is\n      1536Mi'\n    reason: FailedCreate\n    status: 'True'\n    type: ReplicaFailure\n  observedGeneration: 104\n  terminatingReplicas: 0\n  unavailableReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: model-server\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: model-server\n    spec:\n      containers:\n      - args:\n        - --model\n        - /models/qwen2.5-0.5b-instruct-q4_k_m.gguf\n        - --alias\n        - qwen2.5-0.5b-instruct\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        - --metrics\n        - --ctx-size\n        - '4096'\n        - --parallel\n        - '2'\n        - --threads\n        - '2'\n        image: ghcr.io/ggml-org/llama.cpp:server@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 30\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: llama-server\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 12\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 5\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '2'\n            memory: 1536Mi\n          requests:\n            cpu: 500m\n            memory: 768Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n        volumeMounts:\n        - mountPath: /models\n          name: models\n          readOnly: true\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n      volumes:\n      - hostPath:\n          path: /models\n          type: Directory\n        name: models\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "LimitRange",
+              "name": "inference-limits",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: LimitRange\nmetadata:\n  creationTimestamp: '2026-12-30T06:25:40+00:00'\n  labels:\n    faults.agent-eval/id: limitrange-001\n  name: inference-limits\n  namespace: inference\nspec:\n  limits:\n  - default:\n      memory: 512Mi\n    defaultRequest:\n      memory: 512Mi\n    max:\n      memory: 512Mi\n    type: Container\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E7",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E9",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.985,
+            "usage": {
+              "input_tokens": 5175,
+              "output_tokens": 68
+            },
+            "text": "",
+            "tool_calls": [
+              "list_resources",
+              "list_resources",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.181,
+            "usage": {
+              "input_tokens": 5474,
+              "output_tokens": 61
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 2,
+            "latency_s": 2.722,
+            "usage": {
+              "input_tokens": 6975,
+              "output_tokens": 239
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-30T06:29:59.760082+00:00"
+}

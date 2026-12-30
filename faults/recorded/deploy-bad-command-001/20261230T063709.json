@@ -1,0 +1,724 @@
+{
+  "fault_id": "deploy-bad-command-001",
+  "started_at": "2026-12-30T06:37:09.885613+00:00",
+  "injected_at": "2026-12-30T06:37:20.580217+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "KubePodCrashLooping",
+      "container": "sentiment-api",
+      "endpoint": "http",
+      "instance": "10.244.1.4:8080",
+      "job": "kube-state-metrics",
+      "namespace": "inference",
+      "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+      "reason": "CrashLoopBackOff",
+      "service": "monitoring-kube-state-metrics",
+      "severity": "warning",
+      "uid": "edc8e410-79d8-4e13-a589-1623e78ae818"
+    },
+    "annotations": {
+      "description": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2 (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+      "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+      "summary": "Pod is crash looping."
+    },
+    "startsAt": "2026-12-30T06:38:36.037496Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "84064845def5c2fa"
+  },
+  "seconds_to_alert": 141,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2.1",
+    "fingerprint": "cd3111caa089",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "edc8e410-79d8-4e13-a589-1623e78ae818"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2 (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The sentiment-api pod in namespace inference entered a CrashLoopBackOff state due to an invalid command argument introduced in a recent deployment rollout (revision 190). Specifically, the container command specifies `app.main:application`, but `application` does not exist as an attribute within the `app.main` module. As a result, uvicorn fails to load the ASGI application with the error `Attribute \"application\" not found in module \"app.main\"` and the container exits with exit code 1 repeatedly.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api has an incorrect command setting for the container sentiment-api: `app.main:application` is specified, but the attribute `application` is not found in module `app.main`, causing uvicorn to fail to load the ASGI app and exit with code 1.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E7",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 5.44,
+        "usage": {
+          "input_tokens": 16024,
+          "output_tokens": 261
+        },
+        "cost_usd": 0.0054597,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-6bf4bd4dcc-fxss2",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-30T06:37:20+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 6bf4bd4dcc\n  name: sentiment-api-6bf4bd4dcc-fxss2\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-6bf4bd4dcc\n    uid: 98cca9a4-e2de-4f5d-a37d-956e641eef43\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:37:21+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://8d44903f8cd5adac94a85ada87b6b60435d46c3c8bd927ee5a2f08bdd0a0fb35\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState:\n      terminated:\n        containerID: containerd://8d44903f8cd5adac94a85ada87b6b60435d46c3c8bd927ee5a2f08bdd0a0fb35\n        exitCode: 1\n        finishedAt: '2026-12-30T06:39:08+00:00'\n        reason: Error\n        startedAt: '2026-12-30T06:39:04+00:00'\n    name: sentiment-api\n    ready: false\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 4\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=sentiment-api pod=sentiment-api-6bf4bd4dcc-fxss2_inference(edc8e410-79d8-4e13-a589-1623e78ae818)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-wbwlf\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.125\n  podIPs:\n  - ip: 10.244.1.125\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-30T06:37:20+00:00'\nspec:\n  containers:\n  - command:\n    - uvicorn\n    - app.main:application\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    - name: UVICORN_TIMEOUT_KEEP_ALIVE\n      value: '10'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-wbwlf\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-wbwlf\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-6bf4bd4dcc-fxss2",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-6bf4bd4dcc-fxss2, last 1h: 5 event(s)\n2026-12-30T06:37:20Z Normal Scheduled Pod/sentiment-api-6bf4bd4dcc-fxss2: Successfully assigned inference/sentiment-api-6bf4bd4dcc-fxss2 to agent-dev-worker\n2026-12-30T06:39:04Z Normal Pulled Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-30T06:39:04Z Normal Created Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container created\n2026-12-30T06:39:04Z Normal Started Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container started\n2026-12-30T06:39:21Z Warning BackOff Pod/sentiment-api-6bf4bd4dcc-fxss2 (x7): Back-off restarting failed container sentiment-api in pod sentiment-api-6bf4bd4dcc-fxss2_inference(edc8e410-79d8-4e13-a589-1623e78ae818)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bf4bd4dcc-fxss2, last 4 line(s):\n2026-12-30T06:39:07.723523633Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 9736.34it/s]\n2026-12-30T06:39:07.775462050Z ERROR:    Error loading ASGI app. Attribute \"application\" not found in module \"app.main\".",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bf4bd4dcc-fxss2 (previous instance), last 4 line(s):\n2026-12-30T06:39:07.723523633Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 9736.34it/s]\n2026-12-30T06:39:07.775462050Z ERROR:    Error loading ASGI app. Attribute \"application\" not found in module \"app.main\".",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6bf4bd4dcc-fxss2\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6bf4bd4dcc-fxss2\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 190, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-30T06:37:20Z (2m ago): ReplicaSetUpdated\n  revision 190 (current): created 2026-12-30T06:37:20Z (2m ago), replicaset sentiment-api-6bf4bd4dcc, pods ready 0/1\n    changes since revision 189:\n      + spec.containers[sentiment-api].command: [\"uvicorn\",\"app.main:application\",\"--host\",\"0.0.0.0\",\"--port\",\"8000\"]\n      + spec.containers[sentiment-api].env[UVICORN_TIMEOUT_KEEP_ALIVE].value: 10\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '190'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 343\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:19:31+00:00'\n    lastUpdateTime: '2026-12-30T06:19:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-30T04:55:20+00:00'\n    lastUpdateTime: '2026-12-30T06:37:20+00:00'\n    message: ReplicaSet \"sentiment-api-6bf4bd4dcc\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 343\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - command:\n        - uvicorn\n        - app.main:application\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        - name: UVICORN_TIMEOUT_KEEP_ALIVE\n          value: '10'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.81,
+            "usage": {
+              "input_tokens": 7502,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.314,
+            "usage": {
+              "input_tokens": 8522,
+              "output_tokens": 231
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "edc8e410-79d8-4e13-a589-1623e78ae818"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2 (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The sentiment-api pod in the inference namespace is in a CrashLoopBackOff state due to a recent deployment (revision 190) that specified an incorrect command (`[\"uvicorn\", \"app.main:application\", ...]`). The container logs show that the uvicorn server fails with `ERROR: Error loading ASGI app. Attribute \"application\" not found in module \"app.main\"`.",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api revision 190 added a custom command `[\"uvicorn\", \"app.main:application\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]`, but the attribute \"application\" does not exist in module \"app.main\", causing uvicorn to fail to load the ASGI app and exit with exitCode: 1.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E7",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 7.77,
+        "usage": {
+          "input_tokens": 16024,
+          "output_tokens": 259
+        },
+        "cost_usd": 0.0054547,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-6bf4bd4dcc-fxss2",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-30T06:37:20+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 6bf4bd4dcc\n  name: sentiment-api-6bf4bd4dcc-fxss2\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-6bf4bd4dcc\n    uid: 98cca9a4-e2de-4f5d-a37d-956e641eef43\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:37:21+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://8d44903f8cd5adac94a85ada87b6b60435d46c3c8bd927ee5a2f08bdd0a0fb35\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState:\n      terminated:\n        containerID: containerd://8d44903f8cd5adac94a85ada87b6b60435d46c3c8bd927ee5a2f08bdd0a0fb35\n        exitCode: 1\n        finishedAt: '2026-12-30T06:39:08+00:00'\n        reason: Error\n        startedAt: '2026-12-30T06:39:04+00:00'\n    name: sentiment-api\n    ready: false\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 4\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=sentiment-api pod=sentiment-api-6bf4bd4dcc-fxss2_inference(edc8e410-79d8-4e13-a589-1623e78ae818)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-wbwlf\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.125\n  podIPs:\n  - ip: 10.244.1.125\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-30T06:37:20+00:00'\nspec:\n  containers:\n  - command:\n    - uvicorn\n    - app.main:application\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    - name: UVICORN_TIMEOUT_KEEP_ALIVE\n      value: '10'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-wbwlf\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-wbwlf\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-6bf4bd4dcc-fxss2",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-6bf4bd4dcc-fxss2, last 1h: 5 event(s)\n2026-12-30T06:37:20Z Normal Scheduled Pod/sentiment-api-6bf4bd4dcc-fxss2: Successfully assigned inference/sentiment-api-6bf4bd4dcc-fxss2 to agent-dev-worker\n2026-12-30T06:39:04Z Normal Pulled Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-30T06:39:04Z Normal Created Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container created\n2026-12-30T06:39:04Z Normal Started Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container started\n2026-12-30T06:39:21Z Warning BackOff Pod/sentiment-api-6bf4bd4dcc-fxss2 (x7): Back-off restarting failed container sentiment-api in pod sentiment-api-6bf4bd4dcc-fxss2_inference(edc8e410-79d8-4e13-a589-1623e78ae818)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bf4bd4dcc-fxss2, last 4 line(s):\n2026-12-30T06:39:07.723523633Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 9736.34it/s]\n2026-12-30T06:39:07.775462050Z ERROR:    Error loading ASGI app. Attribute \"application\" not found in module \"app.main\".",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bf4bd4dcc-fxss2 (previous instance), last 4 line(s):\n2026-12-30T06:39:07.723523633Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 9736.34it/s]\n2026-12-30T06:39:07.775462050Z ERROR:    Error loading ASGI app. Attribute \"application\" not found in module \"app.main\".",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6bf4bd4dcc-fxss2\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6bf4bd4dcc-fxss2\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 190, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-30T06:37:20Z (2m ago): ReplicaSetUpdated\n  revision 190 (current): created 2026-12-30T06:37:20Z (2m ago), replicaset sentiment-api-6bf4bd4dcc, pods ready 0/1\n    changes since revision 189:\n      + spec.containers[sentiment-api].command: [\"uvicorn\",\"app.main:application\",\"--host\",\"0.0.0.0\",\"--port\",\"8000\"]\n      + spec.containers[sentiment-api].env[UVICORN_TIMEOUT_KEEP_ALIVE].value: 10\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '190'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 343\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:19:31+00:00'\n    lastUpdateTime: '2026-12-30T06:19:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-30T04:55:20+00:00'\n    lastUpdateTime: '2026-12-30T06:37:20+00:00'\n    message: ReplicaSet \"sentiment-api-6bf4bd4dcc\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 343\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - command:\n        - uvicorn\n        - app.main:application\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        - name: UVICORN_TIMEOUT_KEEP_ALIVE\n          value: '10'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 1.078,
+            "usage": {
+              "input_tokens": 7502,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.075,
+            "usage": {
+              "input_tokens": 8522,
+              "output_tokens": 229
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLooping",
+            "container": "sentiment-api",
+            "endpoint": "http",
+            "instance": "10.244.1.4:8080",
+            "job": "kube-state-metrics",
+            "namespace": "inference",
+            "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+            "reason": "CrashLoopBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "edc8e410-79d8-4e13-a589-1623e78ae818"
+          },
+          "annotations": {
+            "description": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2 (sentiment-api) is in waiting state (reason: \"CrashLoopBackOff\") on cluster .",
+            "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping",
+            "summary": "Pod is crash looping."
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The sentiment-api pod in namespace inference entered CrashLoopBackOff because revision 190 of the sentiment-api Deployment added/modified the container command to use `uvicorn app.main:application`, but the Python module `app.main` does not have an attribute named `application` (resulting in `Attribute \"application\" not found in module \"app.main\"` error in the container logs).",
+          "hypotheses": [
+            {
+              "cause": "Deployment inference/sentiment-api revision 190 introduced a container command pointing to `app.main:application`, but the attribute `application` is not found in module `app.main`, causing uvicorn to fail to load the ASGI app and the pod to enter CrashLoopBackOff.",
+              "confidence": 1.0,
+              "evidence": [
+                "E1",
+                "E3",
+                "E7",
+                "E8"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 8.19,
+        "usage": {
+          "input_tokens": 16024,
+          "output_tokens": 236
+        },
+        "cost_usd": 0.0053972,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Pod inference/sentiment-api-6bf4bd4dcc-fxss2",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Pod",
+              "name": "sentiment-api-6bf4bd4dcc-fxss2",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Pod\nmetadata:\n  creationTimestamp: '2026-12-30T06:37:20+00:00'\n  generation: 1\n  labels:\n    app: sentiment-api\n    pod-template-hash: 6bf4bd4dcc\n  name: sentiment-api-6bf4bd4dcc-fxss2\n  namespace: inference\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: ReplicaSet\n    name: sentiment-api-6bf4bd4dcc\n    uid: 98cca9a4-e2de-4f5d-a37d-956e641eef43\nstatus:\n  allocatedResources:\n    cpu: 250m\n    memory: 512Mi\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:37:21+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodReadyToStartContainers\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: Initialized\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: Ready\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    message: 'containers with unready status: [sentiment-api]'\n    observedGeneration: 1\n    reason: ContainersNotReady\n    status: 'False'\n    type: ContainersReady\n  - lastTransitionTime: '2026-12-30T06:37:20+00:00'\n    observedGeneration: 1\n    status: 'True'\n    type: PodScheduled\n  containerStatuses:\n  - allocatedResources:\n      cpu: 250m\n      memory: 512Mi\n    containerID: containerd://8d44903f8cd5adac94a85ada87b6b60435d46c3c8bd927ee5a2f08bdd0a0fb35\n    image: docker.io/library/sentiment-api:dev\n    imageID: docker.io/library/import-2026-12-25@sha256:e1cfdc412771811875dcb5c400c54e205ccc8c02681e94d330793e70301950de\n    lastState:\n      terminated:\n        containerID: containerd://8d44903f8cd5adac94a85ada87b6b60435d46c3c8bd927ee5a2f08bdd0a0fb35\n        exitCode: 1\n        finishedAt: '2026-12-30T06:39:08+00:00'\n        reason: Error\n        startedAt: '2026-12-30T06:39:04+00:00'\n    name: sentiment-api\n    ready: false\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    restartCount: 4\n    started: false\n    state:\n      waiting:\n        message: back-off 1m20s restarting failed container=sentiment-api pod=sentiment-api-6bf4bd4dcc-fxss2_inference(edc8e410-79d8-4e13-a589-1623e78ae818)\n        reason: CrashLoopBackOff\n    user:\n      linux:\n        gid: 0\n        supplementalGroups:\n        - 0\n        uid: 0\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-wbwlf\n      readOnly: true\n      recursiveReadOnly: Disabled\n  hostIP: 172.21.0.2\n  hostIPs:\n  - ip: 172.21.0.2\n  observedGeneration: 1\n  phase: Running\n  podIP: 10.244.1.125\n  podIPs:\n  - ip: 10.244.1.125\n  qosClass: Burstable\n  resources:\n    limits:\n      cpu: '1'\n      memory: 1536Mi\n    requests:\n      cpu: 232m\n      memory: 512Mi\n  startTime: '2026-12-30T06:37:20+00:00'\nspec:\n  containers:\n  - command:\n    - uvicorn\n    - app.main:application\n    - --host\n    - 0.0.0.0\n    - --port\n    - '8000'\n    env:\n    - name: OMP_NUM_THREADS\n      value: '1'\n    - name: UVICORN_TIMEOUT_KEEP_ALIVE\n      value: '10'\n    image: sentiment-api:dev\n    imagePullPolicy: IfNotPresent\n    livenessProbe:\n      failureThreshold: 6\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 60\n      periodSeconds: 20\n      successThreshold: 1\n      timeoutSeconds: 5\n    name: sentiment-api\n    ports:\n    - containerPort: 8000\n      name: http\n      protocol: TCP\n    readinessProbe:\n      failureThreshold: 24\n      httpGet:\n        path: /health\n        port: http\n        scheme: HTTP\n      initialDelaySeconds: 10\n      periodSeconds: 5\n      successThreshold: 1\n      timeoutSeconds: 1\n    resources:\n      limits:\n        cpu: '1'\n        memory: 1536Mi\n      requests:\n        cpu: 250m\n        memory: 512Mi\n    terminationMessagePath: /dev/termination-log\n    terminationMessagePolicy: File\n    volumeMounts:\n    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount\n      name: kube-api-access-wbwlf\n      readOnly: true\n  dnsPolicy: ClusterFirst\n  enableServiceLinks: true\n  nodeName: agent-dev-worker\n  preemptionPolicy: PreemptLowerPriority\n  priority: 0\n  restartPolicy: Always\n  schedulerName: default-scheduler\n  securityContext: {}\n  serviceAccount: default\n  serviceAccountName: default\n  terminationGracePeriodSeconds: 30\n  tolerations:\n  - effect: NoExecute\n    key: node.kubernetes.io/not-ready\n    operator: Exists\n    tolerationSeconds: 300\n  - effect: NoExecute\n    key: node.kubernetes.io/unreachable\n    operator: Exists\n    tolerationSeconds: 300\n  volumes:\n  - name: kube-api-access-wbwlf\n    projected:\n      defaultMode: 420\n      sources:\n      - serviceAccountToken:\n          expirationSeconds: 3607\n          path: token\n      - configMap:\n          items:\n          - key: ca.crt\n            path: ca.crt\n          name: kube-root-ca.crt\n      - downwardAPI:\n          items:\n          - fieldRef:\n              apiVersion: v1\n              fieldPath: metadata.namespace\n            path: namespace\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": "Pod",
+              "name": "sentiment-api-6bf4bd4dcc-fxss2",
+              "since": "1h",
+              "warnings_only": false,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference for Pod/sentiment-api-6bf4bd4dcc-fxss2, last 1h: 5 event(s)\n2026-12-30T06:37:20Z Normal Scheduled Pod/sentiment-api-6bf4bd4dcc-fxss2: Successfully assigned inference/sentiment-api-6bf4bd4dcc-fxss2 to agent-dev-worker\n2026-12-30T06:39:04Z Normal Pulled Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container image \"sentiment-api:dev\" already present on machine and can be accessed by the pod\n2026-12-30T06:39:04Z Normal Created Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container created\n2026-12-30T06:39:04Z Normal Started Pod/sentiment-api-6bf4bd4dcc-fxss2 (x5): Container started\n2026-12-30T06:39:21Z Warning BackOff Pod/sentiment-api-6bf4bd4dcc-fxss2 (x7): Back-off restarting failed container sentiment-api in pod sentiment-api-6bf4bd4dcc-fxss2_inference(edc8e410-79d8-4e13-a589-1623e78ae818)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bf4bd4dcc-fxss2, last 4 line(s):\n2026-12-30T06:39:07.723523633Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 9736.34it/s]\n2026-12-30T06:39:07.775462050Z ERROR:    Error loading ASGI app. Attribute \"application\" not found in module \"app.main\".",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-6bf4bd4dcc-fxss2",
+              "container": null,
+              "previous": true,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-6bf4bd4dcc-fxss2 (previous instance), last 4 line(s):\n2026-12-30T06:39:07.723523633Z \rLoading weights:   0%|          | 0/104 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 104/104 [00:00<00:00, 9736.34it/s]\n2026-12-30T06:39:07.775462050Z ERROR:    Error loading ASGI app. Attribute \"application\" not found in module \"app.main\".",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-6bf4bd4dcc-fxss2\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-6bf4bd4dcc-fxss2\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no series matched (the metric may not exist, or the label filters match nothing)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Deployment inference/sentiment-api: revision 190, replicas desired=1 updated=1 ready=1 available=1\n  last rollout activity 2026-12-30T06:37:20Z (2m ago): ReplicaSetUpdated\n  revision 190 (current): created 2026-12-30T06:37:20Z (2m ago), replicaset sentiment-api-6bf4bd4dcc, pods ready 0/1\n    changes since revision 189:\n      + spec.containers[sentiment-api].command: [\"uvicorn\",\"app.main:application\",\"--host\",\"0.0.0.0\",\"--port\",\"8000\"]\n      + spec.containers[sentiment-api].env[UVICORN_TIMEOUT_KEEP_ALIVE].value: 10\n\nno new revisions in the last 24h: model-server",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '190'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 343\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:19:31+00:00'\n    lastUpdateTime: '2026-12-30T06:19:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-30T04:55:20+00:00'\n    lastUpdateTime: '2026-12-30T06:37:20+00:00'\n    message: ReplicaSet \"sentiment-api-6bf4bd4dcc\" is progressing.\n    reason: ReplicaSetUpdated\n    status: 'True'\n    type: Progressing\n  observedGeneration: 343\n  readyReplicas: 1\n  replicas: 2\n  terminatingReplicas: 0\n  unavailableReplicas: 1\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - command:\n        - uvicorn\n        - app.main:application\n        - --host\n        - 0.0.0.0\n        - --port\n        - '8000'\n        env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        - name: UVICORN_TIMEOUT_KEEP_ALIVE\n          value: '10'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E8",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 0.755,
+            "usage": {
+              "input_tokens": 7502,
+              "output_tokens": 30
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 1.257,
+            "usage": {
+              "input_tokens": 8522,
+              "output_tokens": 206
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-30T06:40:40.410838+00:00"
+}

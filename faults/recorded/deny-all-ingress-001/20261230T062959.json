@@ -1,0 +1,826 @@
+{
+  "fault_id": "deny-all-ingress-001",
+  "started_at": "2026-12-30T06:29:59.762633+00:00",
+  "injected_at": "2026-12-30T06:30:00.060470+00:00",
+  "alert": {
+    "status": "firing",
+    "labels": {
+      "alertname": "PatientServiceFailing",
+      "namespace": "inference",
+      "service": "sentiment-api",
+      "severity": "critical",
+      "target": "sentiment-api"
+    },
+    "annotations": {
+      "description": "100% of synthetic requests to Service inference/sentiment-api failed over the last 2 minutes.",
+      "summary": "Requests to sentiment-api are failing"
+    },
+    "startsAt": "2026-12-30T06:31:17.390801Z",
+    "endsAt": "0001-01-01T00:00:00Z",
+    "generatorURL": "",
+    "fingerprint": "89c74f6c32925f35"
+  },
+  "seconds_to_alert": 141,
+  "investigation": {
+    "kind": "agent",
+    "version": "v2.1",
+    "fingerprint": "cd3111caa089",
+    "spine_fingerprint": "b6deb8cb1dd7",
+    "model": "gemini-3.5-flash-lite",
+    "policy": "baseline",
+    "runs": [
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "sentiment-api",
+            "severity": "critical",
+            "target": "sentiment-api"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/sentiment-api failed over the last 2 minutes.",
+            "summary": "Requests to sentiment-api are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired because 100% of synthetic requests to the inference/sentiment-api Service failed. Investigation revealed that a NetworkPolicy named default-deny-ingress was created in the inference namespace, selecting all pods with an empty podSelector and denying all ingress traffic. This prevents external/synthetic traffic from reaching the sentiment-api pods.",
+          "hypotheses": [
+            {
+              "cause": "NetworkPolicy inference/default-deny-ingress blocks all ingress traffic to all pods in the inference namespace, causing synthetic requests to the sentiment-api Service to fail.",
+              "confidence": 1.0,
+              "evidence": [
+                "E9",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 13.68,
+        "usage": {
+          "input_tokens": 27820,
+          "output_tokens": 188
+        },
+        "cost_usd": 0.008816,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-86968c9cf7-5pv7l\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-86968c9cf7-5pv7l",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-86968c9cf7-5pv7l, last 200 line(s):\n[... 6344 earlier characters omitted ...]\n44.1.7:53664 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:26:56.774129420Z INFO:     10.244.1.1:55786 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:26:58.804399212Z INFO:     10.244.1.16:35416 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:01.423433464Z INFO:     10.244.1.1:55794 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:01.772313797Z INFO:     10.244.1.1:55810 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:03.875547007Z INFO:     10.244.1.16:35422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:06.777726925Z INFO:     10.244.1.1:50386 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:08.831854301Z INFO:     10.244.1.16:37018 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:09.644997093Z INFO:     10.244.1.7:39830 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:11.775113177Z INFO:     10.244.1.1:50400 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:13.838753886Z INFO:     10.244.1.16:37024 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:16.782540679Z INFO:     10.244.1.1:50564 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:18.846366639Z INFO:     10.244.1.16:56320 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:21.442737834Z INFO:     10.244.1.1:50570 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:21.769092584Z INFO:     10.244.1.1:50578 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:23.879357377Z INFO:     10.244.1.16:56334 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:24.653421044Z INFO:     10.244.1.7:55380 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:26.790057295Z INFO:     10.244.1.1:58008 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:28.816856004Z INFO:     10.244.1.16:38490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:31.782279006Z INFO:     10.244.1.1:58014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:33.951979007Z INFO:     10.244.1.16:38500 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:36.787856383Z INFO:     10.244.1.1:49402 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:38.840969134Z INFO:     10.244.1.16:36806 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:39.646964218Z INFO:     10.244.1.7:43240 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:41.422004593Z INFO:     10.244.1.1:49414 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:41.770907677Z INFO:     10.244.1.1:49420 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:43.896804095Z INFO:     10.244.1.16:36820 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:46.776830471Z INFO:     10.244.1.1:47458 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:48.843043097Z INFO:     10.244.1.16:50266 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:51.778480584Z INFO:     10.244.1.1:47474 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:53.897644668Z INFO:     10.244.1.16:50282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:54.650910002Z INFO:     10.244.1.7:57360 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:56.779527461Z INFO:     10.244.1.1:58690 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:58.826386379Z INFO:     10.244.1.16:39032 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:01.417422005Z INFO:     10.244.1.1:58698 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:01.771895256Z INFO:     10.244.1.1:58708 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:03.910450423Z INFO:     10.244.1.16:39034 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:06.778210341Z INFO:     10.244.1.1:57184 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:08.865209134Z INFO:     10.244.1.16:49924 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:09.647156634Z INFO:     10.244.1.7:44474 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:11.774874469Z INFO:     10.244.1.1:57200 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:13.898657345Z INFO:     10.244.1.16:49940 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:16.798235638Z INFO:     10.244.1.1:56806 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:18.873650972Z INFO:     10.244.1.16:36798 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:21.428833126Z INFO:     10.244.1.1:56818 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:21.769925042Z INFO:     10.244.1.1:56820 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:23.876156418Z INFO:     10.244.1.16:36800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:24.654430960Z INFO:     10.244.1.7:59728 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:26.790006628Z INFO:     10.244.1.1:54358 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:28.836245212Z INFO:     10.244.1.16:49786 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:31.802404964Z INFO:     10.244.1.1:54364 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:33.926894465Z INFO:     10.244.1.16:49790 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:36.785897300Z INFO:     10.244.1.1:56734 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:38.852892801Z INFO:     10.244.1.16:41420 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:39.648501634Z INFO:     10.244.1.7:46320 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:41.419934593Z INFO:     10.244.1.1:56744 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:41.769325635Z INFO:     10.244.1.1:56756 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:43.895470928Z INFO:     10.244.1.16:41422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:46.789344763Z INFO:     10.244.1.1:47114 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:49.077359347Z INFO:     10.244.1.16:57976 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:51.797216167Z INFO:     10.244.1.1:47122 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:53.933492627Z INFO:     10.244.1.16:57988 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:54.652748377Z INFO:     10.244.1.7:53332 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:56.786010836Z INFO:     10.244.1.1:60100 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:58.844460921Z INFO:     10.244.1.16:52234 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:01.425180214Z INFO:     10.244.1.1:60102 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:01.772600964Z INFO:     10.244.1.1:60106 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:03.930050132Z INFO:     10.244.1.16:52250 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:06.791410591Z INFO:     10.244.1.1:37846 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:08.868564009Z INFO:     10.244.1.16:44732 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:09.649299468Z INFO:     10.244.1.7:59990 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:11.779951760Z INFO:     10.244.1.1:37852 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:13.908464595Z INFO:     10.244.1.16:44736 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:16.785753138Z INFO:     10.244.1.1:54532 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:18.882975264Z INFO:     10.244.1.16:55734 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:21.430295042Z INFO:     10.244.1.1:54538 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:21.770876584Z INFO:     10.244.1.1:54554 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:23.947383293Z INFO:     10.244.1.16:55736 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:24.649879669Z INFO:     10.244.1.7:51508 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:26.793232753Z INFO:     10.244.1.1:34824 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:28.890926629Z INFO:     10.244.1.16:58432 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:31.798515131Z INFO:     10.244.1.1:34828 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:33.957070007Z INFO:     10.244.1.16:58436 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:36.788514466Z INFO:     10.244.1.1:40006 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:38.918379384Z INFO:     10.244.1.16:33134 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:39.646568468Z INFO:     10.244.1.7:43304 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:41.425151302Z INFO:     10.244.1.1:40014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:41.770449719Z INFO:     10.244.1.1:40018 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:43.910995095Z INFO:     10.244.1.16:33150 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:46.787639263Z INFO:     10.244.1.1:49408 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:48.910881930Z INFO:     10.244.1.16:41466 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:51.778255542Z INFO:     10.244.1.1:49422 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:53.915425085Z INFO:     10.244.1.16:41472 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:54.657591752Z INFO:     10.244.1.7:58446 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:56.791842253Z INFO:     10.244.1.1:60056 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:58.864775087Z INFO:     10.244.1.16:55000 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:30:01.434826755Z INFO:     10.244.1.1:60070 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:01.772742672Z INFO:     10.244.1.1:60086 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:06.780103591Z INFO:     10.244.1.1:39166 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:11.793061177Z INFO:     10.244.1.1:39174 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:16.780562304Z INFO:     10.244.1.1:39852 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:21.429591042Z INFO:     10.244.1.1:39858 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:21.771625417Z INFO:     10.244.1.1:39866 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:26.793917378Z INFO:     10.244.1.1:42568 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:31.790431256Z INFO:     10.244.1.1:42578 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:36.790025841Z INFO:     10.244.1.1:38992 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:41.439671302Z INFO:     10.244.1.1:39004 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:41.772409344Z INFO:     10.244.1.1:39014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:46.793608679Z INFO:     10.244.1.1:37996 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:51.800211126Z INFO:     10.244.1.1:38010 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:56.793308211Z INFO:     10.244.1.1:56924 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:01.449112422Z INFO:     10.244.1.1:56926 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:01.778660839Z INFO:     10.244.1.1:56930 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:06.797462633Z INFO:     10.244.1.1:40030 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:11.804389969Z INFO:     10.244.1.1:40032 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:16.794576471Z INFO:     10.244.1.1:51046 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:21.438433751Z INFO:     10.244.1.1:51060 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:21.774192251Z INFO:     10.244.1.1:51062 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:26.796604503Z INFO:     10.244.1.1:34952 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:31.789258089Z INFO:     10.244.1.1:34968 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:36.790523591Z INFO:     10.244.1.1:41228 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:41.450940093Z INFO:     10.244.1.1:41236 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:41.775101969Z INFO:     10.244.1.1:41246 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:46.798771221Z INFO:     10.244.1.1:39710 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:51.790905501Z INFO:     10.244.1.1:39724 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:56.785089836Z INFO:     10.244.1.1:56116 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:01.446414172Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:01.774041797Z INFO:     10.244.1.1:56132 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:06.794227800Z INFO:     10.244.1.1:59492 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:11.790540385Z INFO:     10.244.1.1:59504 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:16.787971763Z INFO:     10.244.1.1:57368 - \"GET /health HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-5pv7l\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-5pv7l\"} => last=308236288 min=299696128 max=310009856 points=13 | 06:20=309895168 06:22=309948416 06:24=309977088 06:26=310009856 06:28=308211712 06:30=308236288 06:32=308236288 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-5pv7l\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-5pv7l\"} => last=0.03081 min=0.03081 max=0.06804 points=13 | 06:20=0.03329 06:22=0.05088 06:24=0.06804 06:26=0.04356 06:28=0.0453 06:30=0.04657 06:32=0.03081 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 3%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: 1\n- default-deny-ingress: pods all in namespace, types Ingress; age 2m",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "NetworkPolicy",
+              "name": "default-deny-ingress",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: NetworkPolicy\nmetadata:\n  creationTimestamp: '2026-12-30T06:30:00+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: deny-all-ingress-001\n  name: default-deny-ingress\n  namespace: inference\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 6.55,
+            "usage": {
+              "input_tokens": 13818,
+              "output_tokens": 33
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 6.989,
+            "usage": {
+              "input_tokens": 14002,
+              "output_tokens": 155
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "sentiment-api",
+            "severity": "critical",
+            "target": "sentiment-api"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/sentiment-api failed over the last 2 minutes.",
+            "summary": "Requests to sentiment-api are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "An alert fired indicating that 100% of synthetic requests to the Service inference/sentiment-api failed. Investigation of the pods, service, and network configuration revealed that a NetworkPolicy named default-deny-ingress was created in the inference namespace at 2026-12-30T06:30:00+00:00 with an empty podSelector ({}), blocking all incoming ingress traffic to all pods in the namespace, including sentiment-api.",
+          "hypotheses": [
+            {
+              "cause": "NetworkPolicy inference/default-deny-ingress blocks all ingress traffic to all pods in the inference namespace because its spec.podSelector is empty ({}) and policyTypes includes Ingress.",
+              "confidence": 1.0,
+              "evidence": [
+                "E9",
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 11.46,
+        "usage": {
+          "input_tokens": 28970,
+          "output_tokens": 276
+        },
+        "cost_usd": 0.009381,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-86968c9cf7-5pv7l\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-86968c9cf7-5pv7l",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-86968c9cf7-5pv7l, last 200 line(s):\n[... 6341 earlier characters omitted ...]\n10.244.1.1:55810 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:03.875547007Z INFO:     10.244.1.16:35422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:06.777726925Z INFO:     10.244.1.1:50386 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:08.831854301Z INFO:     10.244.1.16:37018 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:09.644997093Z INFO:     10.244.1.7:39830 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:11.775113177Z INFO:     10.244.1.1:50400 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:13.838753886Z INFO:     10.244.1.16:37024 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:16.782540679Z INFO:     10.244.1.1:50564 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:18.846366639Z INFO:     10.244.1.16:56320 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:21.442737834Z INFO:     10.244.1.1:50570 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:21.769092584Z INFO:     10.244.1.1:50578 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:23.879357377Z INFO:     10.244.1.16:56334 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:24.653421044Z INFO:     10.244.1.7:55380 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:26.790057295Z INFO:     10.244.1.1:58008 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:28.816856004Z INFO:     10.244.1.16:38490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:31.782279006Z INFO:     10.244.1.1:58014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:33.951979007Z INFO:     10.244.1.16:38500 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:36.787856383Z INFO:     10.244.1.1:49402 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:38.840969134Z INFO:     10.244.1.16:36806 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:39.646964218Z INFO:     10.244.1.7:43240 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:41.422004593Z INFO:     10.244.1.1:49414 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:41.770907677Z INFO:     10.244.1.1:49420 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:43.896804095Z INFO:     10.244.1.16:36820 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:46.776830471Z INFO:     10.244.1.1:47458 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:48.843043097Z INFO:     10.244.1.16:50266 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:51.778480584Z INFO:     10.244.1.1:47474 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:53.897644668Z INFO:     10.244.1.16:50282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:54.650910002Z INFO:     10.244.1.7:57360 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:56.779527461Z INFO:     10.244.1.1:58690 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:58.826386379Z INFO:     10.244.1.16:39032 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:01.417422005Z INFO:     10.244.1.1:58698 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:01.771895256Z INFO:     10.244.1.1:58708 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:03.910450423Z INFO:     10.244.1.16:39034 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:06.778210341Z INFO:     10.244.1.1:57184 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:08.865209134Z INFO:     10.244.1.16:49924 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:09.647156634Z INFO:     10.244.1.7:44474 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:11.774874469Z INFO:     10.244.1.1:57200 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:13.898657345Z INFO:     10.244.1.16:49940 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:16.798235638Z INFO:     10.244.1.1:56806 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:18.873650972Z INFO:     10.244.1.16:36798 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:21.428833126Z INFO:     10.244.1.1:56818 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:21.769925042Z INFO:     10.244.1.1:56820 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:23.876156418Z INFO:     10.244.1.16:36800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:24.654430960Z INFO:     10.244.1.7:59728 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:26.790006628Z INFO:     10.244.1.1:54358 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:28.836245212Z INFO:     10.244.1.16:49786 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:31.802404964Z INFO:     10.244.1.1:54364 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:33.926894465Z INFO:     10.244.1.16:49790 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:36.785897300Z INFO:     10.244.1.1:56734 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:38.852892801Z INFO:     10.244.1.16:41420 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:39.648501634Z INFO:     10.244.1.7:46320 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:41.419934593Z INFO:     10.244.1.1:56744 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:41.769325635Z INFO:     10.244.1.1:56756 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:43.895470928Z INFO:     10.244.1.16:41422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:46.789344763Z INFO:     10.244.1.1:47114 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:49.077359347Z INFO:     10.244.1.16:57976 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:51.797216167Z INFO:     10.244.1.1:47122 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:53.933492627Z INFO:     10.244.1.16:57988 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:54.652748377Z INFO:     10.244.1.7:53332 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:56.786010836Z INFO:     10.244.1.1:60100 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:58.844460921Z INFO:     10.244.1.16:52234 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:01.425180214Z INFO:     10.244.1.1:60102 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:01.772600964Z INFO:     10.244.1.1:60106 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:03.930050132Z INFO:     10.244.1.16:52250 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:06.791410591Z INFO:     10.244.1.1:37846 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:08.868564009Z INFO:     10.244.1.16:44732 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:09.649299468Z INFO:     10.244.1.7:59990 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:11.779951760Z INFO:     10.244.1.1:37852 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:13.908464595Z INFO:     10.244.1.16:44736 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:16.785753138Z INFO:     10.244.1.1:54532 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:18.882975264Z INFO:     10.244.1.16:55734 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:21.430295042Z INFO:     10.244.1.1:54538 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:21.770876584Z INFO:     10.244.1.1:54554 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:23.947383293Z INFO:     10.244.1.16:55736 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:24.649879669Z INFO:     10.244.1.7:51508 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:26.793232753Z INFO:     10.244.1.1:34824 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:28.890926629Z INFO:     10.244.1.16:58432 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:31.798515131Z INFO:     10.244.1.1:34828 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:33.957070007Z INFO:     10.244.1.16:58436 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:36.788514466Z INFO:     10.244.1.1:40006 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:38.918379384Z INFO:     10.244.1.16:33134 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:39.646568468Z INFO:     10.244.1.7:43304 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:41.425151302Z INFO:     10.244.1.1:40014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:41.770449719Z INFO:     10.244.1.1:40018 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:43.910995095Z INFO:     10.244.1.16:33150 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:46.787639263Z INFO:     10.244.1.1:49408 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:48.910881930Z INFO:     10.244.1.16:41466 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:51.778255542Z INFO:     10.244.1.1:49422 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:53.915425085Z INFO:     10.244.1.16:41472 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:54.657591752Z INFO:     10.244.1.7:58446 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:56.791842253Z INFO:     10.244.1.1:60056 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:58.864775087Z INFO:     10.244.1.16:55000 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:30:01.434826755Z INFO:     10.244.1.1:60070 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:01.772742672Z INFO:     10.244.1.1:60086 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:06.780103591Z INFO:     10.244.1.1:39166 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:11.793061177Z INFO:     10.244.1.1:39174 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:16.780562304Z INFO:     10.244.1.1:39852 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:21.429591042Z INFO:     10.244.1.1:39858 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:21.771625417Z INFO:     10.244.1.1:39866 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:26.793917378Z INFO:     10.244.1.1:42568 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:31.790431256Z INFO:     10.244.1.1:42578 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:36.790025841Z INFO:     10.244.1.1:38992 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:41.439671302Z INFO:     10.244.1.1:39004 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:41.772409344Z INFO:     10.244.1.1:39014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:46.793608679Z INFO:     10.244.1.1:37996 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:51.800211126Z INFO:     10.244.1.1:38010 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:56.793308211Z INFO:     10.244.1.1:56924 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:01.449112422Z INFO:     10.244.1.1:56926 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:01.778660839Z INFO:     10.244.1.1:56930 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:06.797462633Z INFO:     10.244.1.1:40030 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:11.804389969Z INFO:     10.244.1.1:40032 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:16.794576471Z INFO:     10.244.1.1:51046 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:21.438433751Z INFO:     10.244.1.1:51060 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:21.774192251Z INFO:     10.244.1.1:51062 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:26.796604503Z INFO:     10.244.1.1:34952 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:31.789258089Z INFO:     10.244.1.1:34968 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:36.790523591Z INFO:     10.244.1.1:41228 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:41.450940093Z INFO:     10.244.1.1:41236 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:41.775101969Z INFO:     10.244.1.1:41246 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:46.798771221Z INFO:     10.244.1.1:39710 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:51.790905501Z INFO:     10.244.1.1:39724 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:56.785089836Z INFO:     10.244.1.1:56116 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:01.446414172Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:01.774041797Z INFO:     10.244.1.1:56132 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:06.794227800Z INFO:     10.244.1.1:59492 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:11.790540385Z INFO:     10.244.1.1:59504 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:16.787971763Z INFO:     10.244.1.1:57368 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:21.434970834Z INFO:     10.244.1.1:57382 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:21.774772584Z INFO:     10.244.1.1:57392 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:26.788524878Z INFO:     10.244.1.1:51958 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:31.794246547Z INFO:     10.244.1.1:51960 - \"GET /health HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-5pv7l\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-5pv7l\"} => last=308236288 min=290508800 max=309997568 points=14 | 06:19=290508800 06:21=309932032 06:23=309968896 06:25=309997568 06:27=308195328 06:29=308224000 06:31=308236288 06:32=308236288 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-5pv7l\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-5pv7l\"} => last=0.02829 min=0.02829 max=0.06177 points=14 | 06:19=0.03128 06:21=0.04409 06:23=0.06177 06:25=0.04345 06:27=0.04446 06:29=0.04743 06:31=0.03644 06:32=0.02829 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 3%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: 1\n- default-deny-ingress: pods all in namespace, types Ingress; age 2m",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "NetworkPolicy",
+              "name": "default-deny-ingress",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: NetworkPolicy\nmetadata:\n  creationTimestamp: '2026-12-30T06:30:00+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: deny-all-ingress-001\n  name: default-deny-ingress\n  namespace: inference\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '187'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 340\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:19:31+00:00'\n    lastUpdateTime: '2026-12-30T06:19:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-30T04:55:20+00:00'\n    lastUpdateTime: '2026-12-30T06:25:03+00:00'\n    message: ReplicaSet \"sentiment-api-86968c9cf7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  observedGeneration: 340\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E12",
+            "tool": "list_resources",
+            "args": {
+              "kind": "Pod",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "Pod in inference: 2\n- model-server-57b77fcbd7-lwbww: Running, ready 1/1, restarts 0; age 3m\n- sentiment-api-86968c9cf7-5pv7l: Running, ready 1/1, restarts 0; age 13m",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          },
+          {
+            "tool": "list_resources",
+            "valid": true,
+            "evidence_id": "E12",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 6.457,
+            "usage": {
+              "input_tokens": 13852,
+              "output_tokens": 85
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource",
+              "list_resources"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 4.862,
+            "usage": {
+              "input_tokens": 15118,
+              "output_tokens": 191
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      },
+      {
+        "alert": {
+          "status": "firing",
+          "labels": {
+            "alertname": "PatientServiceFailing",
+            "namespace": "inference",
+            "service": "sentiment-api",
+            "severity": "critical",
+            "target": "sentiment-api"
+          },
+          "annotations": {
+            "description": "100% of synthetic requests to Service inference/sentiment-api failed over the last 2 minutes.",
+            "summary": "Requests to sentiment-api are failing"
+          },
+          "startsAt": null
+        },
+        "report": {
+          "status": "root_cause_found",
+          "summary": "The alert PatientServiceFailing triggered because 100% of synthetic requests to the Service inference/sentiment-api failed. An investigation revealed that a NetworkPolicy named default-deny-ingress was created in the inference namespace (with an empty podSelector `{}` and Ingress policyType), which blocks all incoming ingress traffic to all pods in the namespace, including the sentiment-api pod. The pod itself is healthy and responding successfully to internal health checks and metrics scrapes, but incoming traffic from outside the pod (such as from the Service/synthetic prober) is dropped by the NetworkPolicy.",
+          "hypotheses": [
+            {
+              "cause": "NetworkPolicy inference/default-deny-ingress blocks all ingress traffic to all pods in the inference namespace, causing synthetic requests to the sentiment-api Service to fail.",
+              "confidence": 1.0,
+              "evidence": [
+                "E10"
+              ]
+            }
+          ]
+        },
+        "stop": "report",
+        "model": "gemini-3.5-flash-lite",
+        "agent": {
+          "version": "v2.1",
+          "fingerprint": "cd3111caa089"
+        },
+        "wall_s": 13.21,
+        "usage": {
+          "input_tokens": 28826,
+          "output_tokens": 264
+        },
+        "cost_usd": 0.0093078,
+        "budget": {
+          "cap": null,
+          "retries": 0,
+          "duplicate_calls": 0,
+          "refused_calls": 0
+        },
+        "spine": {
+          "target": "Service inference/sentiment-api",
+          "notes": []
+        },
+        "evidence": [
+          {
+            "id": "E1",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Service",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Service\nmetadata:\n  annotations:\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  loadBalancer: {}\nspec:\n  clusterIP: 10.96.99.4\n  clusterIPs:\n  - 10.96.99.4\n  internalTrafficPolicy: Cluster\n  ipFamilies:\n  - IPv4\n  ipFamilyPolicy: SingleStack\n  ports:\n  - name: http\n    port: 80\n    protocol: TCP\n    targetPort: 8000\n  selector:\n    app: sentiment-api\n  sessionAffinity: None\n  type: ClusterIP\nendpoints:\n  ready:\n  - sentiment-api-86968c9cf7-5pv7l\n  not_ready: []\n",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E2",
+            "tool": "list_events",
+            "args": {
+              "namespace": "inference",
+              "kind": null,
+              "name": null,
+              "since": "1h",
+              "warnings_only": true,
+              "limit": 50
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "events in inference, last 1h: none",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E3",
+            "tool": "get_pod_logs",
+            "args": {
+              "namespace": "inference",
+              "pod": "sentiment-api-86968c9cf7-5pv7l",
+              "container": null,
+              "previous": false,
+              "max_lines": 200,
+              "since": null
+            },
+            "ok": true,
+            "truncated": true,
+            "error_kind": null,
+            "content": "logs of inference/sentiment-api-86968c9cf7-5pv7l, last 200 line(s):\n[... 6335 earlier characters omitted ...]\n   10.244.1.16:37018 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:09.644997093Z INFO:     10.244.1.7:39830 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:11.775113177Z INFO:     10.244.1.1:50400 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:13.838753886Z INFO:     10.244.1.16:37024 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:16.782540679Z INFO:     10.244.1.1:50564 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:18.846366639Z INFO:     10.244.1.16:56320 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:21.442737834Z INFO:     10.244.1.1:50570 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:21.769092584Z INFO:     10.244.1.1:50578 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:23.879357377Z INFO:     10.244.1.16:56334 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:24.653421044Z INFO:     10.244.1.7:55380 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:26.790057295Z INFO:     10.244.1.1:58008 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:28.816856004Z INFO:     10.244.1.16:38490 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:31.782279006Z INFO:     10.244.1.1:58014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:33.951979007Z INFO:     10.244.1.16:38500 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:36.787856383Z INFO:     10.244.1.1:49402 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:38.840969134Z INFO:     10.244.1.16:36806 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:39.646964218Z INFO:     10.244.1.7:43240 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:41.422004593Z INFO:     10.244.1.1:49414 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:41.770907677Z INFO:     10.244.1.1:49420 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:43.896804095Z INFO:     10.244.1.16:36820 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:46.776830471Z INFO:     10.244.1.1:47458 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:48.843043097Z INFO:     10.244.1.16:50266 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:51.778480584Z INFO:     10.244.1.1:47474 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:53.897644668Z INFO:     10.244.1.16:50282 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:27:54.650910002Z INFO:     10.244.1.7:57360 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:27:56.779527461Z INFO:     10.244.1.1:58690 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:27:58.826386379Z INFO:     10.244.1.16:39032 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:01.417422005Z INFO:     10.244.1.1:58698 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:01.771895256Z INFO:     10.244.1.1:58708 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:03.910450423Z INFO:     10.244.1.16:39034 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:06.778210341Z INFO:     10.244.1.1:57184 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:08.865209134Z INFO:     10.244.1.16:49924 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:09.647156634Z INFO:     10.244.1.7:44474 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:11.774874469Z INFO:     10.244.1.1:57200 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:13.898657345Z INFO:     10.244.1.16:49940 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:16.798235638Z INFO:     10.244.1.1:56806 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:18.873650972Z INFO:     10.244.1.16:36798 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:21.428833126Z INFO:     10.244.1.1:56818 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:21.769925042Z INFO:     10.244.1.1:56820 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:23.876156418Z INFO:     10.244.1.16:36800 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:24.654430960Z INFO:     10.244.1.7:59728 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:26.790006628Z INFO:     10.244.1.1:54358 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:28.836245212Z INFO:     10.244.1.16:49786 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:31.802404964Z INFO:     10.244.1.1:54364 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:33.926894465Z INFO:     10.244.1.16:49790 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:36.785897300Z INFO:     10.244.1.1:56734 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:38.852892801Z INFO:     10.244.1.16:41420 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:39.648501634Z INFO:     10.244.1.7:46320 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:41.419934593Z INFO:     10.244.1.1:56744 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:41.769325635Z INFO:     10.244.1.1:56756 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:43.895470928Z INFO:     10.244.1.16:41422 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:46.789344763Z INFO:     10.244.1.1:47114 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:49.077359347Z INFO:     10.244.1.16:57976 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:51.797216167Z INFO:     10.244.1.1:47122 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:53.933492627Z INFO:     10.244.1.16:57988 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:28:54.652748377Z INFO:     10.244.1.7:53332 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:28:56.786010836Z INFO:     10.244.1.1:60100 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:28:58.844460921Z INFO:     10.244.1.16:52234 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:01.425180214Z INFO:     10.244.1.1:60102 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:01.772600964Z INFO:     10.244.1.1:60106 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:03.930050132Z INFO:     10.244.1.16:52250 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:06.791410591Z INFO:     10.244.1.1:37846 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:08.868564009Z INFO:     10.244.1.16:44732 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:09.649299468Z INFO:     10.244.1.7:59990 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:11.779951760Z INFO:     10.244.1.1:37852 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:13.908464595Z INFO:     10.244.1.16:44736 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:16.785753138Z INFO:     10.244.1.1:54532 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:18.882975264Z INFO:     10.244.1.16:55734 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:21.430295042Z INFO:     10.244.1.1:54538 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:21.770876584Z INFO:     10.244.1.1:54554 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:23.947383293Z INFO:     10.244.1.16:55736 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:24.649879669Z INFO:     10.244.1.7:51508 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:26.793232753Z INFO:     10.244.1.1:34824 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:28.890926629Z INFO:     10.244.1.16:58432 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:31.798515131Z INFO:     10.244.1.1:34828 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:33.957070007Z INFO:     10.244.1.16:58436 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:36.788514466Z INFO:     10.244.1.1:40006 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:38.918379384Z INFO:     10.244.1.16:33134 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:39.646568468Z INFO:     10.244.1.7:43304 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:41.425151302Z INFO:     10.244.1.1:40014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:41.770449719Z INFO:     10.244.1.1:40018 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:43.910995095Z INFO:     10.244.1.16:33150 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:46.787639263Z INFO:     10.244.1.1:49408 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:48.910881930Z INFO:     10.244.1.16:41466 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:51.778255542Z INFO:     10.244.1.1:49422 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:53.915425085Z INFO:     10.244.1.16:41472 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:29:54.657591752Z INFO:     10.244.1.7:58446 - \"GET /metrics HTTP/1.1\" 200 OK\n2026-12-30T06:29:56.791842253Z INFO:     10.244.1.1:60056 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:29:58.864775087Z INFO:     10.244.1.16:55000 - \"POST /predict HTTP/1.1\" 200 OK\n2026-12-30T06:30:01.434826755Z INFO:     10.244.1.1:60070 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:01.772742672Z INFO:     10.244.1.1:60086 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:06.780103591Z INFO:     10.244.1.1:39166 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:11.793061177Z INFO:     10.244.1.1:39174 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:16.780562304Z INFO:     10.244.1.1:39852 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:21.429591042Z INFO:     10.244.1.1:39858 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:21.771625417Z INFO:     10.244.1.1:39866 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:26.793917378Z INFO:     10.244.1.1:42568 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:31.790431256Z INFO:     10.244.1.1:42578 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:36.790025841Z INFO:     10.244.1.1:38992 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:41.439671302Z INFO:     10.244.1.1:39004 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:41.772409344Z INFO:     10.244.1.1:39014 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:46.793608679Z INFO:     10.244.1.1:37996 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:51.800211126Z INFO:     10.244.1.1:38010 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:30:56.793308211Z INFO:     10.244.1.1:56924 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:01.449112422Z INFO:     10.244.1.1:56926 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:01.778660839Z INFO:     10.244.1.1:56930 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:06.797462633Z INFO:     10.244.1.1:40030 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:11.804389969Z INFO:     10.244.1.1:40032 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:16.794576471Z INFO:     10.244.1.1:51046 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:21.438433751Z INFO:     10.244.1.1:51060 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:21.774192251Z INFO:     10.244.1.1:51062 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:26.796604503Z INFO:     10.244.1.1:34952 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:31.789258089Z INFO:     10.244.1.1:34968 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:36.790523591Z INFO:     10.244.1.1:41228 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:41.450940093Z INFO:     10.244.1.1:41236 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:41.775101969Z INFO:     10.244.1.1:41246 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:46.798771221Z INFO:     10.244.1.1:39710 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:51.790905501Z INFO:     10.244.1.1:39724 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:31:56.785089836Z INFO:     10.244.1.1:56116 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:01.446414172Z INFO:     10.244.1.1:56126 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:01.774041797Z INFO:     10.244.1.1:56132 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:06.794227800Z INFO:     10.244.1.1:59492 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:11.790540385Z INFO:     10.244.1.1:59504 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:16.787971763Z INFO:     10.244.1.1:57368 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:21.434970834Z INFO:     10.244.1.1:57382 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:21.774772584Z INFO:     10.244.1.1:57392 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:26.788524878Z INFO:     10.244.1.1:51958 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:31.794246547Z INFO:     10.244.1.1:51960 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:36.788641175Z INFO:     10.244.1.1:34194 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:41.441126552Z INFO:     10.244.1.1:34196 - \"GET /health HTTP/1.1\" 200 OK\n2026-12-30T06:32:41.775539469Z INFO:     10.244.1.1:34198 - \"GET /health HTTP/1.1\" 200 OK",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E4",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (container_memory_working_set_bytes{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-5pv7l\",container!=\"\"})",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-5pv7l\"} => last=308236288 min=290508800 max=310001664 points=14 | 06:19=290508800 06:21=301449216 06:23=301473792 06:25=310001664 06:27=308199424 06:29=308232192 06:31=308236288 06:32=308236288 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E5",
+            "tool": "prometheus_query",
+            "args": {
+              "query": "sum by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=\"inference\",pod=~\"sentiment-api-86968c9cf7-5pv7l\",container!=\"\"}[5m]))",
+              "lookback": "1h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "1 series (range over last 1h)\n{container=\"sentiment-api\", pod=\"sentiment-api-86968c9cf7-5pv7l\"} => last=0.02546 min=0.02546 max=0.06313 points=14 | 06:19=0.03529 06:21=0.04591 06:23=0.06313 06:25=0.04298 06:27=0.04483 06:29=0.04819 06:31=0.03465 06:32=0.02546 (UTC)",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E6",
+            "tool": "list_recent_deploys",
+            "args": {
+              "namespace": "inference",
+              "deployment": null,
+              "since": "24h"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "no new revisions in the last 24h: model-server, sentiment-api",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E7",
+            "tool": "list_resources",
+            "args": {
+              "kind": "HorizontalPodAutoscaler",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "HorizontalPodAutoscaler in inference: 1\n- sentiment-api: target Deployment/sentiment-api, min 1 max 2, current 1 desired 1, cpu 2%/70%; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E8",
+            "tool": "list_resources",
+            "args": {
+              "kind": "ScalingPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "ScalingPolicy in inference: 1\n- model-server-scaler: minReplicas 1, maxReplicas 2; age 4d",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E9",
+            "tool": "list_resources",
+            "args": {
+              "kind": "NetworkPolicy",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "NetworkPolicy in inference: 1\n- default-deny-ingress: pods all in namespace, types Ingress; age 2m",
+            "attempts": 1,
+            "by": "spine"
+          },
+          {
+            "id": "E10",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "NetworkPolicy",
+              "name": "default-deny-ingress",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: NetworkPolicy\nmetadata:\n  creationTimestamp: '2026-12-30T06:30:00+00:00'\n  generation: 1\n  labels:\n    faults.agent-eval/id: deny-all-ingress-001\n  name: default-deny-ingress\n  namespace: inference\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n",
+            "attempts": 1,
+            "by": "model"
+          },
+          {
+            "id": "E11",
+            "tool": "describe_resource",
+            "args": {
+              "kind": "Deployment",
+              "name": "sentiment-api",
+              "namespace": "inference"
+            },
+            "ok": true,
+            "truncated": false,
+            "error_kind": null,
+            "content": "kind: Deployment\nmetadata:\n  annotations:\n    deployment.kubernetes.io/revision: '187'\n    meta.helm.sh/release-name: sentiment-api\n    meta.helm.sh/release-namespace: inference\n  creationTimestamp: '2026-12-25T20:01:08+00:00'\n  generation: 340\n  labels:\n    app: sentiment-api\n    app.kubernetes.io/managed-by: Helm\n  name: sentiment-api\n  namespace: inference\nstatus:\n  availableReplicas: 1\n  conditions:\n  - lastTransitionTime: '2026-12-30T06:19:31+00:00'\n    lastUpdateTime: '2026-12-30T06:19:31+00:00'\n    message: Deployment has minimum availability.\n    reason: MinimumReplicasAvailable\n    status: 'True'\n    type: Available\n  - lastTransitionTime: '2026-12-30T04:55:20+00:00'\n    lastUpdateTime: '2026-12-30T06:25:03+00:00'\n    message: ReplicaSet \"sentiment-api-86968c9cf7\" has successfully progressed.\n    reason: NewReplicaSetAvailable\n    status: 'True'\n    type: Progressing\n  observedGeneration: 340\n  readyReplicas: 1\n  replicas: 1\n  terminatingReplicas: 0\n  updatedReplicas: 1\nspec:\n  progressDeadlineSeconds: 180\n  replicas: 1\n  revisionHistoryLimit: 10\n  selector:\n    matchLabels:\n      app: sentiment-api\n  strategy:\n    rollingUpdate:\n      maxSurge: 25%\n      maxUnavailable: 25%\n    type: RollingUpdate\n  template:\n    metadata:\n      labels:\n        app: sentiment-api\n    spec:\n      containers:\n      - env:\n        - name: OMP_NUM_THREADS\n          value: '1'\n        image: sentiment-api:dev\n        imagePullPolicy: IfNotPresent\n        livenessProbe:\n          failureThreshold: 6\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 60\n          periodSeconds: 20\n          successThreshold: 1\n          timeoutSeconds: 5\n        name: sentiment-api\n        ports:\n        - containerPort: 8000\n          name: http\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 24\n          httpGet:\n            path: /health\n            port: http\n            scheme: HTTP\n          initialDelaySeconds: 10\n          periodSeconds: 5\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            cpu: '1'\n            memory: 1536Mi\n          requests:\n            cpu: 250m\n            memory: 512Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 30\n",
+            "attempts": 1,
+            "by": "model"
+          }
+        ],
+        "model_calls": [
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E10",
+            "problems": null
+          },
+          {
+            "tool": "describe_resource",
+            "valid": true,
+            "evidence_id": "E11",
+            "problems": null
+          }
+        ],
+        "report_rejections": [],
+        "steps": [
+          {
+            "index": 0,
+            "latency_s": 7.566,
+            "usage": {
+              "input_tokens": 13852,
+              "output_tokens": 63
+            },
+            "text": "",
+            "tool_calls": [
+              "describe_resource",
+              "describe_resource"
+            ]
+          },
+          {
+            "index": 1,
+            "latency_s": 5.503,
+            "usage": {
+              "input_tokens": 14974,
+              "output_tokens": 201
+            },
+            "text": "",
+            "tool_calls": [
+              "submit_report"
+            ]
+          }
+        ],
+        "harness_attempts": 1
+      }
+    ]
+  },
+  "baseline_restored": true,
+  "finished_at": "2026-12-30T06:34:12.833118+00:00"
+}
