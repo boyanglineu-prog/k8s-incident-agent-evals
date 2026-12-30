@@ -12,12 +12,12 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import model_validator
+from pydantic import PrivateAttr, ValidationInfo, model_validator
 
 from agent.errors import ToolError
 from agent.tools.base import Tool, ToolArgs
 from agent.tools.describe_resource import CLUSTER_SCOPED, SCALING_POLICY, Kind
-from agent.tools.fields import Namespace
+from agent.tools.fields import NAMESPACES_CONTEXT_KEY, Namespace
 from agent.tools.k8s import K8s, not_found_hint
 
 MAX_ITEMS = 100
@@ -26,13 +26,20 @@ MAX_ITEMS = 100
 class ListArgs(ToolArgs):
     kind: Kind
     namespace: Namespace | None = None
+    # v2.1: a namespaced kind without a namespace lists every allowed namespace (v2's
+    # model sent namespace null for ResourceQuota and PVC, and was refused). The
+    # allowlist comes from the registry's validation context, like Namespace's check.
+    _all_namespaces: tuple[str, ...] = PrivateAttr(default=())
 
     @model_validator(mode="after")
-    def _scope(self) -> ListArgs:
+    def _scope(self, info: ValidationInfo) -> ListArgs:
         if self.kind in CLUSTER_SCOPED and self.namespace is not None:
             raise ValueError(f"{self.kind} is cluster-scoped: omit namespace")
         if self.kind not in CLUSTER_SCOPED and self.namespace is None:
-            raise ValueError(f"{self.kind} needs a namespace")
+            allowed = (info.context or {}).get(NAMESPACES_CONTEXT_KEY)
+            if not allowed:
+                raise ValueError(f"{self.kind} needs a namespace")
+            self._all_namespaces = tuple(sorted(allowed))
         return self
 
 
@@ -42,7 +49,9 @@ class ListResources(Tool):
         "List every object of one kind in a namespace, one line each with a short status "
         "(like `kubectl get <kind> -n <namespace>`). Use it to find objects you don't know "
         "the name of (which NetworkPolicies, ConfigMaps, Roles or RoleBindings exist), then "
-        "describe_resource the ones that matter. Node is cluster-scoped: omit namespace for it."
+        "describe_resource the ones that matter. Omit namespace to list a kind across every "
+        "namespace you can see. Node, ClusterRole and ClusterRoleBinding are cluster-scoped: "
+        "omit namespace for them."
     )
     Args = ListArgs
     max_output_tokens = 2000
@@ -70,23 +79,37 @@ class ListResources(Tool):
             "Role": lambda ns: k.call(k.rbac.list_namespaced_role, ns),
             "RoleBinding": lambda ns: k.call(k.rbac.list_namespaced_role_binding, ns),
             "ResourceQuota": lambda ns: k.call(k.core.list_namespaced_resource_quota, ns),
+            "LimitRange": lambda ns: k.call(k.core.list_namespaced_limit_range, ns),
             "Node": lambda ns: k.call(k.core.list_node),
+            "ClusterRole": lambda ns: k.call(k.rbac.list_cluster_role),
+            "ClusterRoleBinding": lambda ns: k.call(k.rbac.list_cluster_role_binding),
         }
 
     def run(self, args: ListArgs) -> str:
-        where = f"{args.kind} in {args.namespace}" if args.namespace else f"{args.kind} (cluster)"
-        try:
-            raw = self._listers[args.kind](args.namespace)
-        except ToolError as e:  # a 404 on a list means the kind's API is not installed
-            raise not_found_hint(e, where) from e
-        data = raw if isinstance(raw, dict) else self.k8s.to_dict(raw)
-        items = sorted(data.get("items") or [], key=lambda o: (o.get("metadata") or {}).get("name", ""))
+        spread = args.kind not in CLUSTER_SCOPED and args.namespace is None
+        if args.kind in CLUSTER_SCOPED:
+            where = f"{args.kind} (cluster)"
+        elif spread:
+            where = f"{args.kind} in {', '.join(args._all_namespaces)}"
+        else:
+            where = f"{args.kind} in {args.namespace}"
+        items = []
+        for ns in args._all_namespaces if spread else (args.namespace,):
+            try:
+                raw = self._listers[args.kind](ns)
+            except ToolError as e:  # a 404 on a list means the kind's API is not installed
+                raise not_found_hint(e, where) from e
+            data = raw if isinstance(raw, dict) else self.k8s.to_dict(raw)
+            items += data.get("items") or []
+        items.sort(key=lambda o: ((o.get("metadata") or {}).get("namespace") or "",
+                                  (o.get("metadata") or {}).get("name", "")))
         if not items:
             return f"{where}: none"
         lines = [f"{where}: {len(items)}"]
         for obj in items[:MAX_ITEMS]:
             meta = obj.get("metadata") or {}
-            lines.append(f"- {meta.get('name')}: {summary(args.kind, obj)}; age {_age(meta.get('creationTimestamp'))}")
+            name = f"{meta.get('namespace')}/{meta.get('name')}" if spread else meta.get("name")
+            lines.append(f"- {name}: {summary(args.kind, obj)}; age {_age(meta.get('creationTimestamp'))}")
         if len(items) > MAX_ITEMS:
             lines.append(f"... {len(items) - MAX_ITEMS} more not shown")
         return "\n".join(lines)
@@ -160,9 +183,9 @@ def _summary(kind: str, obj: dict[str, Any]) -> str:
     if kind == "ScalingPolicy":
         keys = ("targetRef", "minReplicas", "maxReplicas")
         return ", ".join(f"{k} {spec[k]}" for k in keys if k in spec) or "spec " + str(spec)[:150]
-    if kind == "Role":
+    if kind in ("Role", "ClusterRole"):
         return f"{len(obj.get('rules') or [])} rule(s)"
-    if kind == "RoleBinding":
+    if kind in ("RoleBinding", "ClusterRoleBinding"):
         ref = obj.get("roleRef") or {}
         subjects = ", ".join(f"{s.get('kind')} {s.get('namespace') + '/' if s.get('namespace') else ''}{s.get('name')}"
                              for s in obj.get("subjects") or [])
@@ -170,6 +193,8 @@ def _summary(kind: str, obj: dict[str, Any]) -> str:
     if kind == "ResourceQuota":
         hard, used = status.get("hard") or spec.get("hard") or {}, status.get("used") or {}
         return ", ".join(f"{k} {used.get(k, '?')}/{v}" for k, v in sorted(hard.items())) or "no limits"
+    if kind == "LimitRange":
+        return "; ".join(_limit_item(i) for i in spec.get("limits") or []) or "no limits"
     if kind == "Node":
         ready = next((c.get("status") for c in status.get("conditions") or [] if c.get("type") == "Ready"), "?")
         taints = ",".join(f"{t.get('key')}:{t.get('effect')}" for t in spec.get("taints") or []) or "none"
@@ -187,6 +212,15 @@ def _hpa_metrics(spec: dict[str, Any], status: dict[str, Any]) -> str:
         if r and (r.get("current") or {}).get("averageUtilization") is not None:
             out.append(f"{r['name']} {r['current']['averageUtilization']}%/{targets.get(r['name'])}%")
     return ", " + ", ".join(out) if out else ""
+
+
+def _limit_item(item: dict[str, Any]) -> str:
+    """'Container: default cpu=100m memory=64Mi, max memory=128Mi': each bound a pod is held to."""
+    parts = []
+    for key in ("default", "defaultRequest", "min", "max", "maxLimitRequestRatio"):
+        if item.get(key):
+            parts.append(f"{key} " + " ".join(f"{r}={v}" for r, v in sorted(item[key].items())))
+    return f"{item.get('type', '?')}: {', '.join(parts) or 'no bounds'}"
 
 
 def _labels(sel: dict[str, str] | None) -> str:

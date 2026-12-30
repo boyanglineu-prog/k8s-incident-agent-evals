@@ -31,9 +31,12 @@ Kind = Literal[
     "Role",
     "RoleBinding",
     "ResourceQuota",
+    "LimitRange",
     "Node",
+    "ClusterRole",
+    "ClusterRoleBinding",
 ]
-CLUSTER_SCOPED = {"Node"}
+CLUSTER_SCOPED = {"Node", "ClusterRole", "ClusterRoleBinding"}
 
 # The patient's CRD (patient/scaler-controller).
 SCALING_POLICY = ("autoscaling.example.com", "v1alpha1", "scalingpolicies")
@@ -60,7 +63,7 @@ class DescribeResource(Tool):
         "(conditions, container states, restart counts, last termination reason), "
         "then spec (images, resource requests/limits, probes, selectors). "
         "A Service also lists its endpoints (which pods receive traffic). "
-        "Node is cluster-scoped: omit namespace for it."
+        "Node, ClusterRole and ClusterRoleBinding are cluster-scoped: omit namespace for them."
     )
     Args = DescribeArgs
     max_output_tokens = 2500
@@ -94,7 +97,10 @@ class DescribeResource(Tool):
             "Role": lambda ns, n: k.call(k.rbac.read_namespaced_role, n, ns),
             "RoleBinding": lambda ns, n: k.call(k.rbac.read_namespaced_role_binding, n, ns),
             "ResourceQuota": lambda ns, n: k.call(k.core.read_namespaced_resource_quota, n, ns),
+            "LimitRange": lambda ns, n: k.call(k.core.read_namespaced_limit_range, n, ns),
             "Node": lambda ns, n: k.call(k.core.read_node, n),
+            "ClusterRole": lambda ns, n: k.call(k.rbac.read_cluster_role, n),
+            "ClusterRoleBinding": lambda ns, n: k.call(k.rbac.read_cluster_role_binding, n),
         }
 
     def run(self, args: DescribeArgs) -> str:

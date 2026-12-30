@@ -166,6 +166,9 @@ class Fault(Strict):
     ground_truth: GroundTruth
     # Added after the agent was tuned and never used to tune it: reported apart from the rest.
     held_out: bool = False
+    # The first agent version changed because of this held-out fault: from that version
+    # on it is no longer unseen, and Stage 3 reports it apart from the unseen ones.
+    tuned_from: str | None = None
 
     @property
     def negative(self) -> bool:

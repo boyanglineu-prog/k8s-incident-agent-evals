@@ -57,3 +57,13 @@ def test_missing_pinned_record_is_an_error(tmp_path):
     pins.write_text(json.dumps({SPINE: {"f1": "20260101T000000"}}))
     with pytest.raises(ValueError, match="pinned record f1/20260101T000000"):
         load_recordings(root, SPINE, pins=pins)
+
+
+def test_held_out_fault_tuned_on_from_a_version():
+    from evals.run import _version_at_least
+    from faults.spec import load_library
+
+    lr = next(f for f in load_library().faults if f.id == "limitrange-001")
+    assert lr.held_out and lr.tuned_from == "v2.1"
+    assert not _version_at_least("v2", "v2.1") and not _version_at_least("v0", "v2.1")
+    assert _version_at_least("v2.1", "v2.1")

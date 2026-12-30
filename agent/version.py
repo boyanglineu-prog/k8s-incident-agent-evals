@@ -19,7 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
-AGENT_VERSION = "v2"
+AGENT_VERSION = "v2.1"
 BASELINE_VERSION = "v0"
 
 # version → fingerprint. Add a line when bumping AGENT_VERSION; never edit an old one.
@@ -29,6 +29,7 @@ KNOWN: dict[str, str] = {
     "v1": "d9810053defd",  # tools only: list_resources; Role, RoleBinding, ResourceQuota in describe_resource
     "v1.1": "03a6a07f3b08",  # list_resources summaries flag abnormal conditions; HPA utilization; pod last exit; taint names
     "v2": "b6e2c27513c2",  # spine context (recent deploys, autoscalers, network policies); prompt: cause not symptom, benign = intended state
+    "v2.1": "cd3111caa089",  # tools: LimitRange, ClusterRole, ClusterRoleBinding; list_resources without namespace spans the allowlist
 }
 
 _HERE = Path(__file__).parent

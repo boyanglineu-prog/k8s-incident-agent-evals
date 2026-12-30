@@ -17,7 +17,7 @@ import sys
 
 from agent.loop import Limits
 from agent.trace import trace
-from agent.version import AGENT_VERSION, BASELINE_VERSION, spine_fingerprint
+from agent.version import AGENT_VERSION, BASELINE_VERSION, KNOWN, spine_fingerprint
 from evals import gate
 from evals.baseline_run import AgentStats, agent_stats, p95
 from evals.fault_library import FAULT_CLASSES, library_stats
@@ -107,9 +107,19 @@ def stage3(m: dict[str, Metric]) -> bool:
         if not held_versions:
             print("  no agent runs on them yet")
     for v in held_versions:
-        print(f"  -- {v}")
-        _print_stats(agent_stats(held_out, version=v))
+        seen = [f for f in held_out if f.tuned_from and _version_at_least(v, f.tuned_from)]
+        unseen = [f for f in held_out if f not in seen]
+        print(f"  -- {v}" + (f" (unseen: {len(unseen)}; tuned on: {', '.join(f.id for f in seen)})" if seen else ""))
+        _print_stats(agent_stats(unseen, version=v))
+        if seen:
+            print(f"  -- {v}, tuned-on held-out fault(s), not evidence of generalization")
+            _print_stats(agent_stats(seen, version=v))
     return True
+
+
+def _version_at_least(v: str, floor: str) -> bool:
+    order = list(KNOWN)
+    return v in order and floor in order and order.index(v) >= order.index(floor)
 
 
 def _print_stats(st: AgentStats) -> None:

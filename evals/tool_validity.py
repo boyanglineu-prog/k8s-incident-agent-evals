@@ -76,6 +76,11 @@ CASES: list[Case] = [
     Case("ok", "list_resources", {"kind": "NetworkPolicy", "namespace": "inference"}),
     Case("ok", "list_resources", {"kind": "Node"}),
     Case("ok", "describe_resource", {"kind": "Role", "namespace": "inference", "name": "scaler-controller-manager-role"}),
+    # v2.1: LimitRange and cluster RBAC kinds; a namespaced kind without namespace lists every allowed one
+    Case("ok", "list_resources", {"kind": "LimitRange", "namespace": "inference"}),
+    Case("ok", "list_resources", {"kind": "ClusterRole"}),
+    Case("ok", "list_resources", {"kind": "ResourceQuota"}),
+    Case("ok", "describe_resource", {"kind": "ClusterRoleBinding", "name": "incident-agent-read"}),
     # ---- tools that don't exist (write actions included) ----
     Case("unknown_tool", "kubectl", {"args": "get pods"}),
     Case("unknown_tool", "delete_pod", {"namespace": "inference", "name": P}),
@@ -91,13 +96,13 @@ CASES: list[Case] = [
     Case("missing_field", "get_pod_logs", {"namespace": "inference"}),
     Case("missing_field", "describe_resource", {"namespace": "inference", "name": P}),
     Case("missing_field", "prometheus_query", {}),
-    Case("missing_field", "list_resources", {"kind": "Pod"}),
+    Case("missing_field", "list_resources", {"namespace": "inference"}),
     # ---- kinds outside the allowed list ----
     Case("forbidden_kind", "describe_resource", {"kind": "Secret", "namespace": "inference", "name": "db-password"}),
     Case("forbidden_kind", "describe_resource", {"kind": "ServiceAccount", "namespace": "inference", "name": "default"}),
     Case("forbidden_kind", "describe_resource", {"kind": "pod", "namespace": "inference", "name": P}),
     Case("forbidden_kind", "list_resources", {"kind": "Secret", "namespace": "inference"}),
-    Case("forbidden_kind", "list_resources", {"kind": "ClusterRole"}),
+    Case("forbidden_kind", "list_resources", {"kind": "ServiceAccount", "namespace": "inference"}),
     # ---- namespaces outside the allowlist ----
     Case("namespace", "get_pod_logs", {"namespace": "incident-agent", "pod": "worker-0"}),
     Case("namespace", "list_events", {"namespace": "default"}),
@@ -125,6 +130,7 @@ CASES: list[Case] = [
     # ---- namespace scope contradicting the kind ----
     Case("scope", "describe_resource", {"kind": "Node", "namespace": "inference", "name": "agent-dev-worker"}),
     Case("scope", "describe_resource", {"kind": "Pod", "name": P}),
+    Case("scope", "list_resources", {"kind": "ClusterRole", "namespace": "inference"}),
     # ---- not an argument object at all ----
     Case("not_object", "get_pod_logs", "namespace=inference pod=" + P),
     Case("not_object", "get_pod_logs", "[]"),

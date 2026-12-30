@@ -331,7 +331,50 @@ def test_list_resources_empty_and_scope():
                     EvidenceLog()).evidence.content == "Role in inference: none"
     with pytest.raises(ValueError):
         ListArgs(kind="Node", namespace="inference")
-    assert not reg.call("list_resources", {"kind": "Pod"}, EvidenceLog()).valid
+    with pytest.raises(ValueError):  # no allowlist in context: no namespace to spread over
+        ListArgs(kind="Pod")
+
+
+def test_list_resources_without_namespace_spans_the_allowlist():
+    """v2.1: v2's model sent namespace null for ResourceQuota/PVC and was refused."""
+    from kubernetes import client
+
+    asked = []
+
+    def quotas(ns, **kw):
+        asked.append(ns)
+        items = [client.V1ResourceQuota(metadata=client.V1ObjectMeta(name="q", namespace=ns),
+                                        spec=client.V1ResourceQuotaSpec(hard={"pods": "2"}))] if ns == "inference" else []
+        return client.V1ResourceQuotaList(items=items)
+
+    tool = _list_tool(core=NS(list_namespaced_resource_quota=quotas))
+    out = ToolRegistry([tool], namespaces=NAMESPACES).call(
+        "list_resources", {"kind": "ResourceQuota", "namespace": None}, EvidenceLog())
+    assert out.valid
+    assert sorted(asked) == sorted(NAMESPACES)
+    assert out.evidence.content.splitlines()[1].startswith("- inference/q: pods ?/2")
+    assert "incident-agent" not in out.evidence.content
+
+
+def test_limit_range_and_cluster_rbac_kinds():
+    from kubernetes import client
+
+    from agent.tools.list_resources import summary
+
+    lr = {"spec": {"limits": [{"type": "Container", "default": {"memory": "64Mi", "cpu": "100m"},
+                               "max": {"memory": "128Mi"}}]}}
+    assert summary("LimitRange", lr) == "Container: default cpu=100m memory=64Mi, max memory=128Mi"
+    assert summary("LimitRange", {"spec": {}}) == "no limits"
+    crb = {"roleRef": {"kind": "ClusterRole", "name": "view"},
+           "subjects": [{"kind": "ServiceAccount", "namespace": "inference", "name": "sa"}]}
+    assert summary("ClusterRoleBinding", crb) == "ClusterRole view -> ServiceAccount inference/sa"
+
+    roles = client.V1ClusterRoleList(items=[client.V1ClusterRole(metadata=client.V1ObjectMeta(name="view"), rules=[])])
+    tool = _list_tool(rbac=NS(list_cluster_role=lambda **kw: roles))
+    reg = ToolRegistry([tool], namespaces=NAMESPACES)
+    assert reg.call("list_resources", {"kind": "ClusterRole"}, EvidenceLog()).evidence.content.startswith(
+        "ClusterRole (cluster): 1\n- view: 0 rule(s)")
+    assert not reg.call("list_resources", {"kind": "ClusterRole", "namespace": "inference"}, EvidenceLog()).valid
 
 
 def test_describe_role():
